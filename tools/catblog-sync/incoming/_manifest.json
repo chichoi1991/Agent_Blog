@@ -392,6 +392,25 @@
       ],
       "staged_at": "2026-11-23T23:59:49.220Z",
       "status": "pending-translation"
+    },
+    {
+      "slug": "reading-github-copilot-harness-transcripts",
+      "title": "Inside Microsoft Copilot harness Transcripts: Reasoning, Tools, and Turn Lifecycles",
+      "source_url": "https://microsoft.github.io/mcscatblog/posts/reading-github-copilot-harness-transcripts/",
+      "source_author": "Ravikiran Patil",
+      "source_published": "2026-08-23",
+      "source_updated": "2026-08-23",
+      "categories": [],
+      "summary": "Understand Microsoft Copilot harness transcripts: read recorded reasoning, follow tool calls and results, and interpret how a turn progresses.",
+      "raw_url": "https://raw.githubusercontent.com/microsoft/mcscatblog/main/_posts/2026-08-23-reading-github-copilot-harness-transcripts.md",
+      "images": [
+        {
+          "src": "/assets/posts/reading-github-copilot-harness-transcripts/header.svg",
+          "local": "assets/catblog/reading-github-copilot-harness-transcripts/header.svg"
+        }
+      ],
+      "staged_at": "2026-12-02T10:58:04.529Z",
+      "status": "pending-translation"
     }
   ]
 }
