@@ -411,6 +411,36 @@
       ],
       "staged_at": "2026-12-02T10:58:04.529Z",
       "status": "pending-translation"
+    },
+    {
+      "slug": "copilot-ux-components-servicenow",
+      "title": "Search and Request ServiceNow Catalog Items Inside Microsoft 365 Copilot with Copilot UX Components",
+      "source_url": "https://microsoft.github.io/mcscatblog/posts/copilot-ux-components-servicenow/",
+      "source_author": "suparna-banerjee23",
+      "source_published": "2026-12-03",
+      "source_updated": "2026-12-03",
+      "categories": [
+        "copilot-studio",
+        "channels"
+      ],
+      "summary": "Let users find ServiceNow catalog items by describing what they need, then complete and submit a request form generated from the item's ServiceNow definition inside Microsoft 365 Copilot, using a Copilot connector and an SPFx-based Copilot UX component that SharePoint hosts.",
+      "raw_url": "https://raw.githubusercontent.com/microsoft/mcscatblog/main/_posts/2026-12-03-copilot-ux-components-servicenow.md",
+      "images": [
+        {
+          "src": "/assets/posts/copilot-ux-components-servicenow/pattern.png",
+          "local": "assets/catblog/copilot-ux-components-servicenow/pattern.png"
+        },
+        {
+          "src": "/assets/posts/copilot-ux-components-servicenow/architecture-servicenow.png",
+          "local": "assets/catblog/copilot-ux-components-servicenow/architecture-servicenow.png"
+        },
+        {
+          "src": "/assets/posts/copilot-ux-components-servicenow/header.png",
+          "local": "assets/catblog/copilot-ux-components-servicenow/header.png"
+        }
+      ],
+      "staged_at": "2026-12-03T15:07:19.861Z",
+      "status": "pending-translation"
     }
   ]
 }
