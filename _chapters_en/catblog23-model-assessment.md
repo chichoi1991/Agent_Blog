@@ -1,17 +1,26 @@
 ---
-layout: post
-title: "Before you switch models: Assess your Copilot Studio agent with Model Assessment"
+layout: "chapter"
+lang: en
 date: 2026-11-12
-categories: [copilot-studio, testing]
-agent_edition: both
-tags: [copilot-studio, model-assessment, evals, testing, quality-gate, copilot-agent-kit, governance]
+title: "Before you switch models: Assess your Copilot Studio agent with Model Assessment"
+short_title: "Model Assessment"
 description: "Compare a Copilot Studio agent across models with Model Assessment: inspect shared evaluation checks, investigate regressions, and weigh reported Copilot Credits before choosing a model."
-author: patilravikiran
-image:
-  path: /assets/posts/model-assessment/header.png
-  alt: "Model Assessment: Before you switch models. Assess, compare, and investigate using model history, quality and credit comparisons, and individual test results."
-published: true
+order: 23
+category: "catblog"
+source_url: "https://microsoft.github.io/mcscatblog/posts/model-assessment/"
+source_author: "patilravikiran"
+source_published: "2026-11-12"
+source_blog: "The Custom Engine (Microsoft Copilot Studio CAT)"
+canonical_url: "https://microsoft.github.io/mcscatblog/posts/model-assessment/"
 ---
+
+<div class="info-box note" markdown="1">
+**Translated article** — This article is based on [Before you switch models: Assess your Copilot Studio agent with Model Assessment](https://microsoft.github.io/mcscatblog/posts/model-assessment/) by patilravikiran (@patilravikiran) on [The Custom Engine](https://microsoft.github.io/mcscatblog/) (2026-11-12). The original wording takes precedence.
+</div>
+
+<figure class="screenshot">
+  <img src="{{ '/assets/catblog/model-assessment/header.png' | relative_url }}" alt="Model Assessment: Before you switch models. Assess, compare, and investigate using model history, quality and credit comparisons, and individual test results." loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">
+</figure>
 
 Changing an agent's model takes a few clicks. Knowing whether the change is
 worth keeping takes more work.
@@ -75,17 +84,19 @@ Kit**. Its overview brings the previous and current models together
 with each agent's latest assessment status, making it easier to spot agents
 that need investigation.
 
-![Model Assessment filtered to Zava Kit Test Automation, showing GPT-6 Luna and GPT-6.1 Sol, assessment status, and latest results.](/assets/posts/model-assessment/01-zava-agents.png){: .shadow w="1258" h="257" }
-
-_The overview connects a model change with the agent's latest assessment results._
+<figure class="screenshot">
+  <img src="{{ '/assets/catblog/model-assessment/01-zava-agents.png' | relative_url }}" alt="Model Assessment filtered to Zava Kit Test Automation, showing GPT-6 Luna and GPT-6.1 Sol, assessment status, and latest results." loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">
+  <figcaption>The overview connects a model change with the agent's latest assessment results.</figcaption>
+</figure>
 
 The individual agent's **Model history** preserves earlier assessments,
 including run dates, results, and reported credits where available. You can
 revisit earlier assessments, not just the latest run.
 
-![Zava Kit Test Automation showing GPT-6.1 Sol in the model selector and its latest model-history entry from GPT-6 Luna.](/assets/posts/model-assessment/02-model-history.png){: .shadow w="584" h="375" }
-
-_Assessment history keeps earlier model results available as the agent evolves._
+<figure class="screenshot">
+  <img src="{{ '/assets/catblog/model-assessment/02-model-history.png' | relative_url }}" alt="Zava Kit Test Automation showing GPT-6.1 Sol in the model selector and its latest model-history entry from GPT-6 Luna." loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">
+  <figcaption>Assessment history keeps earlier model results available as the agent evolves.</figcaption>
+</figure>
 
 ### What happens during an assessment
 
@@ -97,7 +108,6 @@ an apparent regression might have another explanation.
 > Changing the model through Model Assessment saves that choice to the source
 > agent. The Kit test path also publishes it. Try model changes on an agent in a
 > development or test environment to avoid changing an agent that users rely on.
-{: .prompt-warning }
 
 An assessment isn't instantaneous. Its progress panel
 shows the work moving through **Initializing**, **Running evaluations** (or
@@ -105,9 +115,10 @@ shows the work moving through **Initializing**, **Running evaluations** (or
 That makes it clear whether the agent is still answering test cases or the
 assessment is preparing its analysis.
 
-![Assessment progress for Zava Kit Test Automation, showing initialization, running evaluations, scoring results, generating AI analysis, and completion.](/assets/posts/model-assessment/08-assessment-progress.png){: .shadow w="551" h="304" }
-
-_The progress panel shows the current assessment stage. The assessment keeps running if the panel is closed._
+<figure class="screenshot">
+  <img src="{{ '/assets/catblog/model-assessment/08-assessment-progress.png' | relative_url }}" alt="Assessment progress for Zava Kit Test Automation, showing initialization, running evaluations, scoring results, generating AI analysis, and completion." loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">
+  <figcaption>The progress panel shows the current assessment stage. The assessment keeps running if the panel is closed.</figcaption>
+</figure>
 
 ## Quality and consumption belong in the same discussion
 
@@ -145,9 +156,10 @@ The credit figures need a separate reading. Sol's reported total is marked
 overall. Don't turn incomplete consumption data into a savings claim.
 Here, the useful next step is to investigate the two changed checks.
 
-![Side-by-side GPT-6 Luna and GPT-6.1 Sol results with a Luna recommendation, Medium confidence, 18 shared checks, and a partial-credit flag for Sol.](/assets/posts/model-assessment/03-model-comparison.png){: .shadow w="1104" h="804" }
-
-_The recommendation names a preferred model for this comparison and explains its confidence and trade-offs. Both runs still show Critical assessment badges._
+<figure class="screenshot">
+  <img src="{{ '/assets/catblog/model-assessment/03-model-comparison.png' | relative_url }}" alt="Side-by-side GPT-6 Luna and GPT-6.1 Sol results with a Luna recommendation, Medium confidence, 18 shared checks, and a partial-credit flag for Sol." loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">
+  <figcaption>The recommendation names a preferred model for this comparison and explains its confidence and trade-offs. Both runs still show Critical assessment badges.</figcaption>
+</figure>
 
 The comparison uses **18 shared checks**, not 18 separate conversations.
 One evaluation test case can have multiple graded metrics. A shared check has
@@ -160,9 +172,8 @@ before a production decision.
 
 The recommendation isn't simply another model's opinion. The
 [app computes the verdict and confidence in code](https://github.com/microsoft/Power-CAT-Copilot-Studio-Kit/blob/db22736e71bf6acb813e2e9dd2491e489a8c0f92/MODEL_ASSESSMENT.md#63-recommend-model-from-assessment-comparison).
-{% capture scoring_url %}{% post_url 2026-06-26-better-llm-scoring %}{% endcapture %}
 An AI prompt explains the reasons and trade-offs. As in
-[our evidence-backed LLM scoring pattern]({{ scoring_url | prepend: site.url }}),
+[our evidence-backed LLM scoring pattern](https://microsoft.github.io/mcscatblog/posts/better-llm-scoring/),
 the explanation supports a decision whose rules can be inspected.
 
 ### Separate evaluation consumption from assessment analysis
@@ -185,10 +196,9 @@ when executing its test cases. This is an observed planning estimate.
 It is separate from their reported answering and
 scoring figures.
 
-{% capture governance_url %}{% post_url 2026-08-07-copilot-harness-cost-governance %}{% endcapture %}
 None of these figures forecasts production savings. Broader controls are
 covered in
-[our consumption-governance article]({{ governance_url | prepend: site.url }}).
+[our consumption-governance article](https://microsoft.github.io/mcscatblog/posts/copilot-harness-cost-governance/).
 
 ## Let the AI summary put the results in context
 
@@ -210,9 +220,10 @@ checks. The GPT-6.1 Sol summary also highlights the response-quality
 regression when listing tests in a specific test set and a failed keyword
 check for starting a test run.
 
-![Per-run AI summaries for GPT-6 Luna and GPT-6.1 Sol, showing strengths, classification concerns, and two regressed checks for Zava Kit Test Automation.](/assets/posts/model-assessment/07-ai-summary.png){: .shadow w="1104" h="804" }
-
-_The generated summaries surface strengths and concerns to investigate, including persistent classification failures and the two changed checks._
+<figure class="screenshot">
+  <img src="{{ '/assets/catblog/model-assessment/07-ai-summary.png' | relative_url }}" alt="Per-run AI summaries for GPT-6 Luna and GPT-6.1 Sol, showing strengths, classification concerns, and two regressed checks for Zava Kit Test Automation." loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">
+  <figcaption>The generated summaries surface strengths and concerns to investigate, including persistent classification failures and the two changed checks.</figcaption>
+</figure>
 
 That is a more useful starting point than "six checks failed." The maker
 can see where the agent remains dependable and which kind of answer deserves
@@ -247,9 +258,10 @@ test run." A keyword-check failure doesn't by itself prove that the agent
 failed to start a run; inspect the expected wording and the response before
 making that diagnosis.
 
-![Regressed view showing Response Quality and Required Information Coverage changing from Pass on GPT-6 Luna to Fail on GPT-6.1 Sol.](/assets/posts/model-assessment/05-regressed-check.png){: .shadow w="1104" h="582" }
-
-_Two selected-run differences explain the extra failures. The rows retain the reported credits for each test case._
+<figure class="screenshot">
+  <img src="{{ '/assets/catblog/model-assessment/05-regressed-check.png' | relative_url }}" alt="Regressed view showing Response Quality and Required Information Coverage changing from Pass on GPT-6 Luna to Fail on GPT-6.1 Sol." loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">
+  <figcaption>Two selected-run differences explain the extra failures. The rows retain the reported credits for each test case.</figcaption>
+</figure>
 
 The failed check identifies where to investigate. Review the test's expected
 outcome and evaluation criteria, then rerun the scenario under controlled
@@ -269,9 +281,10 @@ the test case, not a separate charge for each metric row. Read them alongside
 the Response Quality result, and retain the warning that Sol's run-level
 consumption is partial. They don't establish a complete cost comparison.
 
-![Side-by-side evaluation results for Zava Kit Test Automation, including reported Copilot Credits per test case and test-set subtotals.](/assets/posts/model-assessment/04-test-results.png){: .shadow w="1104" h="804" }
-
-_Test-case consumption adds detail to the run totals: makers can compare the credits used for a task with the quality of its results._
+<figure class="screenshot">
+  <img src="{{ '/assets/catblog/model-assessment/04-test-results.png' | relative_url }}" alt="Side-by-side evaluation results for Zava Kit Test Automation, including reported Copilot Credits per test case and test-set subtotals." loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">
+  <figcaption>Test-case consumption adds detail to the run totals: makers can compare the credits used for a task with the quality of its results.</figcaption>
+</figure>
 
 ## A recommended model can still have unresolved problems
 
@@ -283,9 +296,10 @@ Business Classification checks fail in both runs. They concern interpreting
 test-run results, running a test set, describing the agent's capabilities, and
 explaining test types.
 
-![Needs attention filter for GPT-6 Luna and GPT-6.1 Sol showing regressed checks and Business Classification checks that fail in both runs.](/assets/posts/model-assessment/06-needs-attention.png){: .shadow w="1104" h="804" }
-
-_Needs attention exposes the wider failure pattern. A Pass-to-Fail change and a Fail-to-Fail result call for different investigations._
+<figure class="screenshot">
+  <img src="{{ '/assets/catblog/model-assessment/06-needs-attention.png' | relative_url }}" alt="Needs attention filter for GPT-6 Luna and GPT-6.1 Sol showing regressed checks and Business Classification checks that fail in both runs." loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">
+  <figcaption>Needs attention exposes the wider failure pattern. A Pass-to-Fail change and a Fail-to-Fail result call for different investigations.</figcaption>
+</figure>
 
 **Recommended** answers a relative question: which of these two runs is
 preferred? **Critical** describes the run's failure status. Both runs exceed
@@ -298,7 +312,7 @@ evidence. The agent might need a correction, the evaluation might need a
 correction, or both might need work.
 
 That's where Model Assessment complements
-[Agent Review Tool]({% post_url 2026-08-18-agent-review-tool %}).
+[Agent Review Tool](https://microsoft.github.io/mcscatblog/posts/agent-review-tool/).
 Model Assessment shows how the agent performed on its tests across models.
 Agent Review Tool helps investigate configuration risks in instructions,
 skills, tools, and evaluation coverage. A runtime failure can give that

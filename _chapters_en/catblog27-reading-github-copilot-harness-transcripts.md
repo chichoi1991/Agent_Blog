@@ -1,17 +1,26 @@
 ---
-agent_edition: github-copilot
-layout: post
+layout: "chapter"
+lang: en
+date: 2026-08-23
 title: "Inside Microsoft Copilot harness Transcripts: Reasoning, Tools, and Turn Lifecycles"
-date: 2026-08-23 09:00:00 +0530
-categories: [orchestration]
-tags: [copilot-studio, orchestration, agent-development, dataverse, debugging, troubleshooting, skills]
+short_title: "Copilot harness Transcripts"
 description: "Understand Microsoft Copilot harness transcripts: read recorded reasoning, follow tool calls and results, and interpret how a turn progresses."
-author: patilravikiran
-image:
-  path: /assets/posts/reading-github-copilot-harness-transcripts/header.svg
-  alt: "A CAT investigator follows recorded reasoning, tool calls, results, and turn completion in a Microsoft Copilot harness transcript."
-mermaid: true
+order: 27
+category: "catblog"
+source_url: "https://microsoft.github.io/mcscatblog/posts/reading-github-copilot-harness-transcripts/"
+source_author: "Ravikiran Patil"
+source_published: "2026-08-23"
+source_blog: "The Custom Engine (Microsoft Copilot Studio CAT)"
+canonical_url: "https://microsoft.github.io/mcscatblog/posts/reading-github-copilot-harness-transcripts/"
 ---
+
+<div class="info-box note" markdown="1">
+**Translated article** — This article is based on [Inside Microsoft Copilot harness Transcripts: Reasoning, Tools, and Turn Lifecycles](https://microsoft.github.io/mcscatblog/posts/reading-github-copilot-harness-transcripts/) by Ravikiran Patil (@patilravikiran) on [The Custom Engine](https://microsoft.github.io/mcscatblog/) (2026-08-23). The original wording takes precedence.
+</div>
+
+<figure class="screenshot">
+  <img src="{{ '/assets/catblog/reading-github-copilot-harness-transcripts/header.svg' | relative_url }}" alt="A CAT investigator follows recorded reasoning, tool calls, results, and turn completion in a Microsoft Copilot harness transcript." loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">
+</figure>
 
 A user tells you the agent gave them the wrong answer yesterday. You ask the same question today and get a perfectly good response.
 
@@ -23,7 +32,7 @@ Agents powered by the [Microsoft Copilot harness](https://learn.microsoft.com/mi
 
 For a conversation available in **Preview**, start with [**Preview > History**](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/preview-history). Select the conversation, or use **Find by ID**, to review its messages and activity traces. You can review past interactions there; the trace isn't limited to the conversation currently running.
 
-The [Copilot Agent Kit overview]({{ site.url }}{% post_url 2026-03-06-copilot-studio-kit %}) introduces another useful starting point. Two tools are worth distinguishing:
+The [Copilot Agent Kit overview](https://microsoft.github.io/mcscatblog/posts/copilot-studio-kit/) introduces another useful starting point. Two tools are worth distinguishing:
 
 - **[Agent Debugger](https://learn.microsoft.com/en-us/microsoft-copilot-studio/guidance/kit-agent-debugger)** helps you inspect a recorded conversation's execution path, reasoning, tool arguments, and results when those details are available in the transcript.
 - **[Conversation Analyzer](https://learn.microsoft.com/microsoft-copilot-studio/guidance/kit-conversation-analyzer)** is for message-level questions such as sentiment, personal data, or a custom analysis prompt, rather than reasoning and tool traces. Check speaker labels and batch completeness, especially for connected-agent conversations.
@@ -31,11 +40,10 @@ The [Copilot Agent Kit overview]({{ site.url }}{% post_url 2026-03-06-copilot-st
 Raw JSON is the next step when you need to investigate a particular payload, correlate parent and child conversations, or write your own analysis. You don't need to start there.
 
 > **Check availability before looking in Dataverse.** The [transcript access guidance](https://learn.microsoft.com/microsoft-copilot-studio/admin-transcript-controls) lists Microsoft Copilot agents among the exclusions from Dataverse transcript recording. Check the current guidance and your environment's recording settings; use Preview history where available. Neither the Kit nor a manual export can retrieve a record that wasn't stored.
-{: .prompt-warning }
 
 ## What to look for in an available transcript
 
-[Open the Hood]({{ site.url }}{% post_url 2026-03-19-open-the-hood-copilot-studio-transcripts %}) covers topic and routing events such as `IntentRecognition`, `DialogRedirect`, and `nodeTraceData`. Here the useful questions are what the agent was reasoning about, which capability it selected, what arguments it supplied, what came back, and whether the turn finished.
+[Open the Hood](https://microsoft.github.io/mcscatblog/posts/open-the-hood-copilot-studio-transcripts/) covers topic and routing events such as `IntentRecognition`, `DialogRedirect`, and `nodeTraceData`. Here the useful questions are what the agent was reasoning about, which capability it selected, what arguments it supplied, what came back, and whether the turn finished.
 
 An agent on the Copilot harness can choose [knowledge](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/knowledge-copilot-studio) and [tools](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/tools-overview), activate [skills](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/skills-overview), and adapt to the results. Follow that sequence rather than expecting an authored topic path.
 
@@ -43,7 +51,7 @@ Look for `ToolCallTrace` and `ThinkingTrace` in both `name` and `valueType`. The
 
 ## Finding the record
 
-Ask the user to type `/debug conversationid` in the chat. That returns a GUID, and it is by far the fastest route to a specific conversation (see [How to Get Your Conversation ID]({{ site.url }}{% post_url 2026-01-24-conversationid-users %})). Declarative agents use plain `/debug` instead.
+Ask the user to type `/debug conversationid` in the chat. That returns a GUID, and it is by far the fastest route to a specific conversation (see [How to Get Your Conversation ID](https://microsoft.github.io/mcscatblog/posts/conversationid-users/)). Declarative agents use plain `/debug` instead.
 
 You can export available transcripts using the **Export data** functionality in Power Apps. Follow the [transcript export instructions](https://learn.microsoft.com/en-us/microsoft-copilot-studio/analytics-transcripts-powerapps#view-and-export-conversation-transcripts-from-the-power-apps-portal), and treat the exported content as sensitive conversation data.
 
@@ -77,7 +85,6 @@ Name = {ConversationId}_{AgentId}
 Read just one batch and you can mistake a missing piece for a failed operation.
 
 > **Do not parse `Name` by splitting on `_`.** That works only when the conversation ID is a plain GUID. Teams and Direct Line conversation IDs contain underscores of their own, so values like `19:…@thread.v2_{AgentId}` are normal and a naive split misidentifies the agent. Match on the whole value, or split from the right using the known `AgentId`.
-{: .prompt-warning }
 
 ### Connected agents write their own rows
 
@@ -151,20 +158,16 @@ Treat the identity-field distinction as a heuristic, not a role contract. First 
 
 The typical shape of a turn looks like this.
 
-```mermaid
-sequenceDiagram
-    participant U as User
-    participant H as Copilot harness
-    participant K as Knowledge / Skill / Tool
-
-    U->>H: message
-    H->>H: ThinkingTrace
-    H->>K: ToolCallTrace:Started
-    K-->>H: ToolCallTrace status stream
-    K-->>H: ToolCallTrace:Completed or Failed
-    H->>H: More reasoning if needed
-    H-->>U: message
-    H->>H: turn.complete
+```text
+User                 Copilot harness                Knowledge / Skill / Tool
+ | -- message ------> |
+ |                    | ThinkingTrace
+ |                    | -- ToolCallTrace:Started ----------> |
+ |                    | <--- ToolCallTrace status stream --- |
+ |                    | <--- ToolCallTrace:Completed/Failed -|
+ |                    | More reasoning if needed
+ | <--- message ----- |
+ |                    | turn.complete
 ```
 
 The diagram is a reading guide, not a fixed sequence. Reasoning can arrive in several chunks, and calls can fire back to back, immediately after a failure, or at the very start of a turn. Some calls include an intermediate status stream. A skill can produce a great many sandbox events, and a completion can land in a later split row.
