@@ -441,6 +441,48 @@
       ],
       "staged_at": "2026-12-03T15:07:19.861Z",
       "status": "pending-translation"
+    },
+    {
+      "slug": "the-case-of-the-duplicate-agents",
+      "title": "The Case of the Duplicate Agents",
+      "source_url": "https://microsoft.github.io/mcscatblog/posts/the-case-of-the-duplicate-agents/",
+      "source_author": "Microsoft Copilot Studio CAT",
+      "source_published": "2026-12-01",
+      "source_updated": "2026-12-01",
+      "categories": [
+        "copilot-studio",
+        "channels"
+      ],
+      "summary": "A customer-inspired investigation into duplicate agent listings in Copilot, maker sharing, org publishing, and choosing who manages distribution.",
+      "raw_url": "https://raw.githubusercontent.com/microsoft/mcscatblog/main/_posts/2026-12-01-the-case-of-the-duplicate-agents.md",
+      "images": [
+        {
+          "src": "/assets/posts/the-case-of-the-duplicate-agents/copilot-shared-with-you-card.png",
+          "local": "assets/catblog/the-case-of-the-duplicate-agents/copilot-shared-with-you-card.png"
+        },
+        {
+          "src": "/assets/posts/the-case-of-the-duplicate-agents/copilot-built-by-your-org.png",
+          "local": "assets/catblog/the-case-of-the-duplicate-agents/copilot-built-by-your-org.png"
+        },
+        {
+          "src": "/assets/posts/the-case-of-the-duplicate-agents/shared-agent-version.png",
+          "local": "assets/catblog/the-case-of-the-duplicate-agents/shared-agent-version.png"
+        },
+        {
+          "src": "/assets/posts/the-case-of-the-duplicate-agents/copilot-search-duplicate-results.png",
+          "local": "assets/catblog/the-case-of-the-duplicate-agents/copilot-search-duplicate-results.png"
+        },
+        {
+          "src": "/assets/posts/the-case-of-the-duplicate-agents/admin-center-agent.png",
+          "local": "assets/catblog/the-case-of-the-duplicate-agents/admin-center-agent.png"
+        },
+        {
+          "src": "/assets/posts/the-case-of-the-duplicate-agents/admin-controls-side-by-side.png",
+          "local": "assets/catblog/the-case-of-the-duplicate-agents/admin-controls-side-by-side.png"
+        }
+      ],
+      "staged_at": "2026-12-15T19:33:40.795Z",
+      "status": "pending-translation"
     }
   ]
 }
