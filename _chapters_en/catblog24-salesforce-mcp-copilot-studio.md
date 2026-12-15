@@ -5,6 +5,7 @@ title: "Connecting Salesforce’s Hosted MCP Server to Copilot Studio"
 short_title: "Salesforce MCP"
 description: "Connect Salesforce’s SObject All hosted MCP server to a Copilot Studio agent using an External Client App and manual OAuth, then validate reads and controlled updates."
 order: 24
+date: 2026-10-14
 category: "catblog"
 source_url: "https://microsoft.github.io/mcscatblog/posts/salesforce-mcp-copilot-studio/"
 source_author: "Marcus Castro"

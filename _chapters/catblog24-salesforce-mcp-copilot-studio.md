@@ -4,6 +4,7 @@ title: "Salesforce 호스팅 MCP 서버를 Copilot Studio에 연결하기"
 short_title: "Salesforce MCP 연결"
 description: "External Client App과 수동 OAuth를 사용해 Salesforce SObject All 호스팅 MCP 서버를 Copilot Studio 에이전트에 연결하고 읽기와 통제된 업데이트를 검증함."
 order: 24
+date: 2026-10-14
 category: "catblog"
 source_url: "https://microsoft.github.io/mcscatblog/posts/salesforce-mcp-copilot-studio/"
 source_author: "Marcus Castro"

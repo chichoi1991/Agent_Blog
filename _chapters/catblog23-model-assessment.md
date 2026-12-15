@@ -4,6 +4,7 @@ title: "모델을 바꾸기 전에: Model Assessment로 Copilot Studio 에이전
 short_title: "Model Assessment"
 description: "Model Assessment로 Copilot Studio 에이전트를 여러 모델에서 비교하고, 공통 평가 항목과 회귀를 살펴보며, 보고된 Copilot Credits를 검토해 모델을 선택한다."
 order: 23
+date: 2026-11-12
 category: "catblog"
 source_url: "https://microsoft.github.io/mcscatblog/posts/model-assessment/"
 source_author: "patilravikiran"

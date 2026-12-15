@@ -5,6 +5,7 @@ title: "Before you switch models: Assess your Copilot Studio agent with Model As
 short_title: "Model Assessment"
 description: "Compare a Copilot Studio agent across models with Model Assessment: inspect shared evaluation checks, investigate regressions, and weigh reported Copilot Credits before choosing a model."
 order: 23
+date: 2026-11-12
 category: "catblog"
 source_url: "https://microsoft.github.io/mcscatblog/posts/model-assessment/"
 source_author: "patilravikiran"
