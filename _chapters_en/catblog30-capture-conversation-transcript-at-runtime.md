@@ -1,16 +1,25 @@
 ---
-layout: post
+layout: "chapter"
+lang: en
 title: "Every Word Counts: Capturing Agent Conversations at Runtime"
-date: 2026-12-16 09:00:00 +0200
-categories: [copilot-studio, automation]
-tags: [transcript, hooks, application-insights, microsoft-copilot-harness, skills, agents-sdk]
+short_title: "Capturing Conversations at Runtime"
 description: "Two patterns for passing the conversation of a Microsoft Copilot harness agent to tickets, cases, CRM records and other downstream systems while the conversation is still running, plus a custom-client alternative."
-author: PetrosFeleskouras
-agent_edition: github-copilot
+date: 2026-12-16
+order: 30
+category: "catblog"
+source_url: "https://microsoft.github.io/mcscatblog/posts/capture-conversation-transcript-at-runtime/"
+source_author: "PetrosFeleskouras"
+source_published: "2026-12-16"
+source_blog: "The Custom Engine (Microsoft Copilot Studio CAT)"
+canonical_url: "https://microsoft.github.io/mcscatblog/posts/capture-conversation-transcript-at-runtime/"
 image:
-  path: /assets/posts/capture-conversation-transcript/transcript-capture-header.png
+  path: /assets/catblog/capture-conversation-transcript-at-runtime/transcript-capture-header.png
   alt: "A conversation captured as a transcript and passed to a ticket, a CRM record and an approval"
 ---
+
+<div class="info-box note" markdown="1">
+**Translated article** — This article is based on [Every Word Counts: Capturing Agent Conversations at Runtime](https://microsoft.github.io/mcscatblog/posts/capture-conversation-transcript-at-runtime/) by PetrosFeleskouras on [The Custom Engine](https://microsoft.github.io/mcscatblog/) (2026-12-16). The original wording takes precedence.
+</div>
 
 Access to the conversation transcript at runtime is the most common request we hear from Copilot Studio customers.
 
@@ -42,8 +51,10 @@ So the context has to be captured while the conversation runs. Both patterns bel
 
 ## Solution 1: The agent reconstructs the conversation
 
-![Solution 1: the agent passes the reconstructed conversation to a workflow that creates the ticket](/assets/posts/capture-conversation-transcript/solution-1-architecture.png)
-_The agent writes the conversation, turn by turn, into a required workflow input._
+<figure class="screenshot">
+  <img src="{{ '/assets/catblog/capture-conversation-transcript-at-runtime/solution-1-architecture.png' | relative_url }}" alt="Solution 1: the agent passes the reconstructed conversation to a workflow that creates the ticket" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">
+  <figcaption>The agent writes the conversation, turn by turn, into a required workflow input.</figcaption>
+</figure>
 
 ### How it works
 
@@ -79,8 +90,10 @@ User: Tried both. Same error.
 User: Please log a ticket.
 ```
 
-![Copilot Studio test chat showing the Log ticket call, with the reconstructed conversation in the workflow input and the returned ticket ID](/assets/posts/capture-conversation-transcript/solution-1-workflow-run.png)
-_In the test chat, the Log ticket call shows the agent's turn-by-turn reconstruction of the conversation as the workflow input (`text_1` is the transcript input), and the ticket ID the workflow returns._
+<figure class="screenshot">
+  <img src="{{ '/assets/catblog/capture-conversation-transcript-at-runtime/solution-1-workflow-run.png' | relative_url }}" alt="Copilot Studio test chat showing the Log ticket call, with the reconstructed conversation in the workflow input and the returned ticket ID" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">
+  <figcaption>In the test chat, the Log ticket call shows the agent's turn-by-turn reconstruction of the conversation as the workflow input (<code>text_1</code> is the transcript input), and the ticket ID the workflow returns.</figcaption>
+</figure>
 
 ### Strengths
 
@@ -98,14 +111,16 @@ _In the test chat, the Log ticket call shows the agent's turn-by-turn reconstruc
 
 ## Solution 2: A Pre tool use hook adds an Application Insights snapshot
 
-![Solution 2: a Pre tool use hook retrieves the transcript from Application Insights before the ticket is created](/assets/posts/capture-conversation-transcript/solution-2-architecture.png)
-_The hook retrieves the conversation from telemetry and injects it into the tool call before the tool runs._
+<figure class="screenshot">
+  <img src="{{ '/assets/catblog/capture-conversation-transcript-at-runtime/solution-2-architecture.png' | relative_url }}" alt="Solution 2: a Pre tool use hook retrieves the transcript from Application Insights before the ticket is created" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">
+  <figcaption>The hook retrieves the conversation from telemetry and injects it into the tool call before the tool runs.</figcaption>
+</figure>
 
 ### How it works
 
 If you need the actual messages rather than the model's reconstruction, you can read them from telemetry. When environment-level Application Insights export is configured, the conversation's user and assistant messages land in Application Insights while the conversation is running.
 
-The pattern uses a **hook**: a workflow that the Microsoft Copilot harness runs automatically at a specific point in the agent's lifecycle. If you're new to hooks, start with [Hooks in Copilot Studio: Give Your Agent More Than Instructions]({% post_url 2026-10-12-hooks-in-copilot-studio %}).
+The pattern uses a **hook**: a workflow that the Microsoft Copilot harness runs automatically at a specific point in the agent's lifecycle. If you're new to hooks, start with [Hooks in Copilot Studio: Give Your Agent More Than Instructions](https://microsoft.github.io/mcscatblog/posts/hooks-in-copilot-studio/).
 
 Here, a **Pre tool use** hook is scoped to the target tool, so it runs only before that tool executes:
 
@@ -121,8 +136,10 @@ The agent doesn't have to do anything. The skill only prepares the ticket detail
 
 The capture workflow returns one row per message with `Timestamp`, `Role`, `Content`, `ConversationId` and `TraceId`:
 
-![Example output of the capture workflow, showing user and assistant messages returned from Application Insights](/assets/posts/capture-conversation-transcript/capture-workflow-output.png)
-_The capture workflow's run in Copilot Studio, with the conversation rows returned by Application Insights._
+<figure class="screenshot">
+  <img src="{{ '/assets/catblog/capture-conversation-transcript-at-runtime/capture-workflow-output.png' | relative_url }}" alt="Example output of the capture workflow, showing user and assistant messages returned from Application Insights" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">
+  <figcaption>The capture workflow's run in Copilot Studio, with the conversation rows returned by Application Insights.</figcaption>
+</figure>
 
 ### Try it yourself
 
@@ -131,7 +148,6 @@ We packaged this pattern as a ready-to-import solution with a demo IT support ag
 You'll need environment-level Application Insights export and an Azure Monitor Logs connection that can query the Application Insights resource.
 
 > The Azure Monitor Logs connection doesn't use the end user's account. The capture workflow runs with a run-only connection that belongs to the maker or to a service account with elevated privileges: read access to an Application Insights resource that holds the telemetry of every conversation in the environment. Use a dedicated service account, grant it only the access it needs, and control who can edit the workflow.
-{: .prompt-warning }
 
 ### Strengths
 
@@ -151,8 +167,10 @@ You'll need environment-level Application Insights export and an Azure Monitor L
 
 ## A different route: A custom client
 
-![A custom client built with the Microsoft 365 Agents SDK writes every message and activity to a transcript store](/assets/posts/capture-conversation-transcript/custom-client-full-transcript.png)
-_When the organization owns the chat front end, every message passes through its own code._
+<figure class="screenshot">
+  <img src="{{ '/assets/catblog/capture-conversation-transcript-at-runtime/custom-client-full-transcript.png' | relative_url }}" alt="A custom client built with the Microsoft 365 Agents SDK writes every message and activity to a transcript store" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">
+  <figcaption>When the organization owns the chat front end, every message passes through its own code.</figcaption>
+</figure>
 
 If you own the chat front end, you can connect it to the published agent with the Copilot Studio client in the **Microsoft 365 Agents SDK**. The front end can be your own web, mobile or desktop app. It can also be a relay agent built with the Agents SDK and published to Microsoft 365 Copilot and Teams, which forwards each message to the Copilot Studio agent. Either way, every user message and every agent activity passes through your code, so you can write a complete, word-for-word transcript to a store of your choice as the conversation happens. With Microsoft Copilot harness agents, this includes the reasoning and tool-call activities that the client receives alongside the answers.
 
