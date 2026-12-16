@@ -483,6 +483,48 @@
       ],
       "staged_at": "2026-12-15T19:33:40.795Z",
       "status": "pending-translation"
+    },
+    {
+      "slug": "capture-conversation-transcript-at-runtime",
+      "title": "Every Word Counts: Capturing Agent Conversations at Runtime",
+      "source_url": "https://microsoft.github.io/mcscatblog/posts/capture-conversation-transcript-at-runtime/",
+      "source_author": "PetrosFeleskouras",
+      "source_published": "2026-12-16",
+      "source_updated": "2026-12-16",
+      "categories": [
+        "copilot-studio",
+        "automation"
+      ],
+      "summary": "Two patterns for passing the conversation of a Microsoft Copilot harness agent to tickets, cases, CRM records and other downstream systems while the conversation is still running, plus a custom-client alternative.",
+      "raw_url": "https://raw.githubusercontent.com/microsoft/mcscatblog/main/_posts/2026-12-16-capture-conversation-transcript-at-runtime.md",
+      "images": [
+        {
+          "src": "/assets/posts/capture-conversation-transcript/solution-1-architecture.png",
+          "local": "assets/catblog/capture-conversation-transcript-at-runtime/solution-1-architecture.png"
+        },
+        {
+          "src": "/assets/posts/capture-conversation-transcript/solution-1-workflow-run.png",
+          "local": "assets/catblog/capture-conversation-transcript-at-runtime/solution-1-workflow-run.png"
+        },
+        {
+          "src": "/assets/posts/capture-conversation-transcript/solution-2-architecture.png",
+          "local": "assets/catblog/capture-conversation-transcript-at-runtime/solution-2-architecture.png"
+        },
+        {
+          "src": "/assets/posts/capture-conversation-transcript/capture-workflow-output.png",
+          "local": "assets/catblog/capture-conversation-transcript-at-runtime/capture-workflow-output.png"
+        },
+        {
+          "src": "/assets/posts/capture-conversation-transcript/custom-client-full-transcript.png",
+          "local": "assets/catblog/capture-conversation-transcript-at-runtime/custom-client-full-transcript.png"
+        },
+        {
+          "src": "/assets/posts/capture-conversation-transcript/transcript-capture-header.png",
+          "local": "assets/catblog/capture-conversation-transcript-at-runtime/transcript-capture-header.png"
+        }
+      ],
+      "staged_at": "2026-12-16T21:11:45.257Z",
+      "status": "pending-translation"
     }
   ]
 }
