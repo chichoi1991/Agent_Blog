@@ -51,6 +51,12 @@ test("legacy: 알 수 없는 요소(꺾쇠 플레이스홀더)는 경고, 활성
   assert.equal(run({ ...body('<client onclick="alert(1)"></client>'), legacy: true }).ok, false);
   assert.equal(run({ ...body('<client style="color:red"></client>'), legacy: true }).ok, false);
 });
+test("legacy: markdown=1 블록 요소를 같은 줄에서 닫은 게시본(catblog22 형태)은 경고지만 신규 글은 오류", () => {
+  const inline = body(`<figure class="screenshot"><img src="{{ '/assets/catblog/demo-post/a.png' | relative_url }}" alt="x" loading="lazy"><figcaption markdown="1">캡션</figcaption></figure>`);
+  const old = run({ ...inline, legacy: true });
+  assert.equal(old.ok, true); assert.ok(old.warnings.some((w) => w.includes("시작 태그 뒤에 같은 줄 내용이 있음")));
+  assert.equal(run({ ...inline, legacy: false }).ok, false);
+});
 test("legacy: 구조 문제(짝·raw 안 펜스)는 경고지만 주석·kramdown 구문은 오류", () => {
   assert.equal(run({ ...body("<div>\n\ntext\n"), legacy: true }).ok, true);
   assert.equal(run({ ...body("<!-- x -->"), legacy: true }).ok, false);

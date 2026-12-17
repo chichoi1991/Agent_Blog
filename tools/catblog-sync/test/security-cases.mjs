@@ -283,3 +283,14 @@ REJECT.push(
   ["V6f", "들여쓴 코드블록 후보 안의 <div markdown=0> 이 이후 줄의 코드 스팬 판단을 바꾸지 못함", body('      <div markdown="0">\n\n   x \\\\`<div markdown="1">`<img src="x" onerror="alert(1)">`</div>``\n   </div>'), "<img src>"],
   ["V6g", "목록 항목 첫 줄의 <summary> 안 가짜 펜스(kramdown 은 코드블록으로 읽지 않음)", body('- <summary markdown="1">\n   ``` js\n   - [1]: javascript:alert(1)\n   \n   [x][1]\n   ````\n</summary>\n\n1. item'), "코드펜스 앞에는 빈 줄이 필요함"],
 );
+
+// ---- markdown="1" 블록 요소를 같은 줄에서 닫는 형태(kramdown 이 끝 태그를 짝으로 읽지 않아 글자로 남기고 뒤의 본문이 요소 안으로 말려 듦) ----
+REJECT.push(
+  ["V7a", "표준 이미지 모양에서 figcaption markdown=1 을 같은 줄에서 닫음(이 파이프라인의 이전 이슈 템플릿이 지시하던 깨지는 형태)", body(`<figure class="screenshot"><img src="${IMG}" alt="x" loading="lazy"><figcaption markdown="1">캡션</figcaption></figure>\n\n뒤따르는 본문`), "시작 태그 뒤에 같은 줄 내용이 있음"],
+  ["V7b", "div markdown=1 을 같은 줄에서 닫음", body('<div markdown="1">내용</div>'), "같은 줄 내용이 있음"],
+);
+PASS.push(
+  ["P26", "figcaption 은 markdown 속성 없이 글자만 쓰는 표준 형태", body(`<figure class="screenshot"><img src="${IMG}" alt="x" loading="lazy"><figcaption>Caption <strong>bold</strong></figcaption></figure>\n\nFollowing text`)],
+  ["P27", "markdown=1 블록 요소는 시작·끝 태그를 각자 한 줄에", body('<div markdown="1">\n**bold** and `<code>`\n</div>')],
+  ["P28", "p·제목 같은 인라인 전용 요소는 markdown=1 을 같은 줄에서 닫아도 됨", body('<p markdown="1">**bold** text</p>')],
+);

@@ -123,6 +123,13 @@ test("post if: 병합했거나 drain 이 켜졌을 때만(gate 가 건너뛰면 
   assert.equal(ev({}), false); assert.equal(ev({ merged: "false", drain: "false" }), false);
   assert.equal(ev({ merged: "true" }), true); assert.equal(ev({ merged: "false", drain: "true" }), true);
 });
+test("gate outputs: merged 는 finish 의 값을 그대로, drain 은 select 나 finish 가 true 를 낸 경우에만 true", () => {
+  const t = text("catblog-publish.yml"), drainExpr = t.match(/^      drain: \$\{\{ (.+) \}\}$/m)?.[1];
+  assert.ok(drainExpr); assert.match(t, /^      merged: \$\{\{ steps\.finish\.outputs\.merged \}\}$/m);
+  const ev = (sel, fin) => evalIf(drainExpr, { steps: { select: { outputs: sel }, finish: { outputs: fin } } });
+  assert.equal(ev({}, {}), false); assert.equal(ev({ drain: "false" }, { drain: "false" }), false);
+  assert.equal(ev({ drain: "true" }, {}), true); assert.equal(ev({}, { drain: "true" }), true);
+});
 test("sync·reconcile·revert 잡 if: 기본 브랜치에서만, sync 는 off 가 아니거나 수동 dry_run, revert 는 수동 실행만", () => {
   const sync = jobIf("catblog-sync.yml", "detect-and-delegate");
   assert.equal(evalIf(sync, ctxOf({ event: "schedule" })), true, "미설정은 드라이런으로 동작");
