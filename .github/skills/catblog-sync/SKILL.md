@@ -149,6 +149,8 @@ frontmatter 바로 다음, 본문 맨 위에 삽입:
       <figcaption><한글 캡션></figcaption>
     </figure>
     ```
+    캡션에는 `markdown="1"` 을 붙이지 않고 글자만 쓴다(강조는 `<strong>`). `<figcaption markdown="1">캡션</figcaption>` 처럼 같은 줄에서 닫으면 kramdown 이 끝 태그를 글자로 남겨
+    뒤의 본문이 캡션 안으로 말려 든다(게시본 catblog22 의 figcaption 28곳이 이렇게 깨져 있다 — 별도 정리 대상).
     `_manifest.json` 에 해당 이미지가 없으면(다운로드 실패) `> 🖼️ (원문 이미지: <원문 링크>)` 로 대체.
   - `{% post_url YYYY-MM-DD-slug %}` 링크 → 해당 원문 절대 URL(`https://microsoft.github.io/mcscatblog/posts/<slug>/`)로 치환.
   - **영상(`<video>`·`<source>`)은 쓰지 않는다** — 일반 https 링크 `[영상 보기](https://…mp4)` 로 쓴다(영상 요소는 금지, `<source>` 가 있으면
@@ -229,8 +231,14 @@ The original wording takes precedence.
 - **전체 가동은 변수를 지우는 것이 아니라 `on` 으로 설정**하는 것이다(미설정은 자동 실행 없음, `dry` 는 판정만이다). 수동 실행의 `dry_run` 기본값은 `true` 이다.
 - 롤아웃 순서: ① 이 PR 병합(`CATBLOG_AUTOPUBLISH` 가 미설정이면 `catblog-publish` 의 스케줄·이벤트 실행은 건너뛰고 `catblog-sync` 는 비활성이라 아무것도 자동으로 돌지 않는다) → ② `catblog-publish` 를 `build_selftest=true` 로 수동 실행(PR 없이 master 로 운영 배포 잡과 같은 빌드·이미지 검사를 리허설) → ③ 섀도: `CATBLOG_AUTOPUBLISH=dry` 로 설정(판정만, 쓰기 차단) → ④ `catblog-sync` 활성화 + `CATBLOG_SYNC=on`(처음에는 `CATBLOG_MAX_NEW=1`)으로 첫 글 1건을 위임하고, 열린 PR 의 판정(`would-merge`)과 실패 사유를 확인 → ⑤ 그 PR 번호로 `CATBLOG_AUTOPUBLISH=canary:<PR번호>` 설정 → 실병합·배포·reconcile 확인(운영 URL 은 `https://chichoi1991.github.io/Agent_Blog/chapters/catblog-<slug>/`, 영문은 `/Agent_Blog/en/chapters/catblog-<slug>/`) → ⑥ 문제 없으면 `on`.
 - 중지: `gh variable set CATBLOG_AUTOPUBLISH --body off` 후 진행 중인 실행을 취소한다 — `gh run list --workflow catblog-publish.yml --status in_progress --json databaseId --jq '.[].databaseId'` 로 번호를 얻어 각각 `gh run cancel <번호>`. 글 단위 보류는 PR 또는 이슈에 `hold` 라벨, 게시된 글 내리기는 `catblog-revert.yml`.
-- 필요한 라벨(없으면 `gh label create`): `catblog-sync`·`automated`·`catblog-failed`·`catblog-status`·`hold`.
+- 라벨 `catblog-sync`·`automated`·`catblog-status`·`catblog-failed`·`hold` 는 **봇이 없을 때만 만든다**(멱등). `catblog-publish` 의 `select` 는 `CATBLOG_AUTOPUBLISH` 가 `dry`·`canary:N`·`on` 일 때, `catblog-sync` 는 `CATBLOG_SYNC=on` 일 때 만든다 —
+  판정만 하는(dry) 상태에서도 허용되는 유일한 쓰기다. PAT 에 라벨 쓰기 권한이 없으면 경고만 남기므로 그때는 `gh label create <이름>` 으로 직접 만든다. 미설정·`off`·수동 `dry_run`·PAT 없음에서는 만들지 않는다.
 - 선택 변수: `CATBLOG_MAX_PER_DAY`(24시간 Copilot 세션 예산, 기본 6)·`CATBLOG_MAX_FIX_ROUNDS`(수정 요청 횟수, 기본 2)·`CATBLOG_MAX_ATTEMPTS`(글당 시도, 기본 3)·`CATBLOG_MAX_NEW`·`CATBLOG_MAX_IN_FLIGHT`·`CATBLOG_MAX_STAGE`(실행당 스테이징 상한, 기본 5)·`CATBLOG_AGENT_MODEL`·`CATBLOG_REVIEW_WINDOW_HOURS`·`CATBLOG_SKIP_BUILD`(판정만 하는 실행에서만 유효).
+- 동시성: `catblog-sync`·`catblog-publish`·`catblog-reconcile` 은 같은 그룹 `catblog-state` 에 `queue: max` 를 둔다(기본은 대기 1건만 남기고 새 대기가 이전 대기를 취소하므로 서로의 대기를 지우지 않게 100건까지 줄 세움).
+  `catblog-revert` 는 별도 그룹(`catblog-revert`)이라 진행 중인 게시 실행에 밀려 취소되지 않는다. 모든 체크아웃은 `ref: default_branch` 로 대기열에서 오래 기다린 실행이 오래된 sha 로 돌지 않게 한다.
+  `actionlint` 1.7.12 는 `concurrency.queue`(2026-05 GA)를 아직 몰라 `actionlint -ignore 'unexpected key "queue" for "concurrency" section'` 으로 돌린다.
+- 신뢰 모델(공개 저장소): 마커(`<!-- catblog-fix-round -->`·`catblog-merge-failure`·`catblog-validation`·`catblog-sync:slug=`)를 세거나 읽는 모든 곳은 **저장소 소유자(PAT 사용자, 또는 `CATBLOG_ISSUE_AUTHOR`)가 쓴** 이슈·댓글만 인정하고, 마커는 댓글 본문의 한 줄 전체여야 한다
+  (타인이 마커 문자열로 정상 PR 을 닫게 하거나 세션 예산을 소진시키거나 다음 시도 이슈의 지시문에 문장을 심지 못하게 한다). 봇의 쓰기는 전부 PAT(소유자 신원)로만 하므로 `github-actions[bot]` 은 신뢰 목록에 없다. PR·업스트림 유래 문자열은 봇 댓글에 실리기 전에 `<!--`·`-->`·`@`·`::` 를 무력화한다.
 - 토큰 범위: PAT(`CATBLOG_AGENT_TOKEN`)는 이슈 할당·`select`·`finish`·백로그 위임 단계(스크립트)에만 주입한다. Jekyll 빌드·`check-render`·`check-images`·감지(`fetch`) 단계에는 PAT 가 없다. 이슈는 PAT 사용자(저장소 소유자)가 만든 것만 신뢰하고, PR 은 같은 저장소의 `copilot/` 브랜치·base=기본 브랜치·변경 파일 정확히 2개(일반 파일)·마커 이슈가 열림일 때만 다룬다.
 
 ## 검증 도구 (로컬)
@@ -250,8 +258,11 @@ node tools/catblog-sync/check-render.mjs --site _site --slug <slug> --root .   #
 - **order**: 신규 글은 `YYYYMMDD`(발행일)로 쓴다. 기존 글(1~30)의 순번 `order` 는 그대로 둔다(레거시 파일명 `catblogNN-` 도 유효).
 - **원문의 `<style>`·`<script>` 블록은 가져오지 않는다.** 코드/예시에 `{{`·`{%` 가 있으면 `{% raw %}…{% endraw %}` 로 감싼다(Jekyll 빌드 보호).
 - **`<tenant-id>` 같은 꺾쇠 플레이스홀더는 코드 스팬(`` `<tenant-id>` ``)이나 코드펜스 안에만 쓴다.** 밖에 쓰면 HTML 태그로 해석돼 글이 깨지고 검증이 거부한다.
-- **코드펜스 앞에는 빈 줄**을 둔다. 정보 문자열은 언어 이름 한 단어(`json`·`bash` …)만 쓴다. div 같은 HTML 블록 안에서 마크다운·펜스를 쓰려면 그 요소에 `markdown="1"` 을 준다.
-- **자동 검증이 거부하는 것**: 허용 파일 2개 외의 변경(심볼릭 링크·서브모듈 포함), front matter 규칙 위반(누락·허용되지 않은 키·중첩 값·블록 스칼라·`<>`·Liquid), 출처 콜아웃·원저자 누락, 코드펜스 불균형·앞 빈 줄 없음, 허용 목록 밖의 HTML 요소·속성(이벤트 핸들러·`style` 의 위험 속성·`<video>`·`<source>`·`<iframe>`·`<script>`·`<style>`·`<svg>` 등), 위험한 URL 스킴, 외부 이미지, kramdown 전용 구문(`{:`·`{::`·`{#`)·`$$`·HTML 주석, 허용되지 않은 Liquid, 이미지 누락, 한/영 구조 불일치, Jekyll 빌드·렌더 결과 불변식·이미지 검사 실패.
+- **코드펜스 앞에는 빈 줄**을 둔다. 정보 문자열은 언어 이름 한 단어(`json`·`bash` …)만 쓴다. div 같은 HTML 블록 안에서 마크다운·펜스를 쓰려면 그 요소에 `markdown="1"` 을 주고 **시작 태그와 끝 태그를 각자 한 줄에** 쓴다
+  (`<div markdown="1">내용</div>` 처럼 같은 줄에서 닫으면 kramdown 이 끝 태그를 짝으로 읽지 않는다). 코드펜스는 인용문(`>`)·목록 표식과 같은 줄에서 시작하지 않고, 링크 URL 은 한 줄 안에서 닫는다.
+- **class·id**: `class` 는 `screenshot`·`info-box`·`note`·`tip`·`warning`·`language-*`(+ 게시본의 무해한 유틸리티 이름 `mb-0`·`mb-3`·`mb-4`·`mt-0`·`border`·`rounded-3`·`list-unstyled`·`gap-3`)만 쓴다. 사이트 UI 클래스는 화면 전체를 덮는 링크(클릭재킹)를 만들 수 있어 소스 검증과
+  렌더 결과 검사 양쪽에서 거부한다. `id` 는 제목(h1~h6)에만, 레이아웃 예약 이름(`toc`·`toc-widget`·`overlay`·`sidebar`·`blog-search`·`search-results` 등)은 금지.
+- **자동 검증이 거부하는 것**: 허용 파일 2개 외의 변경(심볼릭 링크·서브모듈 포함), front matter 규칙 위반(누락·허용되지 않은 키·중첩 값·블록 스칼라·`<>`·Liquid), 출처 콜아웃·원저자 누락, 코드펜스 불균형·앞 빈 줄 없음, 허용 목록 밖의 HTML 요소·속성(이벤트 핸들러·`style` 의 위험 속성·`<video>`·`<source>`·`<iframe>`·`<script>`·`<style>`·`<svg>` 등), 위험한 URL 스킴, 외부 이미지, kramdown 전용 구문(`{:`·`{::`·`{#`)·`$$`·HTML 주석, 허용되지 않은 Liquid(공백 제어 `{%-`·짝 없는 `endraw` 포함), 허용 목록 밖의 class·id, 인용문·목록 표식 줄에서 시작하는 코드펜스, 여러 줄에 걸친 링크 목적지, markdown="1" 블록 요소의 같은 줄 닫기, 한 줄 20000자·링크 목적지 2048자 초과, 이미지 누락, 한/영 구조 불일치, Jekyll 빌드·렌더 결과 불변식(허용 요소·class·id 목록·위조 nav·외부 이미지)·이미지 검사 실패.
   봇은 **PR 브랜치에 아무것도 쓰지 않는다**(autofix 는 수정 요청 댓글에 넣을 교정 안내와 로컬 제안용). 처음부터 규칙대로 쓰는 것이 원칙이다.
 - **slug 파일명**: `_posts` 날짜-slug 규칙. raw 404 나면 published 날짜와 `_posts` 파일명이
   다른 경우 → `fetch.mjs` 의 날짜(`published`)를 실제 `_posts` 날짜로 맞춰 재시도.

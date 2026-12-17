@@ -37,6 +37,7 @@ permissions:
 concurrency:
   group: catblog-state          # master 의 state/manifest/incoming 을 쓰는 워크플로를 직렬화
   cancel-in-progress: false
+  queue: max             # 대기 실행을 100건까지 줄 세운다(기본은 대기 1건만 남기고 새 대기가 이전 대기를 취소 — sync·publish·reconcile 이 서로의 대기를 지우지 않게)
 
 jobs:
   detect-and-delegate:
@@ -45,6 +46,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}   # 대기열에서 오래 기다린 실행이 오래된 sha 로 돌지 않게
       - uses: actions/setup-node@v4
         with:
           node-version: "20"

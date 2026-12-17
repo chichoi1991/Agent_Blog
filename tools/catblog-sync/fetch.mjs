@@ -31,6 +31,7 @@ const FEED_URL = "https://microsoft.github.io/mcscatblog/feed.xml";
 const SITEMAP_URL = "https://microsoft.github.io/mcscatblog/sitemap.xml";
 const SITE_BASE = "https://microsoft.github.io/mcscatblog";
 const RAW_BASE = "https://raw.githubusercontent.com/microsoft/mcscatblog/main/_posts";
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/; // 업스트림 feed·sitemap 값을 raw URL 경로에 넣기 전의 형식 검증(경로 조작 방지)
 const CONTENTS_API = "https://api.github.com/repos/microsoft/mcscatblog/contents/_posts?ref=main";
 const POST_BASE = "https://microsoft.github.io/mcscatblog/posts";
 
@@ -149,8 +150,8 @@ function stagedSlugs() {
 async function rawMarkdown(slug, published) {
   // _posts 파일명 = YYYY-MM-DD-<slug>.md (date 프론트매터 = published)
   const date = (published || "").slice(0, 10);
-  const url = `${RAW_BASE}/${date}-${slug}.md`;
-  const res = await fetch(url);
+  const url = DATE_RE.test(date) && SLUG_RE.test(String(slug)) ? `${RAW_BASE}/${date}-${slug}.md` : null;
+  const res = url ? await fetch(url) : { ok: false, status: 0 };
   if (res.ok) { const buf = Buffer.from(await res.arrayBuffer()); return { url, text: buf.toString("utf8"), sha: gitBlobSha(buf) }; }
   // 폴백: _posts 파일명 날짜가 published 와 다를 수 있으므로 slug 로 조회한다.
   const idx = await postsIndex();
@@ -269,6 +270,7 @@ async function main() {
   for (const p of candidates) {
     const meta = feedMap.get(p.slug) || (await fetchPostMeta(p.slug)) || {};
     const published = (meta.published || p.lastmod || "").slice(0, 10);
+    if (!DATE_RE.test(published)) { console.warn(`::warning::${p.slug}: 발행일 형식이 YYYY-MM-DD 가 아니어서 건너뜀(${JSON.stringify(published.slice(0, 20))})`); continue; }
     fresh.push({
       slug: p.slug,
       title: meta.title || p.slug,

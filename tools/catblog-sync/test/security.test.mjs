@@ -98,6 +98,22 @@ test("적대적 입력(200KB 한도 안)도 빠르게 끝난다 — 제곱 시�
   }
 });
 
+test("검증 DoS(독립 검토 P2-1): 링크 목적지 스캔·줄 길이에 상한 — 한 줄 [a]( 반복은 제곱 시간 없이 거부되고, 여러 줄로 나눠도 빠르다", () => {
+  const timed = (label, text, expectReject) => {
+    const t = performance.now(), r = run({ body: `\n${text}\n` }), ms = performance.now() - t;
+    assert.ok(ms < 3000, `${label}: ${Math.round(ms)}ms`);
+    if (expectReject) assert.equal(r.ok, false, label);
+  };
+  timed("[a]( ×47,500 한 줄(190KB — 상한 없을 때 153.9초)", "[a](".repeat(47500), true);
+  timed("]( ×95,000 한 줄", "](".repeat(95000), true);
+  timed("[a]( 뒤에 100KB 한 줄", `[a](${"x".repeat(100000)}`, true);
+  timed("[a]( ×4,750 를 40줄", Array.from({ length: 40 }, () => "[a](".repeat(4750)).join("\n"), true);
+  timed("![a]( ×4,750 를 40줄", Array.from({ length: 40 }, () => "![a](".repeat(3800)).join("\n"), true);
+  timed("<a  ×4,000 를 40줄", Array.from({ length: 40 }, () => "<a ".repeat(4000)).join("\n"), true);
+  timed("{% raw %} ×15,000", "{% raw %}".repeat(15000), true);
+  timed("` x ` ×30,000(공백 단일 백틱)", "` x ".repeat(30000), true);
+  timed("백틱·꺾쇠 교차", "`<a ".repeat(25000), true);
+});
 test("slug 는 소문자·숫자·하이픈만", () => {
   for (const bad of ["../x", "A-b", "a_b", "-a", "a b", "a`b", "a-->b", ""]) {
     const r = validatePost({ slug: bad, koText: post("ko"), enText: post("en"), root: getRoot() });

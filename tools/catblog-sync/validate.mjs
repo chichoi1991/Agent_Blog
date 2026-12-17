@@ -16,9 +16,10 @@
 import { readFileSync, existsSync, lstatSync, readdirSync, openSync, readSync, closeSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { ROOT, SYNC_DIR, SITE_POSTS, parseFrontMatter, findChapter, readJson, ymd, isMain } from "./lib/util.mjs";
+import { ROOT, SYNC_DIR, SITE_POSTS, parseFrontMatter, findChapter, readJson, ymd, isMain, siteBaseurl } from "./lib/util.mjs";
 import { parseFrontMatterStrict } from "./lib/frontmatter.mjs";
 import { scanBody } from "./lib/bodyscan.mjs";
+import { liquidView } from "./lib/liquid.mjs";
 import { tagIssues, linkDestIssue, imageDestIssue, localAssetFile, liquidAssetSource } from "./lib/policy.mjs";
 import { assetIssue, SLUG_RE } from "./lib/assets.mjs";
 
@@ -30,7 +31,7 @@ const SOURCE_BLOG = "The Custom Engine (Microsoft Copilot Studio CAT)";
 const AUTHOR_RE = /^[\p{L}\p{N}\p{M} ._'’,&-]{1,200}$/u;
 const LIMITS = { minBytes: 800, maxBytes: 200 * 1024, imageWarn: 5 * 1024 * 1024, imageMax: 15 * 1024 * 1024, maxImages: 60 };
 // legacy 에서 경고로 낮추는 스캐너 문제(구조·렌더 품질). 그 밖(주석·kramdown 구문·수식·태그 미종결·펜스 형식 등)은 legacy 에서도 오류.
-const SOFT_SCAN = new Set(["mismatched-end", "unclosed-element", "fence-in-raw", "fence-dedent", "void-end-tag", "self-closing", "fence-no-blank"]);
+const SOFT_SCAN = new Set(["mismatched-end", "unclosed-element", "fence-in-raw", "fence-dedent", "void-end-tag", "self-closing", "fence-no-blank", "md-block-inline"]);
 const SECRETS = [
   [/ghp_[A-Za-z0-9]{30,}/, "GitHub PAT"], [/github_pat_[A-Za-z0-9_]{30,}/, "GitHub fine-grained PAT"],
   [/gh[ousr]_[A-Za-z0-9]{30,}/, "GitHub token"], [/AKIA[0-9A-Z]{16}/, "AWS access key"],
@@ -138,7 +139,7 @@ export function validatePost({ slug, koText, enText, srcText, item, root = ROOT,
 
   // 3) 본문 구조·안전·이미지·링크
   const parts = {};
-  const liquidImg = new RegExp(liquidAssetSource(slug), "g");
+  const baseurl = siteBaseurl(root);
   for (const [lab, P, text] of [["ko", ko, koText], ["en", en, enText]]) {
     const bytes = Buffer.byteLength(text);
     if (bytes < LIMITS.minBytes) E(`[${lab}] 파일이 너무 작음(${bytes}B) — 잘렸을 가능성`);
@@ -146,37 +147,42 @@ export function validatePost({ slug, koText, enText, srcText, item, root = ROOT,
     const sp = splitBody(P.body);
     parts[lab] = sp;
     const at = (ln) => P.bodyStartLine + ln - 1;
-    // Liquid: 허용 패턴(로컬 에셋 relative_url, 경로 탈출 불가)과 {% raw %} 블록 밖의 {{ / {% 는 금지(Jekyll 빌드 깨짐·주입 방지). 코드펜스 안도 Liquid 는 평가되므로 본문 전체를 본다.
-    const noRaw = P.body.replace(/\{%-?\s*raw\s*-?%\}[\s\S]*?\{%-?\s*endraw\s*-?%\}/g, "");
-    const leftover = noRaw.replace(liquidImg, "");
-    const lq = leftover.match(/\{\{|\{%/);
-    if (lq) E(`[${lab}] 허용되지 않은 Liquid 구문 — ${JSON.stringify(leftover.slice(Math.max(0, lq.index - 20), lq.index + 40))} ({% raw %} 로 감싸거나 제거. 이미지는 {{ '/assets/catblog/${slug}/<파일>' | relative_url }} 만 허용)`);
-    if (count(P.body, /\{%-?\s*raw\s*-?%\}/g) !== count(P.body, /\{%-?\s*endraw\s*-?%\}/g)) E(`[${lab}] {% raw %}/{% endraw %} 짝이 맞지 않음`);
+    // 줄 끝·제어 문자: kramdown 은 줄 끝을 \n 으로 정규화하지만 스캐너는 \r\n·\n 만 줄바꿈으로 읽는다(단독 CR 은 해석이 갈림). NUL·제어 문자는 파서마다 다르게 다뤄진다.
+    if (/\r(?!\n)/.test(text)) E(`[${lab}] 단독 CR(\r) 줄바꿈 금지 — LF 또는 CRLF 만 사용`);
+    if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text)) E(`[${lab}] 제어 문자(NUL·ESC 등) 금지`);
+
+    // Liquid: 허용 구문은 {% raw %}…{% endraw %} 와 로컬 에셋 {{ '…' | relative_url }} 뿐(Jekyll 빌드 깨짐·주입 방지). 코드펜스 안도 Liquid 는 평가되므로 본문 전체를 본다.
+    // 스캐너에는 Liquid 처리 뒤의 텍스트(raw 태그 삭제·에셋 표현 펼침)를 넣는다 — kramdown 이 실제로 보는 것과 같아야 한다(lib/liquid.mjs).
+    const lv = liquidView(P.body, slug, baseurl);
+    if (lv.leftover) E(`[${lab}] 허용되지 않은 Liquid 구문 — ${JSON.stringify(lv.leftover.snippet)} ({% raw %} 로 감싸거나 제거. 공백 제어({%- -%})도 금지. 이미지는 {{ '/assets/catblog/${slug}/<파일>' | relative_url }} 만 허용)`);
+    if (lv.rawHazard) E(`[${lab}] {% raw %} 안에 {% endraw … %} 변형이 있음(${JSON.stringify(lv.rawHazard)}) — Liquid 는 그 자리에서 raw 를 끝내므로 검증과 렌더가 어긋남`);
+    if (count(P.body, /\{%\s*raw\s*%\}/g) !== count(P.body, /\{%\s*endraw\s*%\}/g)) E(`[${lab}] {% raw %}/{% endraw %} 짝이 맞지 않음`);
+    const L = (ln) => at(lv.srcLine(ln)); // 스캐너의 줄 번호(Liquid 처리 뒤) → 원문 줄 번호
 
     // HTML·마크다운 구문(토크나이저 기반): 요소·속성·URL·style·kramdown 전용 구문
-    const sc = scanBody(P.body, { legacy });
-    for (const is of sc.issues) (legacy && SOFT_SCAN.has(is.code) ? W : E)(`[${lab}] ${at(is.line)}행: ${is.msg}`);
+    const sc = scanBody(lv.text, { legacy });
+    for (const is of sc.issues) (legacy && SOFT_SCAN.has(is.code) ? W : E)(`[${lab}] ${L(is.line)}행: ${is.msg}`);
     const imgs = [];
     for (const t of sc.tags) {
-      const r = tagIssues(t, { slug, legacy });
-      for (const m of r.errors) E(`[${lab}] ${at(t.line)}행: ${m}`);
-      for (const m of r.warnings) W(`[${lab}] ${at(t.line)}행: ${m}`);
-      if (t.name === "img") { const f = localAssetFile(t.attrs.find((a) => a.name === "src")?.value, slug); if (f) imgs.push(f); }
+      const r = tagIssues(t, { slug, legacy, baseurl });
+      for (const m of r.errors) E(`[${lab}] ${L(t.line)}행: ${m}`);
+      for (const m of r.warnings) W(`[${lab}] ${L(t.line)}행: ${m}`);
+      if (t.name === "img") { const f = localAssetFile(t.attrs.find((a) => a.name === "src")?.value, slug, baseurl); if (f) imgs.push(f); }
     }
     for (const l of sc.links) {
-      const why = l.image ? imageDestIssue(l.url, slug) : linkDestIssue(l.url, slug);
-      if (why) E(`[${lab}] ${at(l.line)}행: ${l.image ? "" : "링크 "}${why}`);
-      else if (l.image) imgs.push(localAssetFile(l.url, slug));
+      const why = l.image ? imageDestIssue(l.url, slug, baseurl) : linkDestIssue(l.url, slug, baseurl);
+      if (why) E(`[${lab}] ${L(l.line)}행: ${l.image ? "" : "링크 "}${why}`);
+      else if (l.image) imgs.push(localAssetFile(l.url, slug, baseurl));
     }
-    for (const d of sc.refDefs) { const why = linkDestIssue(d.url, slug); if (why) E(`[${lab}] ${at(d.line)}행: 링크 정의 ${why}`); }
+    for (const d of sc.refDefs) { const why = linkDestIssue(d.url, slug, baseurl); if (why) E(`[${lab}] ${L(d.line)}행: 링크 정의 ${why}`); }
     parts[lab].imgs = imgs;
     for (const f of imgs) if (!existsSync(join(root, "assets", "catblog", slug, f))) E(`[${lab}] 이미지 파일 없음: assets/catblog/${slug}/${f}`);
     if (sp.fences.some((f) => /^mermaid$/i.test(f.lang))) W(`[${lab}] mermaid 코드블록 — 이 사이트에는 mermaid 렌더러가 없음(\`\`\`text ASCII 도식 또는 표로 대체 권장)`);
     // 링크 언어 접두사
     for (const l of sc.links) {
       if (l.image) continue;
-      if (lab === "en" && /^\/chapters\//.test(l.url)) E(`[${lab}] ${at(l.line)}행: 내부 링크에 /en 접두사 필요: ${l.url}`);
-      if (lab === "ko" && /^\/en\//.test(l.url)) E(`[${lab}] ${at(l.line)}행: 한국어판 내부 링크가 /en 을 가리킴: ${l.url}`);
+      if (lab === "en" && /^\/chapters\//.test(l.url)) E(`[${lab}] ${L(l.line)}행: 내부 링크에 /en 접두사 필요: ${l.url}`);
+      if (lab === "ko" && /^\/en\//.test(l.url)) E(`[${lab}] ${L(l.line)}행: 한국어판 내부 링크가 /en 을 가리킴: ${l.url}`);
     }
     // 시크릿
     for (const [re, name] of SECRETS) if (re.test(text)) E(`[${lab}] 시크릿 패턴 감지(${name})`);

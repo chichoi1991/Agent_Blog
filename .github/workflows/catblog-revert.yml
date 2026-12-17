@@ -33,6 +33,7 @@ permissions:
 concurrency:
   group: catblog-revert
   cancel-in-progress: false
+  queue: max             # 연속으로 내릴 때 대기 중인 요청이 새 요청에 밀려 취소되지 않게
 
 jobs:
   revert:
@@ -41,6 +42,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -62,8 +65,11 @@ jobs:
           node tools/catblog-sync/reconcile.mjs
           shopt -s nullglob
           files=()
-          for f in _chapters/catblog-"$SLUG".md _chapters/catblog[0-9]*-"$SLUG".md _chapters_en/catblog-"$SLUG".md _chapters_en/catblog[0-9]*-"$SLUG".md; do
-            if [ -e "$f" ]; then files+=("$f"); fi      # 신규(catblog-<slug>)·레거시(catblogNN-<slug>) 이름 중 실제 있는 것만
+          # 신규(catblog-<slug>)·레거시(catblogNN-<slug>) 이름만 정확히 맞춘다(lib/util.mjs findChapter 와 같은 규칙).
+          # 글롭 catblog[0-9]*-<slug> 는 `*` 가 아무 글자나 먹어 다른 글(slug=skills 에 catblog1-modern-mcs-agent-skills)까지 지우므로 쓰지 않는다. SLUG 는 위에서 [a-z0-9-] 로 검증됨.
+          re="^_chapters(_en)?/catblog([0-9]+)?-${SLUG}\\.md\$"
+          for f in _chapters/catblog*.md _chapters_en/catblog*.md; do
+            if [[ "$f" =~ $re ]]; then files+=("$f"); fi
           done
           if [ ${#files[@]} -gt 0 ]; then
             git rm -q "${files[@]}"

@@ -11,6 +11,7 @@
 //   node tools/catblog-sync/publish.mjs [select|finish|cleanup|report] [--dry-run] [--pr N] [--selftest]
 // env: GH_TOKEN · GITHUB_REPOSITORY · CATBLOG_PAT_IN_USE=true(실병합은 PAT 필수 — 없으면 중단. GITHUB_TOKEN 으로는 병합·수정 요청을 하지 않는다)
 //      CATBLOG_AUTOPUBLISH: off(완전 중지, 수동 dry-run 만 허용) · canary:<PR번호>(그 PR 만 실병합, 나머지는 판정만) · on(전체) · 그 외(미설정 포함)=판정만
+//        판정만 하는 가동 상태(변수가 dry·canary·on 으로 설정, 수동 dry-run 아님, PAT 있음)에서도 select 는 파이프라인 라벨(hold 등)이 없으면 만든다 — 병합·닫기·댓글이 아닌 유일한 쓰기
 //      CATBLOG_REVIEW_WINDOW_HOURS(0) · CATBLOG_MAX_FIX_ROUNDS(2) · CATBLOG_MAX_PER_DAY(6) · CATBLOG_ISSUE_TIMEOUT_HOURS(3) · CATBLOG_WORKING_TIMEOUT_HOURS(6)
 //      CATBLOG_SKIP_BUILD(정확히 1 이면 빌드 단계를 건너뜀 — 판정만 하는 실행에서만 유효, 실병합에서는 무시) · CATBLOG_RETRY_BASE_MS(병합 재시도 백오프, 기본 5000)
 //      CATBLOG_ISSUE_AUTHOR(마커 이슈를 신뢰할 작성자 로그인, 기본 저장소 소유자 = PAT 사용자)
@@ -19,7 +20,8 @@ import { readFileSync, writeFileSync, appendFileSync, existsSync, rmSync, mkdirS
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { ROOT, SYNC_DIR, readJson, isPublished, autopublishPolicy, mayMerge, parseFrontMatter, safeText, isMain } from "./lib/util.mjs";
-import { ghClient, summary, notifyStatus, sessionsUsed, pagesGate } from "./lib/gh.mjs";
+import { ghClient, summary, notifyStatus, sessionsUsed, pagesGate, ensureLabels } from "./lib/gh.mjs";
+import { trustedLogin, isTrusted, trustedMarked } from "./lib/trust.mjs";
 import { SLUG_RE } from "./lib/assets.mjs";
 import { validatePost } from "./validate.mjs";
 import { autofix } from "./autofix.mjs";
@@ -43,11 +45,14 @@ export function makeContext(argv = process.argv.slice(2), env = process.env) {
   const liveCapable = policy.kind === "on" || policy.kind === "canary";
   if (liveCapable && !PAT) throw new Error("CATBLOG_AGENT_TOKEN(PAT) 이 없어 실병합을 중단함(fail-closed) — GITHUB_TOKEN 으로는 병합·수정 요청을 하지 않는다");
   const token = env.GH_TOKEN || env.GITHUB_TOKEN, repo = env.GITHUB_REPOSITORY || "chichoi1991/Agent_Blog";
-  const owner = String(env.CATBLOG_ISSUE_AUTHOR || repo.split("/")[0]).toLowerCase(); // 마커 이슈의 신뢰 가능한 작성자(이슈는 PAT 사용자가 만든다)
-  const ghRead = ghClient({ token, repo, dryRun: true }); // GET 전용(쓰기는 코드로 차단)
-  const ghLive = liveCapable ? ghClient({ token, repo, dryRun: false }) : ghRead;
+  const owner = trustedLogin(repo, env); // 마커 이슈·마커 댓글의 신뢰 가능한 작성자 — 봇의 쓰기는 PAT(소유자 신원)로만 하므로 소유자(lib/trust.mjs)
+  const ghRead = ghClient({ token, repo, dryRun: true, trusted: owner }); // GET 전용(쓰기는 코드로 차단)
+  const ghLive = liveCapable ? ghClient({ token, repo, dryRun: false, trusted: owner }) : ghRead;
+  // 라벨 확인·생성은 판정만 하는(dry) 가동 상태에서도 허용되는 유일한 쓰기다: 변수가 dry·canary·on 처럼 설정돼 있고(미설정·off 제외) 수동 dry-run 이 아니며 PAT 가 있을 때만.
+  const enabled = String(env.CATBLOG_AUTOPUBLISH ?? "") !== "" && env.CATBLOG_AUTOPUBLISH !== "off";
+  const ghLabels = cmd === "select" && !A["dry-run"] && !A.selftest && PAT && enabled ? ghClient({ token, repo, dryRun: false, trusted: owner }) : null;
   return {
-    A, cmd, env, policy, PAT, ghRead, ghLive, owner, ONLY: A.pr ? Number(A.pr) : null,
+    A, cmd, env, policy, PAT, ghRead, ghLive, ghLabels, owner, ONLY: A.pr ? Number(A.pr) : null,
     // PR 단위 쓰기 클라이언트: 이 정책에서 그 PR 을 실제로 건드려도 될 때만 쓰기 가능한 클라이언트를 돌려준다
     W: (pr) => (mayMerge(policy, pr) ? ghLive : ghRead),
     WINDOW_H: num(env, "CATBLOG_REVIEW_WINDOW_HOURS", 0), MAX_FIX: num(env, "CATBLOG_MAX_FIX_ROUNDS", 2), MAX_PER_DAY: num(env, "CATBLOG_MAX_PER_DAY", 6),
@@ -65,7 +70,8 @@ function flushOutputs(ctx) {
 }
 async function flushEvents(ctx) {
   const lines = ctx.events.filter((e) => e.live).map((e) => e.text);
-  if (lines.length) await notifyStatus(ctx.ghLive, lines);
+  if (!lines.length) return;
+  try { await notifyStatus(ctx.ghLive, lines); } catch (e) { console.warn(`::warning::상태 이슈 알림 실패(판정·병합 결과에는 영향 없음): ${safeText(e.message, 160)}`); }
 }
 
 // ---- Copilot 세션 상태: 타임라인의 시작·종료 이벤트를 짝지어 '미종료 세션 수'로 판정한다(세션이 겹칠 수 있다) ----
@@ -84,7 +90,7 @@ export function foldCopilotEvents(timeline) {
 async function mapPrs(ctx) {
   const gh = ctx.ghRead;
   const prs = await gh.paginate(`${gh.base}/pulls?state=open`, 3);
-  const trusted = (i) => !i.pull_request && String(i.user?.login ?? "").toLowerCase() === ctx.owner; // 마커 위조 방지: 작성자가 PAT 사용자(소유자)인 이슈만 신뢰
+  const trusted = (i) => !i.pull_request && isTrusted(i, ctx.owner); // 마커 위조 방지: 작성자가 PAT 사용자(소유자)인 이슈만 신뢰
   const openIssues = (await gh.paginate(`${gh.base}/issues?labels=catblog-sync&state=open`, 3)).filter(trusted);
   const bySlug = new Map(openIssues.map((i) => [(i.body || "").match(MARK_RE)?.[1], i]).filter(([s]) => s));
   const mapped = [], unmapped = [];
@@ -112,7 +118,14 @@ async function fileAt(gh, path, ref) {
   const r = await gh.rest("GET", `${gh.base}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${ref}`);
   if (Array.isArray(r) || r.type !== "file") return { bad: `${path}: 일반 파일이 아님(${Array.isArray(r) ? "디렉터리" : r.type}) — 심볼릭 링크·서브모듈은 허용하지 않음` };
   if (r.encoding !== "base64" || !(r.size <= 200 * 1024)) return { bad: `${path}: 크기(${r.size}B) 또는 인코딩(${r.encoding})이 허용 범위를 벗어남(최대 200KB)` };
-  return { text: Buffer.from(r.content, "base64").toString("utf8") };
+  // 검증하는 텍스트와 병합되는 바이트가 같아야 한다. 손실 디코드(잘못된 바이트 → U+FFFD)를 하면 고쳐진 텍스트를 검증하고 원본 바이트를 병합하게 된다.
+  const buf = Buffer.from(r.content, "base64");
+  if (buf.length !== r.size) return { bad: `${path}: 받은 바이트 수(${buf.length})가 API 의 size(${r.size})와 다름` };
+  let text;
+  try { text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(buf); } // ignoreBOM: BOM 도 글자로 남겨 검증기가 보게 한다
+  catch { return { bad: `${path}: UTF-8 이 아닌 바이트가 있음 — 검증한 텍스트와 병합될 바이트가 달라질 수 있어 거부` }; }
+  if (!Buffer.from(text, "utf8").equals(buf)) return { bad: `${path}: 디코드한 텍스트를 다시 인코딩하면 원본 바이트와 다름 — 거부` };
+  return { text };
 }
 
 // ---- 정적 판정(쓰기 없음). 반환 kind: skip | hold | superseded | reject | candidate ----
@@ -131,8 +144,8 @@ async function evaluate(ctx, { pr, issue, slug }) {
   const st = foldCopilotEvents(await gh.paginate(`${gh.base}/issues/${pr.number}/timeline`, 5));
   if (st.none) return skip("Copilot 이벤트 없음(Copilot 이 연 PR 이 아니면 사람이 병합)");
   if (st.open > 0) return hours(st.lastStartAt) > ctx.WORKING_TIMEOUT_H ? reject([`Copilot 작업이 마지막 시작 후 ${ctx.WORKING_TIMEOUT_H}시간 넘게 끝나지 않음`], { noFix: true }) : skip(`Copilot 작업 중(미종료 세션 ${st.open})`);
-  const cs = await gh.paginate(`${gh.base}/issues/${pr.number}/comments`, 3);
-  const lastFix = cs.filter((c) => (c.body || "").includes(MARK_FIX)).pop();
+  const cs = await gh.paginate(`${gh.base}/issues/${pr.number}/comments`, 5, { strict: true }); // 스팸으로 잘리면 던져 이 PR 만 보류(error)
+  const lastFix = trustedMarked(cs, MARK_FIX, ctx.owner).pop(); // 마커는 신뢰 작성자의 댓글만 인정 — 타인이 마커 문자열로 '수정 요청 대기'를 만들 수 없게
   if (lastFix && (!st.lastEndAt || new Date(lastFix.created_at) > new Date(st.lastEndAt))) {
     return hours(lastFix.created_at) > ctx.WORKING_TIMEOUT_H ? reject(["수정 요청 후 Copilot 이 응답하지 않음"], { noFix: true, cs }) : skip("수정 요청 후 Copilot 응답 대기");
   }
@@ -163,10 +176,11 @@ async function evaluate(ctx, { pr, issue, slug }) {
   return { kind: "candidate", pr: full, sha, koText, enText, slug, issue, warnings: v.warnings.length };
 }
 
+// PR 닫기: 닫기(PATCH)가 먼저이고 실패하면 던진다(호출처가 PR 단위로 격리한다 — 닫히지 않은 채 안내 댓글만 매 실행 쌓이지 않도록 댓글은 닫은 뒤에). 안내 댓글·브랜치 삭제 실패는 경고.
 async function closePr(ctx, pr, why) {
   const w = ctx.W(pr.number);
-  await w.rest("POST", `${w.base}/issues/${pr.number}/comments`, { body: `자동 게시 봇: ${why}` });
   await w.rest("PATCH", `${w.base}/pulls/${pr.number}`, { state: "closed" });
+  try { await w.rest("POST", `${w.base}/issues/${pr.number}/comments`, { body: `자동 게시 봇: ${why}` }); } catch (e) { console.warn(`::warning::PR #${pr.number} 닫기 안내 댓글 실패: ${safeText(e.message, 120)}`); }
   try { await w.rest("DELETE", `${w.base}/git/refs/heads/${String(pr.head.ref).split("/").map(encodeURIComponent).join("/")}`); } catch (e) { console.warn(`::warning::브랜치 삭제 실패(${safeText(pr.head.ref, 80)}): ${safeText(e.message, 120)}`); }
 }
 
@@ -177,11 +191,11 @@ async function rejectPr(ctx, info, v) {
   const reasons = v.reasons.map((r) => safeText(r, 400));
   if (!live) return { outcome: "would-reject", detail: reasons.slice(0, 6).join(" ; ") };
   const w = ctx.W(pr.number);
-  const cs = v.cs ?? await w.paginate(`${w.base}/issues/${pr.number}/comments`, 3);
-  const rounds = cs.filter((c) => (c.body || "").includes(MARK_FIX)).length;
+  const cs = v.cs ?? await w.paginate(`${w.base}/issues/${pr.number}/comments`, 5, { strict: true });
+  const rounds = trustedMarked(cs, MARK_FIX, ctx.owner).length; // 신뢰 작성자(봇)가 남긴 수정 요청만 라운드로 센다 — 타인의 마커 댓글로 PR 이 닫히지 않게
   const list = reasons.slice(0, 15).map((r) => `- ${r}`).join("\n");
   if (!v.noFix && rounds < ctx.MAX_FIX) {
-    ctx.sessions ??= (await sessionsUsed(ctx.ghRead)).total; // 수정 요청도 Copilot 세션을 시작하므로 24시간 예산에 합산한다
+    ctx.sessions ??= (await sessionsUsed(ctx.ghRead, 24, ctx.owner)).total; // 수정 요청도 Copilot 세션을 시작하므로 24시간 예산에 합산한다
     if (ctx.sessions + ctx.fixRequestsThisRun >= ctx.MAX_PER_DAY) {
       note(ctx, true, `⏸️ ${slug}: 24시간 Copilot 세션 예산(${ctx.MAX_PER_DAY}) 소진 — PR #${pr.number} 수정 요청 보류 — ${reasons[0]}`);
       return { outcome: "hold", detail: "24시간 세션 예산 소진 — 수정 요청 보류" };
@@ -192,15 +206,17 @@ async function rejectPr(ctx, info, v) {
     note(ctx, true, `🔁 ${slug}: PR #${pr.number} 검증 실패 → Copilot 수정 요청(${rounds + 1}/${ctx.MAX_FIX}) — ${reasons[0]}`);
     return { outcome: "fix-requested", detail: reasons[0] };
   }
+  // 수정 라운드 소진: ① PR 을 먼저 닫고 ② 사유를 이슈에 남기고(다음 시도 이슈가 읽는다) ③ 이슈를 닫는다.
+  // PR 닫기에 실패하면 여기서 던져 이슈·댓글은 그대로 둔다. 이슈를 먼저 닫으면 연결된 열린 마커 이슈가 없는 고아 PR 이 남고(다음 실행은 '이슈 닫힘 = 취소 의도'로 보고 건드리지 않는다),
+  // 사유 댓글을 먼저 달면 PR 이 닫히지 않는 동안 실행마다 댓글이 쌓인다.
+  await closePr(ctx, pr, "검증 실패로 닫음(다음 감지 주기에 새로 시도합니다).");
   await w.rest("POST", `${w.base}/issues/${issue.number}/comments`, { body: `${MARK_VALIDATION}\n자동 게시 검증 실패 — ${slug}\n${list}` });
   await w.rest("PATCH", `${w.base}/issues/${issue.number}`, { state: "closed", state_reason: "not_planned" });
   try { await w.rest("POST", `${w.base}/issues/${issue.number}/labels`, { labels: ["catblog-failed"] }); } catch (e) { console.warn(`::warning::catblog-failed 라벨을 붙이지 못함: ${safeText(e.message, 120)}`); }
-  await closePr(ctx, pr, "검증 실패로 닫음(다음 감지 주기에 새로 시도합니다).");
   note(ctx, true, `❌ ${slug}: PR #${pr.number} 검증 실패로 닫음 — ${reasons[0]}`);
   setOut(ctx, "drain", "true");
   return { outcome: "failed", detail: reasons[0] };
 }
-
 // ---- select: 후보 1건 선택 ----
 async function selectCmd(ctx) {
   const { A, cmd, policy } = ctx;
@@ -209,6 +225,10 @@ async function selectCmd(ctx) {
   if (policy.kind === "off") { console.log("CATBLOG_AUTOPUBLISH=off — 자동 게시 일시 중지."); return; }
   if (policy.kind === "dry") console.log("[dry-run] 판정만 수행하고 병합·닫기·댓글 등 쓰기 호출은 하지 않습니다(병합은 CATBLOG_AUTOPUBLISH=on 또는 canary:<PR번호> 일 때만).");
   if (policy.kind === "canary") console.log(`[canary] PR #${policy.canary} 만 실병합하고 나머지는 판정만 합니다.`);
+  if (ctx.ghLabels) { // 라벨(hold·catblog-status·catblog-failed 등)이 없으면 만든다. 판정만 하는 가동 상태에서도 허용되는 유일한 쓰기이며, 실패해도 판정은 계속한다.
+    try { const made = await ensureLabels(ctx.ghLabels); if (made.length) console.log(`라벨 생성: ${made.join(", ")}`); }
+    catch (e) { console.warn(`::warning::라벨 확인·생성 실패(PAT 권한?) — gh label create 로 직접 만들어 주세요: ${safeText(e.message, 160)}`); }
+  }
   ctx.defaultBranch = (await ctx.ghRead.rest("GET", ctx.ghRead.base)).default_branch;
   const { mapped, unmapped, bySlug } = await mapPrs(ctx);
   mapped.sort((a, b) => (policy.kind === "canary" ? (b.pr.number === policy.canary) - (a.pr.number === policy.canary) : 0) || a.pr.number - b.pr.number);
@@ -216,22 +236,27 @@ async function selectCmd(ctx) {
   for (const info of mapped) {
     if (picked && cmd !== "judge") break; // 한 실행에 1건 — 나머지는 다음 실행
     const { pr, slug } = info, live = mayMerge(policy, pr.number), at = pr.number;
-    let v;
-    try { v = await evaluate(ctx, info); } catch (e) { ctx.results.push({ pr: at, slug, outcome: "error", detail: safeText(e.message, 200) }); note(ctx, live, `⚠️ PR #${at} 판정 중 오류: ${safeText(e.message, 160)}`); continue; }
-    if (v.kind === "skip") ctx.results.push({ pr: at, slug, outcome: "skip", detail: v.detail });
-    else if (v.kind === "hold") { ctx.results.push({ pr: at, slug, outcome: "hold", detail: v.detail }); if (v.notify) note(ctx, live, `⏸️ ${slug}: PR #${at} 보류 — ${v.detail}`); }
-    else if (v.kind === "superseded") {
-      if (!live) ctx.results.push({ pr: at, slug, outcome: "would-close", detail: "이미 게시된 slug(superseded)" });
-      else { await closePr(ctx, pr, "이미 게시된 slug 라 중복(superseded)으로 닫음."); ctx.results.push({ pr: at, slug, outcome: "closed", detail: "superseded" }); }
-    } else if (v.kind === "reject") ctx.results.push({ pr: at, slug, ...(await rejectPr(ctx, info, v)) });
-    else {
-      let detail = `경고 ${v.warnings}건`;
-      if (live) {
-        const g = await pagesGate(ctx.ghRead, { branch: ctx.defaultBranch });
-        if (!g.ok) { ctx.results.push({ pr: at, slug, outcome: "hold", detail: `배포 게이트: ${g.reason}` }); note(ctx, true, `⏸️ ${slug}: PR #${at} 병합 보류 — ${g.reason}`); continue; }
+    // PR 단위 격리: 한 PR 의 판정·쓰기 실패(API 오류·스팸으로 잘린 목록 등)가 다른 PR 의 처리를 막지 않는다. 오류가 난 PR 은 건드리지 않은 채 알리고 다음 실행이 다시 판정한다(병합은 하지 않는다).
+    try {
+      const v = await evaluate(ctx, info);
+      if (v.kind === "skip") ctx.results.push({ pr: at, slug, outcome: "skip", detail: v.detail });
+      else if (v.kind === "hold") { ctx.results.push({ pr: at, slug, outcome: "hold", detail: v.detail }); if (v.notify) note(ctx, live, `⏸️ ${slug}: PR #${at} 보류 — ${v.detail}`); }
+      else if (v.kind === "superseded") {
+        if (!live) ctx.results.push({ pr: at, slug, outcome: "would-close", detail: "이미 게시된 slug(superseded)" });
+        else { await closePr(ctx, pr, "이미 게시된 slug 라 중복(superseded)으로 닫음."); ctx.results.push({ pr: at, slug, outcome: "closed", detail: "superseded" }); }
+      } else if (v.kind === "reject") ctx.results.push({ pr: at, slug, ...(await rejectPr(ctx, info, v)) });
+      else {
+        const detail = `경고 ${v.warnings}건`;
+        if (live) {
+          const g = await pagesGate(ctx.ghRead, { branch: ctx.defaultBranch });
+          if (!g.ok) { ctx.results.push({ pr: at, slug, outcome: "hold", detail: `배포 게이트: ${g.reason}` }); note(ctx, true, `⏸️ ${slug}: PR #${at} 병합 보류 — ${g.reason}${g.hint ? ` — ${g.hint}` : ""}`); continue; }
+        }
+        picked = { ...v, live };
+        ctx.results.push({ pr: at, slug, outcome: live ? "selected" : "would-merge(정적 검증 통과)", detail });
       }
-      picked = { ...v, live };
-      ctx.results.push({ pr: at, slug, outcome: live ? "selected" : "would-merge(정적 검증 통과)", detail });
+    } catch (e) {
+      ctx.results.push({ pr: at, slug, outcome: "error", detail: safeText(e.message, 200) });
+      note(ctx, live, `⚠️ ${slug}: PR #${at} 처리 중 오류 — 건드리지 않고 다음 실행에서 다시 판정: ${safeText(e.message, 160)}`);
     }
   }
   // 열린 이슈에 PR 이 없는 채로 오래된 글(에이전트가 PR 을 못 열었음) → 닫고 다음 감지에서 재시도. 매핑 불명 PR 이 있으면 진행 중 작업을 취소하지 않도록 보류한다.
@@ -241,10 +266,15 @@ async function selectCmd(ctx) {
       if (mappedSlugs.has(slug) || hours(i.created_at) < ctx.ISSUE_TIMEOUT_H || i.labels.some((l) => l.name === "hold")) continue;
       if (unmapped.length) { ctx.results.push({ pr: "-", slug, outcome: "gc-hold", detail: `매핑 불명 PR ${unmapped.map((u) => `#${u.pr.number}`).join(", ")} 가 있어 이슈 #${i.number} 정리를 보류` }); continue; }
       if (policy.kind !== "on") { ctx.results.push({ pr: "-", slug, outcome: "would-close-issue", detail: `이슈 #${i.number} 에 ${ctx.ISSUE_TIMEOUT_H}시간 넘게 PR 없음` }); continue; }
-      await ctx.ghLive.rest("POST", `${ctx.ghLive.base}/issues/${i.number}/comments`, { body: `${MARK_VALIDATION}\nPR 이 ${ctx.ISSUE_TIMEOUT_H}시간 안에 열리지 않아 닫습니다(다음 감지 주기에 재시도).\n- Copilot 세션이 PR 을 만들지 못함` });
-      await ctx.ghLive.rest("PATCH", `${ctx.ghLive.base}/issues/${i.number}`, { state: "closed", state_reason: "not_planned" });
-      note(ctx, true, `⏱️ ${slug}: 이슈 #${i.number} 에 PR 이 없어 닫음(재시도 예정)`);
-      setOut(ctx, "drain", "true");
+      try {
+        await ctx.ghLive.rest("POST", `${ctx.ghLive.base}/issues/${i.number}/comments`, { body: `${MARK_VALIDATION}\nPR 이 ${ctx.ISSUE_TIMEOUT_H}시간 안에 열리지 않아 닫습니다(다음 감지 주기에 재시도).\n- Copilot 세션이 PR 을 만들지 못함` });
+        await ctx.ghLive.rest("PATCH", `${ctx.ghLive.base}/issues/${i.number}`, { state: "closed", state_reason: "not_planned" });
+        note(ctx, true, `⏱️ ${slug}: 이슈 #${i.number} 에 PR 이 없어 닫음(재시도 예정)`);
+        setOut(ctx, "drain", "true");
+      } catch (e) {
+        ctx.results.push({ pr: "-", slug, outcome: "error", detail: `이슈 #${i.number} 정리 중 오류: ${safeText(e.message, 160)}` });
+        note(ctx, true, `⚠️ ${slug}: 이슈 #${i.number} 정리 중 오류 — 다음 실행에서 다시 판정: ${safeText(e.message, 160)}`);
+      }
     }
     for (const u of unmapped) note(ctx, policy.kind === "on" || policy.kind === "canary", `⚠️ PR #${u.pr.number}: catblog 챕터(${u.slugs.join(", ") || "?"})를 바꾸지만 열린 마커 이슈로 연결되지 않음 — 건드리지 않음`);
   }
@@ -261,7 +291,6 @@ async function selectCmd(ctx) {
   if (cmd === "judge") console.log("(빌드 게이트 — Jekyll 빌드·check-images --remote 전체 — 는 Actions 워크플로에서만 실행됩니다. 이 판정은 정적 검증까지입니다.)");
   await flushEvents(ctx);
 }
-
 // ---- 빌드·이미지 검사 결과 해석(순수 함수) ----
 // check-images 의 오류를 이 글 때문인 것(새 글 페이지·목록·홈, 또는 URL 에 slug 포함), 일시적 네트워크 오류, 기존 기준선 오류로 나눈다.
 export function classifyImageErrors(errors, slug) {
@@ -289,9 +318,12 @@ export function interpretBuild({ slug, build, baseline, images, reportPath, site
     if (render === "failure") {
       let issues = [];
       try { issues = JSON.parse(readFileSync(renderReportPath, "utf8")).issues || []; } catch { return { kind: "infra", reasons: ["렌더 결과 검사 보고서를 읽지 못함 — 보류"] }; }
-      const mine = issues.filter((i) => i.kind !== "layout");
-      if (!mine.length) return { kind: "infra", reasons: [`렌더 결과 검사가 레이아웃 마커를 찾지 못함(레이아웃 변경 의심) — 보류: ${String(issues[0]?.msg || "").slice(0, 120)}`] };
-      return { kind: "pr-fail", reasons: mine.slice(0, 5).map((i) => `렌더 결과 위반 [${i.page}] ${i.msg}`) };
+      // kind 없음 = 이 글의 페이지·카드·사이드바 링크에서 난 위반(PR 귀속) · layout = 레이아웃 마커를 못 찾음(레이아웃 문제) · other = 목록·사이드바의 다른(기존) 글 쪽 위반(기준선)
+      const mine = issues.filter((i) => !i.kind), layout = issues.filter((i) => i.kind === "layout"), other = issues.filter((i) => i.kind === "other");
+      if (mine.length) return { kind: "pr-fail", reasons: mine.slice(0, 5).map((i) => `렌더 결과 위반 [${i.page}] ${i.msg}`) };
+      if (layout.length) return { kind: "infra", reasons: [`렌더 결과 검사가 레이아웃 마커를 찾지 못함(레이아웃 변경 의심) — 보류: ${String(layout[0]?.msg || "").slice(0, 120)}`] };
+      if (other.length) return { kind: "baseline", reasons: [`기존 글의 목록·사이드바 렌더 위반 ${other.length}건 — 이 글과 무관해 모든 병합 보류: ${other.slice(0, 2).map((i) => `[${i.page}] ${i.msg}`).join(" · ")}`] };
+      return { kind: "infra", reasons: ["렌더 결과 검사가 실패했지만 위반 내용을 해석하지 못함 — 보류"] };
     }
     if (render !== "success") return { kind: "infra", reasons: [`렌더 결과 불변식 검사가 ${render || "미실행"} — 보류`] };
   }
@@ -315,7 +347,7 @@ async function mergeSelected(ctx, sel) {
   if (pr.base.ref !== ctx.defaultBranch || pr.changed_files !== 2) return hold("PR base 또는 변경 파일 수가 검증 이후 바뀜");
   if (issue.state !== "open" || [...pr.labels, ...issue.labels].some((l) => l.name === "hold")) return hold("이슈가 닫혔거나 hold 라벨이 붙음");
   const g = await pagesGate(gh, { branch: ctx.defaultBranch });
-  if (!g.ok) { note(ctx, true, `⏸️ ${slug}: PR #${sel.pr} 병합 보류 — ${g.reason}`); return hold(`배포 게이트: ${g.reason}`); }
+  if (!g.ok) { note(ctx, true, `⏸️ ${slug}: PR #${sel.pr} 병합 보류 — ${g.reason}${g.hint ? ` — ${g.hint}` : ""}`); return hold(`배포 게이트: ${g.reason}`); }
   const source = ctx.manifest.items.find((i) => i.slug === slug)?.source_url ?? "";
   try {
     if (pr.draft) await w.graphql(`mutation ($id: ID!) { markPullRequestReadyForReview(input: { pullRequestId: $id }) { pullRequest { isDraft } } }`, { id: pr.node_id });
@@ -329,8 +361,8 @@ async function mergeSelected(ctx, sel) {
     }
   } catch (e) {
     // ready 이후 병합 실패는 PR 을 그대로 두고 다음 실행에서 재시도한다. 연속 3회면 hold 로 넘기고 알린다.
-    const cs = await gh.paginate(`${gh.base}/issues/${sel.pr}/comments`, 3);
-    const fails = cs.filter((c) => (c.body || "").includes(MARK_MERGE_FAIL)).length + 1;
+    const cs = await gh.paginate(`${gh.base}/issues/${sel.pr}/comments`, 5, { strict: true });
+    const fails = trustedMarked(cs, MARK_MERGE_FAIL, ctx.owner).length + 1; // 신뢰 작성자의 마커 댓글만 센다(타인이 hold 라벨을 유발할 수 없게)
     await w.rest("POST", `${w.base}/issues/${sel.pr}/comments`, { body: `${MARK_MERGE_FAIL}\n자동 병합 실패(${fails}/${ctx.MAX_MERGE_FAILS}): ${safeText(e.message, 200)}` });
     if (fails >= ctx.MAX_MERGE_FAILS) { try { await w.rest("POST", `${w.base}/issues/${sel.pr}/labels`, { labels: ["hold"] }); } catch { /* 라벨 실패는 알림으로 대신 */ } }
     note(ctx, true, `${fails >= ctx.MAX_MERGE_FAILS ? "🛑" : "⚠️"} ${slug}: PR #${sel.pr} 병합 실패(${fails}/${ctx.MAX_MERGE_FAILS})${fails >= ctx.MAX_MERGE_FAILS ? " — hold 라벨을 붙였으니 사람이 확인" : " — 다음 실행에서 재시도"}: ${safeText(e.message, 160)}`);
@@ -374,11 +406,19 @@ async function finishCmd(ctx) {
       else res = await mergeSelected(ctx, sel);
     } else if (g.kind === "pr-fail") {
       const pr = await ctx.ghRead.rest("GET", `${ctx.ghRead.base}/pulls/${sel.pr}`), issue = await ctx.ghRead.rest("GET", `${ctx.ghRead.base}/issues/${sel.issue}`);
-      res = await rejectPr(ctx, { pr, issue, slug: sel.slug }, { reasons: g.reasons.map((r) => `${r}${runUrl}`) });
+      // 빌드·검사 중에 Copilot 이 새로 푸시했을 수 있다 — 검증한 것과 다른 head 를 실패로 닫거나 수정 요청하지 않는다(병합 경로와 같은 확인).
+      if (pr.state !== "open" || pr.head.sha !== sel.sha) res = { outcome: "hold", detail: "PR 이 빌드·검사 중에 바뀌었거나 닫힘 — 실패 처리하지 않고 다음 실행이 다시 검증" };
+      else res = await rejectPr(ctx, { pr, issue, slug: sel.slug }, { reasons: g.reasons.map((r) => `${r}${runUrl}`) });
     } else { // baseline | infra — PR 을 탓하지 않고 모든 병합을 보류한다(PR·이슈·시도 횟수는 그대로)
       res = { outcome: g.kind === "baseline" ? "hold-baseline" : "hold-infra", detail: safeText(g.reasons.join(" | "), 500) };
       note(ctx, live, `⏸️ ${sel.slug}: PR #${sel.pr} 병합 보류(PR 은 그대로) — ${safeText(g.reasons[0], 400)}${runUrl}`);
     }
+  } catch (e) {
+    // 한 PR 의 조회·쓰기 실패가 이 실행의 출력·알림을 막지 않게 한다. PR 은 건드리지 않은 채 다음 실행이 다시 판정하고, 이 단계는 실패로 표시한다.
+    res = { outcome: "error", detail: safeText(e.message, 300) };
+    process.exitCode = 1;
+    console.error(`::error::PR #${sel.pr} 처리 실패: ${res.detail}`);
+    note(ctx, live, `⚠️ ${sel.slug}: PR #${sel.pr} 처리 중 오류 — 다음 실행에서 다시 판정: ${res.detail}`);
   } finally { removeSelected(sel.slug); }
   ctx.results.push({ pr: sel.pr, slug: sel.slug, ...res });
   setOut(ctx, "merged", res.outcome === "merged"); if (res.outcome === "failed") setOut(ctx, "drain", "true");

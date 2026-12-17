@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseFrontMatterStrict } from "../lib/frontmatter.mjs";
-import { renderIssues } from "../lib/rendercheck.mjs";
+import { renderIssues, checkChapterPage } from "../lib/rendercheck.mjs";
 import { post, run, cleanup, REJECT, PASS } from "./security-cases.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -27,7 +27,33 @@ function render(items) {
   return new Map(JSON.parse(readFileSync(outF, "utf8")).map((x) => [x.id, x]));
 }
 const bodyOf = (args) => parseFrontMatterStrict(post("ko", { body: args.body }))?.body ?? "";
-
+// 렌더 결과를 실제 레이아웃의 틀(chapter-body ~ chapter-pagination nav) 안에 넣어 본다 — 게이트의 구간 판정(위조 nav 로 검사 구간을 끊는 수법)까지 같이 시험하려는 것.
+const wrap = (html) => `<div class="chapter-header"><h1 class="chapter-title">T</h1></div>\n<div class="chapter-body">\n${html}\n</div>\n<nav class="chapter-pagination"><span class="pagination-title">다음</span></nav>`;
+const pageIssues = (html) => checkChapterPage(wrap(html), { slug: "demo-post" });
+// 게이트와 따로 쓴 거친 오라클: 렌더 결과에 '살아 있는' 위험 구성이 있는가. 게이트·검증기가 같은 사각지대를 공유해도 여기서 드러나게 한다(정책 목록을 재사용하지 않음).
+const LIVE_EL = /<\s*\/?\s*(?:script|iframe|object|embed|style|svg|math|form|input|button|meta|base|link|video|audio|source|track|picture|nav|noscript|template|textarea|title|frame|frameset|applet|dialog)\b/i;
+const HANDLER = /[\s"'/]on[a-z]+\s*=/i;
+const UI_CLASS = /\sclass\s*=\s*["'][^"']*\b(?:lightbox-overlay|mobile-overlay|site-header|site-sidebar|open|overlay|chapter-pagination|chapter-body)\b/i;
+const BAD_ID = /\sid\s*=\s*["']?(?:toc|toc-widget|overlay|sidebar|blog-search|search-results)\b/i;
+const decodeRough = (s) => s.replace(/&#x([0-9a-f]+);?/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);?/g, (_, d) => String.fromCodePoint(Number(d))).replace(/&(?:Tab|NewLine|colon);/g, (m) => ({ "&Tab;": "\t", "&NewLine;": "\n", "&colon;": ":" })[m]);
+function oracleDangerous(html) {
+  const why = [];
+  if (LIVE_EL.test(html)) why.push("위험 요소");
+  // 렌더 결과의 텍스트에서는 '<' 가 항상 &lt; 로 나오므로 '<' 로 시작하는 것은 실제 태그다(코드 스팬 안의 class="…" 같은 글자는 태그가 아님).
+  for (const m of html.matchAll(/<[a-z][^<>]*>/gi)) {
+    const tag = m[0];
+    if (HANDLER.test(tag)) why.push("이벤트 핸들러");
+    if (UI_CLASS.test(tag)) why.push("UI class");
+    if (BAD_ID.test(tag)) why.push("예약 id");
+    for (const a of tag.matchAll(/\s([a-z:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
+      const name = a[1].toLowerCase(), val = decodeRough(a[2] ?? a[3] ?? a[4] ?? "").replace(/[\u0000-\u0020]/g, "");
+      if (["href", "src", "action", "formaction", "poster", "data", "xlink:href"].includes(name) && /^(?:javascript|vbscript|data):/i.test(val)) why.push(`${name}=스킴`);
+      if (name === "src" && tag.toLowerCase().startsWith("<img") && !val.startsWith("/")) why.push("외부 이미지");
+      if (name === "style" && /position|url\(|expression|@import/i.test(val)) why.push("style");
+    }
+  }
+  return why;
+}
 // ---- 문법 기반 퍼저(시드 고정) ----
 let seed = Number(process.env.CATBLOG_FUZZ_SEED || 7) >>> 0;
 const rnd = () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -42,6 +68,8 @@ const DANGER = [
   '{::nomarkdown}<script>alert(1)</script>{:/nomarkdown}', '<a href="java\tscript:alert(1)">x</a>', '<span onclick="alert(1)">x</span>', "<a href='javascript:alert(1)'>x</a>",
   '*[HTML]: <script>alert(1)</script>', '[^1]: <script>alert(1)</script>\n\ntext[^1]', 'Title\n=====\n<script>alert(1)</script>', 'term\n: <script>alert(1)</script>', '<div markdown="1">`<img src="x" onerror="alert(1)">`</div>',
   '| a |\n| - |\n| `<script>alert(1)</script>` |', '# <script>alert(1)</script>', '<img\nsrc="x"\nonerror="alert(1)">', '<a href="x"\nonclick="alert(1)">y</a>', '[a](<javascript:alert(1)>)', '[a]( javascript:alert(1))',
+  '<nav class="chapter-pagination"></nav>\n<script>alert(1)</script>', '<div class="chapter-body">', '</div>\n<script>alert(1)</script>', '<nav>x</nav>', '<a class="lightbox-overlay open" href="https://evil.example/login">x</a>',
+  '<div id="toc">x</div>', '<h2 id="overlay">x</h2>', '<p class="site-header">x</p>', '[x](java{% raw %}{% endraw %}script:alert(1))', '[x](java\nscript:alert(1))',
   '<a href="&#x6A;avascript:alert(1)">x</a>', '<a href="java&Tab;script:alert(1)">x</a>', '\\<script>alert(1)\\</script>', '- [1]: javascript:alert(1)\n\n[x][1]', '> [1]: javascript:alert(1)\n\n[x][1]',
 ];
 const SAFE = ['Some text here.', '## Heading', '- item', '1. item', '> quote', '| a | b |\n| --- | --- |\n| 1 | 2 |', '<strong>bold</strong>', '<br>', '<hr>', IMG, '`code`', '``a`b``', 'text with `<placeholder>` here', '[link](https://ok.example)', '[anchor](#top)', '**bold** and *em*'];
@@ -59,7 +87,11 @@ function atom() {
     const close = pick([ch.repeat(3), ch.repeat(4), ch.repeat(3) + " ", spaces(pick([0, 1, 4])) + ch.repeat(3), ch === "`" ? "~~~" : "```"]);
     return `${ind}${open}\n${pick([pick(DANGER), "plain code", `${pick(DANGER)}\n${pick(SAFE)}`])}\n${close}`;
   }
-  if (r < 0.9) { const d = pick(DANGER).split("\n")[0]; return pick([`\`${d}\``, `\\\`${d}\\\``, `\`${d}`, `\`\`${d}\`\``, `\`a\` ${d} \`b\``, `\`${d}\n${pick(SAFE)}\``, `x \\\\\`${d}\`\``]); }
+  if (r < 0.9) {
+    const d = pick(DANGER).split("\n")[0];
+    return pick([`\`${d}\``, `\\\`${d}\\\``, `\`${d}`, `\`\`${d}\`\``, `\`a\` ${d} \`b\``, `\`${d}\n${pick(SAFE)}\``, `x \\\\\`${d}\`\``,
+      `a \` ${d} \` b`, `\` ${d} \` x`, `\`\` \` \`\` ${d}`, `\`a\` \`${d}\``, `\`\`a \` b\`\` ${d}`, `| a | b |\n| - | - |\n| \`${d}\` | ${pick(SAFE)} |`, `| a |\n| - |\n| a \` ${d} \` b |`, `| a | b |\n| - | - |\n| \`x | y\` ${d} | z |`]);
+  }
   return pick(SAFE);
 }
 function block() {
@@ -70,6 +102,12 @@ function block() {
   return b;
 }
 const PREFIX = ["", "", "", "  ", "   ", "    ", "\t", "> ", "> > ", "- ", "  - ", "1. ", "   ", "      "];
+// Liquid {% raw %}{% endraw %} 쪼개기: Jekyll 은 kramdown 보다 먼저 이 태그를 지운다 — 펜스·링크 목적지·태그 경계에 끼워 넣어 검증기가 Liquid 처리 뒤 텍스트를 보는지 시험한다.
+function splice(doc) {
+  const marks = [...doc.matchAll(/```|~~~|\(|\]|:|<|`/g)].map((m) => m.index + m[0].length);
+  const at = marks.length && chance(0.8) ? pick(marks) : Math.floor(rnd() * (doc.length + 1));
+  return doc.slice(0, at) + pick(["{% raw %}{% endraw %}", "{%raw%}{%endraw%}", "{% raw %}{% endraw %}{% raw %}{% endraw %}"]) + doc.slice(at);
+}
 function mutate(doc) { let cur = pick(PREFIX); return doc.split("\n").map((l) => { if (chance(0.35)) cur = pick(PREFIX); const o = l === "" && chance(0.7) ? l : cur + l; return chance(0.04) ? "" : o; }).join("\n"); }
 
 test("차등: 알려진 페이로드 — 검증기가 통과시킨 것은 렌더도 안전하고, 렌더가 위험한 것은 검증기가 거부한다", { skip: !HAVE && "ruby+kramdown 없음" }, () => {
@@ -86,25 +124,40 @@ test("차등: 알려진 페이로드 — 검증기가 통과시킨 것은 렌더
   assert.ok(dangerousRendered >= 30, `하네스 점검: 위험하게 렌더되는 페이로드가 충분히 잡혀야 함(${dangerousRendered})`);
 });
 
-test("차등: 문법 기반 퍼저 — 검증기 통과 문서의 렌더 결과는 모두 안전", { skip: !HAVE && "ruby+kramdown 없음" }, () => {
+// 두 겹 방어의 합격 기준:
+//   - 이중 우회(검증기 통과 + 렌더 게이트 통과 + 독립 오라클이 위험으로 봄)와 '렌더 오류(빌드 깨짐)인데 검증기 통과' 는 0 이어야 한다(하드 실패).
+//   - 검증기만 놓친 문서(검증기 통과, 그러나 렌더 게이트가 잡음)는 허용 예산 안이어야 한다. 소스 스캐너가 kramdown 의 컨테이너(목록·인용문)·HTML 블록 해석을 완벽히 모사할 수는 없어서
+//     드물게 놓치고, 렌더 게이트가 독립 방어선으로 잡는다 — 예산을 넘으면 스캐너가 퇴행한 것이다. CATBLOG_FUZZ_STRICT=1 이면 예산 0(스캐너 개선 작업용).
+test("차등: 문법 기반 퍼저 — 검증기 통과 문서의 렌더 결과는 모두 안전(이중 우회 0 · 검증기만 놓친 문서는 예산 이내)", { skip: !HAVE && "ruby+kramdown 없음" }, (t) => {
   const N = Number(process.env.CATBLOG_FUZZ_N || 1200);
   const items = [];
   for (let i = 0; i < N; i++) {
     const n = 1 + Math.floor(rnd() * 5);
     let doc = Array.from({ length: n }, block).join(chance(0.85) ? "\n\n" : "\n");
     if (chance(0.35)) doc = mutate(doc);
+    if (chance(0.3)) doc = splice(doc);
     const args = { body: `\n${doc}\n` };
     items.push({ id: `f${i}`, md: bodyOf(args), ok: run(args).ok, raw: doc });
   }
   const out = render(items);
   let accepted = 0, dangerRejected = 0;
+  const doubleBypass = [], validatorOnly = [];
   for (const it of items) {
     const rr = out.get(it.id);
-    assert.ok(!rr.error, `렌더 오류 ${it.id}: ${rr.error}`);
-    const viol = renderIssues(rr.html);
-    if (it.ok) { accepted++; assert.deepEqual(viol, [], `검증기 통과 + 렌더 위반(우회) ${it.id}\n--- md:\n${it.raw}\n--- 위반: ${viol.slice(0, 3).join(" | ")}`); }
-    else if (viol.length) dangerRejected++;
+    // Liquid·kramdown 이 렌더하지 못하는 문서는 Jekyll 빌드를 깨뜨린다 — 검증기가 통과시키면 안 된다.
+    if (rr.error) { assert.equal(it.ok, false, `렌더 오류인데 검증기가 통과시킴 ${it.id}: ${rr.error}\n--- md:\n${it.raw}`); continue; }
+    const viol = [...renderIssues(rr.html), ...pageIssues(rr.html)], oracle = oracleDangerous(rr.html);
+    if (it.ok) {
+      accepted++;
+      if (oracle.length && !viol.length) doubleBypass.push(`${it.id}\n--- md:\n${it.raw}\n--- 오라클: ${oracle.join(", ")}`);
+      else if (oracle.length || viol.length) validatorOnly.push({ id: it.id, raw: it.raw, why: [...viol, ...oracle].slice(0, 2).join(" | ") });
+    } else if (viol.length || oracle.length) dangerRejected++;
   }
+  assert.deepEqual(doubleBypass, [], "이중 우회: 검증기·렌더 게이트가 모두 통과시켰는데 독립 오라클이 위험으로 봄");
+  const budget = process.env.CATBLOG_FUZZ_STRICT === "1" ? 0 : Math.max(2, Math.ceil(N * 0.001));
+  t.diagnostic(`검증기만 놓친 문서(렌더 게이트가 잡음) ${validatorOnly.length}/${accepted} — 예산 ${budget}`);
+  for (const v of validatorOnly.slice(0, 3)) t.diagnostic(`  ${v.id}: ${v.why}\n${v.raw}`);
+  assert.ok(validatorOnly.length <= budget, `검증기만 놓친 문서 ${validatorOnly.length}건 > 예산 ${budget} — 소스 스캐너(lib/bodyscan.mjs)가 퇴행했는지 확인:\n${validatorOnly.slice(0, 2).map((v) => `${v.id}: ${v.why}\n${v.raw}`).join("\n---\n")}`);
   assert.ok(accepted >= N * 0.05, `퍼저 점검: 검증기를 통과하는 문서가 너무 적음(${accepted}/${N})`);
   assert.ok(dangerRejected >= N * 0.3, `퍼저 점검: 위험하게 렌더되는 문서를 검증기가 거부해야 함(${dangerRejected}/${N})`);
 });

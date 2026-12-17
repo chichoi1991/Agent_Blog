@@ -228,3 +228,58 @@ export const PASS = [
   ["P21", "블록 요소 markdown=1 안의 펜스와 목록", body("<details markdown=\"1\">\n<summary>More</summary>\n\n- item\n\n```bash\necho hi\n```\n\n</details>")],
   ["P19", "a 의 Liquid 에셋 href", body(`<a href="${IMG}">original image</a>`)],
 ];
+
+// ---- 독립 보안 검토(PR #124)가 찾은 우회와 그 변형: Liquid 처리 뒤 텍스트·class/id 허용목록·코드 스팬·여러 줄 링크·상한 ----
+const SCRIPT = "<script>document.title='PWNED'</script>";
+REJECT.push(
+  // Liquid raw 삭제가 스캐너와 kramdown 의 입력을 갈라놓는 이중 우회(렌더 게이트의 첫 nav 절단과 결합)
+  ["V1", "펜스 닫는 줄의 {% raw %}{% endraw %} + 위조 nav + script", body(`${fence}text\n${fence}{% raw %}{% endraw %}\n<nav class="chapter-pagination"></nav>\n${SCRIPT}\n${fence}`), "<script> 요소 금지"],
+  ["V1b", "공백 없는 {%raw%}{%endraw%}", body(`${fence}text\n${fence}{%raw%}{%endraw%}\n<nav class="chapter-pagination"></nav>\n${SCRIPT}\n${fence}`), "<script> 요소 금지"],
+  ["V1c", "~~~ 펜스 변형", body(`~~~text\n~~~{% raw %}{% endraw %}\n<nav class="chapter-pagination"></nav>\n${SCRIPT}\n~~~`), "<script> 요소 금지"],
+  ["V1d", "링크 목적지 중간의 raw 삽입 java{% raw %}{% endraw %}script:", body("[x](java{% raw %}{% endraw %}script:alert(1))"), "javascript:"],
+  ["V1e", "raw 안의 {% endraw foo %} — Liquid 는 거기서 raw 를 끝내 뒤의 {{ }} 를 평가함", body("{% raw %}x{% endraw foo %}{{ page.title }}{% endraw %}"), "{% endraw … %} 변형이 있음"],
+  ["V1f", "공백 제어 {%- raw -%} 는 주변 공백을 지워 해석을 갈라놓음", body("{%- raw -%}x{%- endraw -%}"), "Liquid"],
+  ["V1g", "공백 제어 {{- -}}", body("{{- page.title -}}"), "Liquid"],
+  // class·id 허용목록: 사이트 UI 클래스로 전체 화면 오버레이(클릭재킹)·레이아웃 가로채기
+  ["V2a", "UI 클래스 오버레이 lightbox-overlay open", body('<a class="lightbox-overlay open" href="https://evil.example/login">세션 만료 — 다시 로그인</a>'), 'class "lightbox-overlay"'],
+  ["V2b", "UI 클래스 mobile-overlay", body('<div class="mobile-overlay">x</div>'), 'class "mobile-overlay"'],
+  ["V2c", "UI 클래스 site-header", body('<p class="site-header">x</p>'), 'class "site-header"'],
+  ["V2d", "비제목 요소의 id(예약 id 가 아니어도 제목 밖은 불가)", body('<div id="note-box">x</div>'), "제목(h1~h6)에만"],
+  ["V2d2", "비제목 요소의 예약 id=toc", body('<div id="toc">x</div>'), "예약 id"],
+  ["V2e", "제목의 예약 id=toc-widget", body('<h2 id="toc-widget">x</h2>'), "예약 id"],
+  ["V2f", "제목의 예약 id=overlay(대소문자)", body('<h2 id="Overlay">x</h2>'), "예약 id"],
+  ["V2g", "허용 목록 밖 속성 role", body('<div role="button">x</div>'), "허용되지 않은 속성: role"],
+  ["V2h", "렌더 전용 class(highlighter-rouge)는 소스 HTML 에서 불가", body('<div class="highlighter-rouge">x</div>'), 'class "highlighter-rouge"'],
+  // 코드 스팬: 앞뒤 공백의 단일 백틱은 kramdown 에서 리터럴 — 그 안의 태그는 살아 있음
+  ["V3a", "공백으로 둘러싼 단일 백틱 안의 script", body("a ` <script>alert(1)</script> ` b"), "<script> 요소 금지"],
+  ["V3b", "문단 첫머리에서 공백으로 이어지는 단일 백틱", body("` <img src=x onerror=alert(1)> ` text"), "<img src>"],
+  ["V3c", "닫는 백틱이 없는 줄의 script(이후 코드 스팬 가정 금지)", body("a ` b\n<script>alert(1)</script>"), "<script> 요소 금지"],
+  // 링크 목적지: 줄바꿈이 URL 에서 지워져 검증과 렌더가 어긋남
+  ["V4a", "여러 줄 링크 목적지 javascr⏎ipt:", body("[x](java\nscript:alert(1))"), "같은 줄에서 닫히지 않음"],
+  ["V4b", "여러 줄 이미지 목적지", body("![x](https://ok.example/a.png\n)"), "같은 줄에서 닫히지 않음"],
+  // 입력 정제와 상한
+  ["V5a", "단독 CR", body("a\rb"), "단독 CR"],
+  ["V5b", "제어 문자(ESC)", body("a\u001bb"), "제어 문자"],
+  ["V5c", "링크 목적지 2048자 초과", body(`[a](${"x".repeat(3000)})`), "링크 목적지가"],
+  ["V5d", "한 줄 20000자 초과", body("a".repeat(21000)), "줄이 20000자를 넘음"],
+);
+PASS.push(
+  ["P22", "공백으로 둘러싼 단일 백틱(리터럴)과 진짜 코드 스팬이 섞인 문장", body("Use ` and ` as separators, then `<tenant-id>` and ``a ` b`` here.")],
+  ["P23", "kramdown 각주·작업 목록·표 정렬", body("Text[^1]\n\n[^1]: note\n\n- [ ] todo\n- [x] done\n\n| a | b |\n|:--|--:|\n| 1 | 2 |")],
+  ["P24", "허용 class 조합(info-box tip/warning)·제목 id", body('<div class="info-box warning" markdown="1">\n**Note** text\n</div>\n\n<h3 id="custom-id">Step</h3>')],
+  ["P25", "정상 raw 예시와 코드펜스 닫는 줄", body(`${fence}text\n{% raw %}{{ example }}{% endraw %}\n${fence}\n\nafter`)],
+);
+
+// ---- 차등 퍼저(실제 kramdown 과 대조)가 찾은 해석 차이: 컨테이너 경계·raw 요소·표식 줄 펜스·Liquid 토큰화 ----
+REJECT.push(
+  ["V1h", "{ 바로 뒤의 {%raw%} 는 태그가 아니라 변수 토큰(Liquid SyntaxError — 빌드가 깨짐)", body("x {{%raw%}{%endraw%}::nomarkdown} y"), "허용되지 않은 Liquid"],
+  ["V1i", "짝 없는 {% endraw %}", body("a {% endraw %} b"), "Liquid"],
+  ["V1j", "닫히지 않은 {{ (끝 표지 없음)", body("a {{ b"), "Liquid"],
+  ["V6a", "인용문 안 HTML 블록이 빈 줄로 닫힌 뒤의 여러 줄 링크 목적지", body('> <div markdown="0">\n\n   [x](java\n   script:alert(1))\n   </div>'), "같은 줄에서 닫히지 않음"],
+  ["V6b", "목록 항목 안 <pre> 가 다음 항목에서 닫히면 안의 태그는 라이브", body('1. <pre>\n1. `<div markdown="1">`<img src="x" onerror="alert(1)">`</div>\n- </pre>'), "<img src>"],
+  ["V6c", "목록 표식 줄에서 시작하는 코드펜스(정보 문자열에 따옴표)", body('*   ```js"onclick="alert(1)\n   plain code\n   ```'), "표식과 같은 줄에서 시작하는 코드펜스"],
+  ["V6d", "인용문 표식 줄의 4개 백틱 펜스", body("> ````\n> plain code\n> ```"), "표식과 같은 줄에서 시작하는 코드펜스"],
+  ["V6e", "열린 목록 항목보다 덜 들여쓴 펜스 표식(빈 줄 없음)", body("1. item\n ~~~html\n> [1]: javascript:alert(1)\n\n[x][1]\n~~~~\ntext"), "코드펜스 앞에는 빈 줄이 필요함"],
+  ["V6f", "들여쓴 코드블록 후보 안의 <div markdown=0> 이 이후 줄의 코드 스팬 판단을 바꾸지 못함", body('      <div markdown="0">\n\n   x \\\\`<div markdown="1">`<img src="x" onerror="alert(1)">`</div>``\n   </div>'), "<img src>"],
+  ["V6g", "목록 항목 첫 줄의 <summary> 안 가짜 펜스(kramdown 은 코드블록으로 읽지 않음)", body('- <summary markdown="1">\n   ``` js\n   - [1]: javascript:alert(1)\n   \n   [x][1]\n   ````\n</summary>\n\n1. item'), "코드펜스 앞에는 빈 줄이 필요함"],
+);

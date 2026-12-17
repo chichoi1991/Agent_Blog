@@ -9,6 +9,12 @@ export const ROOT = process.env.CATBLOG_ROOT || join(dirname(fileURLToPath(impor
 export const SYNC_DIR = join(ROOT, "tools", "catblog-sync");
 export const SITE_POSTS = "https://microsoft.github.io/mcscatblog/posts/";
 
+// _config.yml 의 baseurl(Liquid relative_url 이 붙이는 접두사). 읽지 못하면 이 사이트의 값 /Agent_Blog.
+export function siteBaseurl(root = ROOT) {
+  try { const m = readFileSync(join(root, "_config.yml"), "utf8").match(/^baseurl:[ \t]*["']?([^"'\s#]*)["']?[ \t]*(?:#.*)?$/m); if (m) return m[1].replace(/\/+$/, ""); } catch { /* 없으면 기본값 */ }
+  return "/Agent_Blog";
+}
+
 // CLI 직접 실행 여부. 경로 표기가 달라도(예: Windows `\\?\` 접두사, 상대 경로) 같은 파일이면 true — 단순 문자열 비교는
 // 표기가 다르면 CLI 가 조용히 아무것도 하지 않고 exit 0 으로 끝나는(가짜 통과) 문제가 있다.
 export function isMain(metaUrl) {
@@ -23,9 +29,11 @@ export function gitBlobSha(buf) {
   return createHash("sha1").update(`blob ${b.length}\0`).update(b).digest("hex");
 }
 
+// 파일이 없을 때(ENOENT)만 fallback 을 돌려준다. 읽기·파싱 오류는 던진다 — 손상된 state.json·_manifest.json 을 빈 값으로 보고 덮어쓰면 묘비·sha 를 잃는다.
 export function readJson(path, fallback) {
-  if (!existsSync(path)) return fallback;
-  try { return JSON.parse(readFileSync(path, "utf8")); } catch { return fallback; }
+  let text;
+  try { text = readFileSync(path, "utf8"); } catch (e) { if (e?.code === "ENOENT") return fallback; throw e; }
+  try { return JSON.parse(text); } catch (e) { throw new Error(`${path} 을(를) JSON 으로 읽지 못함(손상?): ${e.message} — 빈 값으로 대체하지 않고 중단함`); }
 }
 
 // kill switch 변수 CATBLOG_SYNC 해석. 기본(미설정)은 안전한 읽기 전용이다.
@@ -59,10 +67,12 @@ export const mayMerge = (policy, pr) => policy.kind === "on" || (policy.kind ===
 
 // 업스트림·PR 유래 문자열을 이슈 제목·본문처럼 엄격해야 하는 곳에 넣기 전의 정제(개행·백틱·꺾쇠·@·#·괄호 제거).
 export const safe = (s, n = 160) => String(s ?? "").replace(/[\r\n`<>@|\[\]()#]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
-// 댓글·알림·로그에 실리는 PR 유래 문자열(검증 사유의 인용 조각 등)의 정제: 제어·양방향 문자 제거, `::`(워크플로 명령 형태) 무력화,
+// HTML 주석 여닫기(`<!--`·`-->`)를 엔티티로 바꿔 봇 댓글 안에서 마커(`<!-- catblog-... -->`)를 흉내 내거나 내용을 숨기지 못하게 한다.
+export const defangMarkup = (s) => String(s ?? "").replace(/<!--/g, "&lt;!--").replace(/-->/g, "--&gt;");
+// 댓글·알림·로그에 실리는 PR 유래 문자열(검증 사유의 인용 조각 등)의 정제: 제어·양방향 문자 제거, HTML 주석(마커 위조) 무력화, `::`(워크플로 명령 형태) 무력화,
 // @멘션·#이슈 링크·마크다운 링크 무력화. 사람이 읽을 수 있게 내용은 최대한 보존한다.
-export const safeText = (s, n = 300) => String(s ?? "")
-  .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2028\u2029\ufeff]/g, " ")
+export const safeText = (s, n = 300) => defangMarkup(String(s ?? "")
+  .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2028\u2029\ufeff]/g, " "))
   .replace(/::/g, ": :")
   .replace(/@/g, "@\u200b")
   .replace(/#(?=\d)/g, "#\u200b")
