@@ -1,0 +1,109 @@
+name: CAT blog revert (unpublish one post)
+
+# 게시된 글 1건을 내린다: gh workflow run catblog-revert.yml -f slug=<slug> -f reason="잘못된 번역"
+# 챕터 두 개(ko/en)를 삭제하고 Pages 배포를 호출해 성공할 때까지 확인한다. 이미지(assets/catblog/<slug>/)는 기본으로 남기며,
+# 삭제 요청(저작권 등)이면 -f remove_assets=true 로 함께 지운다.
+# slug 는 state.processed 에 남으므로(= 묘비) 다시 자동 게시되지 않는다. 다시 올리려면 catblog-sync 의 force_slug 사용.
+# 수동 실행 전용이라 kill switch 변수와 무관하게 입력한 그대로 실행된다(사람의 명시적 작업).
+#
+# 멱등: 다시 실행해도 안전하다(이미 지워졌으면 삭제를 건너뛰고 배포 확인만 한다).
+# 동시성: 상태 워크플로(catblog-state 그룹)와 분리했다 — 같은 그룹은 대기열이 1건뿐이라 진행 중인 게시 실행에 밀려 취소될 수 있고,
+#   취소되면 내리는 중이던 글이 공개된 채 남는다.
+
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: "게시 취소할 slug"
+        type: string
+        required: true
+      reason:
+        description: "사유(커밋 메시지에 기록, 한 줄)"
+        type: string
+        required: true
+      remove_assets:
+        description: "true 면 assets/catblog/<slug>/ 이미지도 삭제"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: catblog-revert
+  cancel-in-progress: false
+  queue: max             # 연속으로 내릴 때 대기 중인 요청이 새 요청에 밀려 취소되지 않게
+
+jobs:
+  revert:
+    if: ${{ github.ref_name == github.event.repository.default_branch }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Unpublish
+        env:
+          SLUG: ${{ inputs.slug }}
+          REASON: ${{ inputs.reason }}
+          REMOVE_ASSETS: ${{ inputs.remove_assets }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          [[ "$SLUG" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "::error::slug 형식 오류(영소문자·숫자·하이픈)"; exit 1; }
+          REASON="${REASON//[$'\r\n']/ }"; REASON="${REASON:0:200}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --ff-only origin "$DEFAULT_BRANCH"
+          # 게시 직후라 reconcile 이 아직 안 돌았을 수 있다 — 묘비(state.processed)가 먼저 남도록 정리부터 실행한다.
+          node tools/catblog-sync/reconcile.mjs
+          shopt -s nullglob
+          files=()
+          # 신규(catblog-<slug>)·레거시(catblogNN-<slug>) 이름만 정확히 맞춘다(lib/util.mjs findChapter 와 같은 규칙).
+          # 글롭 catblog[0-9]*-<slug> 는 `*` 가 아무 글자나 먹어 다른 글(slug=skills 에 catblog1-modern-mcs-agent-skills)까지 지우므로 쓰지 않는다. SLUG 는 위에서 [a-z0-9-] 로 검증됨.
+          re="^_chapters(_en)?/catblog([0-9]+)?-${SLUG}\\.md\$"
+          for f in _chapters/catblog*.md _chapters_en/catblog*.md; do
+            if [[ "$f" =~ $re ]]; then files+=("$f"); fi
+          done
+          if [ ${#files[@]} -gt 0 ]; then
+            git rm -q "${files[@]}"
+          else
+            echo "게시본이 이미 없음 — 삭제는 건너뛰고 상태 정리·배포 확인만 합니다(멱등)."
+          fi
+          if [ "$REMOVE_ASSETS" = "true" ] && [ -d "assets/catblog/$SLUG" ]; then git rm -rq "assets/catblog/$SLUG"; fi
+          git add tools/catblog-sync
+          if git diff --cached --quiet; then
+            echo "커밋할 변경 없음."
+          else
+            git commit -m "revert(catblog): unpublish $SLUG - $REASON"
+            for attempt in 1 2 3; do
+              git pull --rebase origin "$DEFAULT_BRANCH" && git push && break
+              [ "$attempt" = 3 ] && { echo "::error::push 실패(3회)"; exit 1; }
+              sleep $((attempt * 5))
+            done
+          fi
+
+      # GITHUB_TOKEN 으로 한 push 는 Pages 배포를 깨우지 않으므로 직접 호출하고, 새 실행이 성공할 때까지 기다린다(실패하면 이 잡도 실패).
+      - name: Dispatch Pages deploy and wait for it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          t0=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          gh workflow run jekyll-gh-pages.yml --ref "$DEFAULT_BRANCH"
+          id=""
+          for _ in $(seq 1 24); do
+            sleep 5
+            id=$(gh run list --workflow jekyll-gh-pages.yml --branch "$DEFAULT_BRANCH" --event workflow_dispatch --limit 10 --json databaseId,createdAt --jq "[.[] | select(.createdAt >= \"$t0\")] | first | .databaseId // empty")
+            [ -n "$id" ] && break
+          done
+          [ -n "$id" ] || { echo "::error::배포 실행을 찾지 못함 — Actions 에서 'Deploy Jekyll site to Pages' 를 수동 실행하세요"; exit 1; }
+          echo "배포 실행: $id"
+          gh run watch "$id" --exit-status

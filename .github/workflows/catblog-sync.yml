@@ -1,21 +1,16 @@
-name: CAT blog sync (detect + assign Copilot)
+name: CAT blog sync (detect + per-post Copilot issues)
 
-# The Custom Engine(microsoft/mcscatblog) 공개 블로그의 신규 글을 주기적으로 감지해
-# 원문 Markdown·이미지를 스테이징(main 커밋)하고, 번역 작업을 GitHub Copilot coding
-# agent(copilot-swe-agent)에게 이슈로 위임한다. Copilot 이 번역 PR 을 자동 생성한다.
-# (A 방식 — 완전 자동화. 번역까지 Copilot 이 수행)
+# 흐름: cron → fetch.mjs(감지·스테이징) → master 커밋 → assign-copilot.mjs(글 1건 = 이슈 1개, Copilot 할당)
+#       → Copilot 이 PR 을 연다 → catblog-publish.yml 이 검증·병합(사람 병합 없음) → Pages 배포
 #
-# 흐름:
-#   cron → fetch.mjs(감지·이미지 다운로드) → main 커밋 → assign-copilot.mjs(이슈+할당)
-#        → Copilot 번역 PR → 사람 검수 merge → Pages 배포
+# 안전 기본값: 저장소 변수 CATBLOG_SYNC 가 미설정이면 드라이런이다(감지·계획만 출력, master 커밋·이슈 생성 없음).
+#   실가동: gh variable set CATBLOG_SYNC --body on     일시 중지: gh variable set CATBLOG_SYNC --body off
+#   수동 실행(workflow_dispatch)의 dry_run 기본값은 true 이며, 실제로 쓰려면 CATBLOG_SYNC=on 이고 dry_run=false 여야 한다.
+#   off 여도 수동 dry_run=true 실행은 읽기 전용이라 허용한다(켜기 전 점검용).
+# 이 워크플로는 현재 비활성(disabled_manually)일 수 있다. 켜기: gh workflow enable catblog-sync.yml
 #
-# 트리거:
-#   - schedule: 매일 2회 - 00:20 UTC(오전 9:20 KST), 12:20 UTC(오후 9:20 KST)
-#   - workflow_dispatch: 수동 실행(limit 지정 가능)
-#
-# 토큰(할당용):
-#   - 기본 GITHUB_TOKEN 으로 Copilot 할당이 안 되면, PAT(repo + issues 쓰기)을
-#     secret CATBLOG_AGENT_TOKEN 으로 추가하면 그걸 우선 사용한다.
+# 토큰 범위: 업스트림 원문·이미지를 처리하는 fetch 단계에는 토큰 환경변수가 없다. PAT(CATBLOG_AGENT_TOKEN)는 이슈 생성·Copilot 할당 단계에만 주입한다.
+#   이미지는 확장자·매직 바이트·크기를 확인하고 SVG 는 받지 않는다(원문에 SVG 가 있으면 그 글은 보류 + 알림).
 
 on:
   schedule:
@@ -24,49 +19,107 @@ on:
   workflow_dispatch:
     inputs:
       limit:
-        description: "이번에 스테이징할 최신 신규 글 최대 건수(비우면 전부)"
+        description: "이번에 스테이징할 최신 신규 글 최대 건수(숫자, 비우면 실행당 기본 상한)"
+        type: string
         required: false
+      force_slug:
+        description: "이미 처리한 글을 다시 스테이징(재번역)할 slug — 게시본이 있으면 먼저 catblog-revert 로 내려야 위임됨"
+        type: string
+        required: false
+      dry_run:
+        description: "true 면 스테이징 커밋·이슈 생성 없이 계획만 출력(기본)"
+        type: boolean
+        default: true
 
 permissions:
-  contents: write
-  issues: write
-  pull-requests: write
+  contents: write            # 스테이징 커밋만. 이슈·Copilot 할당은 PAT(CATBLOG_AGENT_TOKEN)로 수행
+
+concurrency:
+  group: catblog-state          # master 의 state/manifest/incoming 을 쓰는 워크플로를 직렬화
+  cancel-in-progress: false
+  queue: max             # 대기 실행을 100건까지 줄 세운다(기본은 대기 1건만 남기고 새 대기가 이전 대기를 취소 — sync·publish·reconcile 이 서로의 대기를 지우지 않게)
 
 jobs:
   detect-and-delegate:
+    if: ${{ github.ref_name == github.event.repository.default_branch && (vars.CATBLOG_SYNC != 'off' || (github.event_name == 'workflow_dispatch' && inputs.dry_run)) }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - name: Checkout blog
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}   # 대기열에서 오래 기다린 실행이 오래된 sha 로 돌지 않게
+      - uses: actions/setup-node@v4
         with:
           node-version: "20"
 
+      - name: Resolve mode (on=live, otherwise dry-run)
+        id: mode
+        env:
+          SYNC: ${{ vars.CATBLOG_SYNC }}
+          EVENT: ${{ github.event_name }}
+          INPUT_DRY: ${{ inputs.dry_run }}
+        run: |
+          mode=dry
+          if [ "$SYNC" = "on" ] && { [ "$EVENT" != "workflow_dispatch" ] || [ "$INPUT_DRY" = "false" ]; }; then mode=live; fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "### catblog sync: mode=$mode (CATBLOG_SYNC='${SYNC:-unset}', event=$EVENT, dry_run='${INPUT_DRY:-n/a}')" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Detect & stage new CAT posts (with images)
         id: detect
+        env:
+          LIMIT: ${{ inputs.limit }}
+          FORCE_SLUG: ${{ inputs.force_slug }}
+          MODE: ${{ steps.mode.outputs.mode }}
+          CATBLOG_MAX_STAGE: ${{ vars.CATBLOG_MAX_STAGE }}
         run: |
-          LIMIT_ARG=""
-          if [ -n "${{ github.event.inputs.limit }}" ]; then LIMIT_ARG="--limit ${{ github.event.inputs.limit }}"; fi
-          node tools/catblog-sync/fetch.mjs $LIMIT_ARG
+          set -euo pipefail
+          args=()
+          if [ -n "$LIMIT" ]; then
+            [[ "$LIMIT" =~ ^[0-9]+$ ]] || { echo "::error::limit 은 숫자여야 합니다"; exit 1; }
+            args+=(--limit "$LIMIT")
+          fi
+          if [ -n "$FORCE_SLUG" ]; then
+            [[ "$FORCE_SLUG" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "::error::force_slug 형식 오류(영소문자·숫자·하이픈)"; exit 1; }
+            args+=(--force "$FORCE_SLUG")
+          fi
+          if [ "$MODE" != "live" ]; then args+=(--check); fi
+          node tools/catblog-sync/fetch.mjs "${args[@]}"
           if git status --porcelain tools/catblog-sync/incoming assets/catblog | grep -q .; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Commit staged sources to main
-        if: steps.detect.outputs.changed == 'true'
+      - name: Commit staged sources to master
+        if: ${{ steps.mode.outputs.mode == 'live' && steps.detect.outputs.changed == 'true' }}
+        env:
+          BRANCH: ${{ github.event.repository.default_branch }}
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add tools/catblog-sync/incoming assets/catblog
           git commit -m "chore(catblog): stage new CAT posts for translation"
+          git pull --rebase origin "$BRANCH"
           git push
 
-      - name: Delegate translation to Copilot
-        if: steps.detect.outputs.changed == 'true'
+      # pending 이 남아 있으면 이번에 변경이 없어도 항상 실행한다(멱등). 이전 실행에서 이슈 생성이 실패한 고아 항목을 복구한다.
+      - name: Create per-post issues and delegate to Copilot
         env:
-          GH_TOKEN: ${{ secrets.CATBLOG_AGENT_TOKEN || secrets.GITHUB_TOKEN }}
-        run: node tools/catblog-sync/assign-copilot.mjs
+          GH_TOKEN: ${{ secrets.CATBLOG_AGENT_TOKEN || github.token }}
+          HAS_PAT: ${{ secrets.CATBLOG_AGENT_TOKEN != '' }}
+          MODE: ${{ steps.mode.outputs.mode }}
+          CATBLOG_SYNC: ${{ vars.CATBLOG_SYNC }}
+          CATBLOG_AGENT_MODEL: ${{ vars.CATBLOG_AGENT_MODEL }}
+          CATBLOG_MAX_NEW: ${{ vars.CATBLOG_MAX_NEW }}
+          CATBLOG_MAX_IN_FLIGHT: ${{ vars.CATBLOG_MAX_IN_FLIGHT }}
+          CATBLOG_MAX_ATTEMPTS: ${{ vars.CATBLOG_MAX_ATTEMPTS }}
+          CATBLOG_MAX_PER_DAY: ${{ vars.CATBLOG_MAX_PER_DAY }}
+        run: |
+          set -euo pipefail
+          if [ "$MODE" = "live" ]; then
+            if [ "$HAS_PAT" != "true" ]; then echo "::error::CATBLOG_AGENT_TOKEN(PAT)이 필요합니다. GITHUB_TOKEN 으로는 Copilot 할당이 안 됩니다."; exit 1; fi
+            node tools/catblog-sync/assign-copilot.mjs
+          else
+            node tools/catblog-sync/assign-copilot.mjs --dry-run
+          fi

@@ -1,0 +1,243 @@
+name: CAT blog publish (validate + merge Copilot PRs)
+
+# Copilot 가 연 번역 PR 을 '이 워크플로 안에서' 검증하고 병합한다. PR 이벤트 체크는 Copilot 푸시마다 사람의 "Approve and run workflows" 를
+# 기다리므로(action_required) 게이트로 쓰지 않는다. 이 워크플로는 PR 브랜치의 코드를 체크아웃·실행하지 않는다
+# (기본 브랜치의 검증기로 PR 내용을 문자열로만 검사하고, 통과한 두 파일만 작업 트리에 써서 빌드한다).
+#
+# 한 번의 실행 = PR 1건: select(정적 검증) → 운영 배포 잡과 같은 빌드(configure-pages + jekyll-build-pages) → 렌더 결과 불변식(check-render)
+#   → check-images --remote(전체) → finish(병합 또는 실패 처리). 병합 조건에는 "master 의 마지막 Pages 배포가 성공이고 진행 중 실행 없음"이 들어 있다.
+#   기존 페이지(기준선) 오류는 PR 탓으로 돌리지 않고 모든 병합을 보류·알린다.
+#
+# 토큰 범위: PAT(CATBLOG_AGENT_TOKEN)는 select·finish·drain 단계(스크립트)에만 주입한다. Jekyll·check-images·check-render 같이 PR 내용을 처리하는
+#   단계에는 PAT 가 없고(GITHUB_TOKEN 도 persist-credentials:false 로 .git 에 남기지 않음) reconcile 커밋은 별도 잡(post)에서 한다.
+#   봇은 PR 브랜치에 쓰지 않는다(autofix 비활성 — 검증한 내용과 병합되는 내용이 달라질 수 없게 한다).
+#
+# 안전 기본값(저장소 변수 CATBLOG_AUTOPUBLISH):
+#   미설정           스케줄·이벤트 실행은 잡이 건너뜀 — 이 워크플로가 병합돼도 자동으로는 아무것도 돌지 않음(수동 실행의 dry_run=true 만 판정 전용으로 동작)
+#   dry              (on·off·canary 가 아닌 값) 스케줄·이벤트 실행이 판정만(드라이런) — 병합·닫기·댓글 같은 쓰기 호출은 코드로 차단됨(섀도 단계)
+#   canary:<PR번호>  그 PR 만 실병합하고 나머지는 판정만      on  적격 PR 전부 실병합      off  완전 중지(스케줄·이벤트 실행은 잡이 건너뜀)
+#   ※ '전체 가동' 은 변수를 지우는 것이 아니라 on 으로 설정하는 것이다.
+#   수동 실행(workflow_dispatch)의 dry_run 기본값은 true 이며, 병합하려면 변수가 on/canary 이고 dry_run=false 여야 한다.
+# 중지 절차: gh variable set CATBLOG_AUTOPUBLISH --body off  →  진행 중인 실행 취소: gh run list --workflow catblog-publish.yml --status in_progress --json databaseId -q '.[].databaseId' | xargs -n1 gh run cancel
+#   글 단위 보류: PR 또는 이슈에 `hold` 라벨.  게시된 글 내리기: catblog-revert.yml.
+# 이 워크플로는 현재 PR 이 병합돼도 비활성(disabled_manually)일 수 있는 catblog-sync 와 별개다. 켜기 전 리허설: Actions 에서 이 워크플로를 build_selftest=true 로 수동 실행.
+
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "true 면 병합 없이 판정만(기본). 실제 병합은 CATBLOG_AUTOPUBLISH 가 on 또는 canary:<PR번호> 이고 이 값이 false 일 때만"
+        type: boolean
+        default: true
+      pr:
+        description: "특정 PR 번호만(숫자)"
+        type: string
+        required: false
+      build_selftest:
+        description: "true 면 PR 없이 master 로 운영 배포 잡과 같은 빌드·이미지 검사를 리허설(쓰기 없음) — 첫 카나리 전에 한 번 실행"
+        type: boolean
+        default: false
+  workflow_run:
+    # Copilot 코딩 에이전트 세션 종료 시, 그리고 Pages 배포가 끝났을 때(배포 게이트가 열렸을 수 있음). 동적 워크플로가 이 이벤트를 깨우는지는 첫 실행에서 확인한다(안 깨워도 schedule 이 보완).
+    # Copilot 워크플로는 이름이 'Copilot cloud agent', 실행 이름이 'Running Copilot cloud agent' 라서 둘 다 적는다.
+    workflows: ["Copilot cloud agent", "Running Copilot cloud agent", "Deploy Jekyll site to Pages"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catblog-state
+  cancel-in-progress: false
+  queue: max             # 대기 실행을 100건까지 줄 세운다(기본은 대기 1건만 남기고 새 대기가 이전 대기를 취소 — sync·publish·reconcile 이 서로의 대기를 지우지 않게)
+
+jobs:
+  gate:
+    if: ${{ github.ref_name == github.event.repository.default_branch && ((github.event_name == 'workflow_dispatch' && inputs.dry_run) || (vars.CATBLOG_AUTOPUBLISH != '' && vars.CATBLOG_AUTOPUBLISH != 'off')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      actions: read
+      pages: write            # actions/configure-pages (운영 배포 잡과 같은 권한)
+    outputs:
+      merged: ${{ steps.finish.outputs.merged }}
+      drain: ${{ steps.select.outputs.drain == 'true' || steps.finish.outputs.drain == 'true' }}
+    env:
+      HAS_PAT: ${{ secrets.CATBLOG_AGENT_TOKEN != '' }}     # secrets 는 if 조건에서 직접 쓸 수 없어 불리언만 env 로 옮긴다(토큰 값은 아님)
+    steps:
+      - uses: actions/checkout@v4          # 항상 기본 브랜치의 현재 끝(대기열에서 오래 기다린 실행이 오래된 sha 로 돌지 않게 ref 를 명시). PR 브랜치는 체크아웃하지 않는다.
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # Copilot 가 마지막 푸시를 마친 직후에는 publish.mjs 의 3분 디바운스가 PR 을 건너뛴다 → 그 시간만큼 기다린 뒤 판정한다.
+      - name: Wait for Copilot's final push to settle
+        if: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.name != 'Deploy Jekyll site to Pages' }}
+        run: sleep 200
+
+      - name: Select one candidate PR (static checks)
+        id: select
+        timeout-minutes: 10      # 검증기 입력은 PR 유래 — 어떤 입력에서도 이 단계가 잡 한도(60분)까지 catblog-state 잠금을 잡지 않게 한다
+        env:
+          GH_TOKEN: ${{ secrets.CATBLOG_AGENT_TOKEN || github.token }}     # PAT 가 없으면 GITHUB_TOKEN(읽기)로 드라이런만 가능
+          CATBLOG_PAT_IN_USE: ${{ env.HAS_PAT }}
+          CATBLOG_AUTOPUBLISH: ${{ vars.CATBLOG_AUTOPUBLISH }}
+          CATBLOG_REVIEW_WINDOW_HOURS: ${{ vars.CATBLOG_REVIEW_WINDOW_HOURS }}
+          CATBLOG_MAX_FIX_ROUNDS: ${{ vars.CATBLOG_MAX_FIX_ROUNDS }}
+          CATBLOG_MAX_PER_DAY: ${{ vars.CATBLOG_MAX_PER_DAY }}
+          CATBLOG_SKIP_BUILD: ${{ vars.CATBLOG_SKIP_BUILD }}              # 판정만 하는 실행에서만 유효(실병합에서는 무시)
+          EVENT: ${{ github.event_name }}
+          INPUT_DRY: ${{ inputs.dry_run }}
+          INPUT_PR: ${{ inputs.pr }}
+          SELFTEST: ${{ inputs.build_selftest }}
+          TRIGGER_NAME: ${{ github.event.workflow_run.name }}
+        run: |
+          set -euo pipefail
+          echo "### catblog publish — trigger=${EVENT}${TRIGGER_NAME:+ (${TRIGGER_NAME})}, CATBLOG_AUTOPUBLISH='${CATBLOG_AUTOPUBLISH:-unset}', dry_run='${INPUT_DRY:-n/a}'" >> "$GITHUB_STEP_SUMMARY"
+          args=(select)
+          if [ "$EVENT" = "workflow_dispatch" ] && [ "$INPUT_DRY" != "false" ]; then args+=(--dry-run); fi
+          if [ -n "$INPUT_PR" ]; then
+            [[ "$INPUT_PR" =~ ^[0-9]+$ ]] || { echo "::error::pr 은 숫자여야 합니다"; exit 1; }
+            args+=(--pr "$INPUT_PR")
+          fi
+          if [ "$SELFTEST" = "true" ]; then args+=(--selftest); fi
+          node tools/catblog-sync/publish.mjs "${args[@]}"
+
+      # ---- 여기서부터 PR 내용을 처리하는 단계: PAT 없음 ----
+      - name: Setup Pages
+        if: ${{ steps.select.outputs.build == 'true' }}
+        uses: actions/configure-pages@v5
+
+      - name: Build with Jekyll
+        id: build
+        if: ${{ steps.select.outputs.build == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 20        # 글 하나 때문에 빌드가 멈춰도 잡 전체(60분)가 아니라 이 단계만 실패 → 기준선 비교로 PR 귀속 판정 → 수정 요청/종료(독약 PR 방지)
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
+
+      # 글 때문에 빌드가 실패했는지 가리려면 글 없이 같은 빌드가 성공하는지 본다(실패 원인이 기준선이면 PR 을 탓하지 않는다).
+      - name: Remove the PR's two files (baseline)
+        if: ${{ steps.build.outcome == 'failure' && steps.select.outputs.selected == 'true' }}
+        env:
+          SEL_SLUG: ${{ steps.select.outputs.slug }}
+          SEL_PR: ${{ steps.select.outputs.pr }}
+          SEL_ISSUE: ${{ steps.select.outputs.issue }}
+          SEL_SHA: ${{ steps.select.outputs.sha }}
+        run: node tools/catblog-sync/publish.mjs cleanup
+
+      - name: Baseline build (without the PR)
+        id: baseline
+        if: ${{ steps.build.outcome == 'failure' && steps.select.outputs.selected == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 20
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site_baseline
+
+      - name: Render invariants (built HTML of the new post)
+        id: render
+        if: ${{ steps.build.outcome == 'success' && steps.select.outputs.selected == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          SEL_SLUG: ${{ steps.select.outputs.slug }}
+        run: node tools/catblog-sync/check-render.mjs --site _site --slug "$SEL_SLUG" --root . --report "$RUNNER_TEMP/check-render.json"
+
+      - name: Check rendered image URLs (same as the production deploy job)
+        id: images
+        if: ${{ steps.build.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 20
+        run: node tools/check-images.mjs --site _site --remote --report "$RUNNER_TEMP/check-images.json"
+
+      - name: Finish (merge or reject)
+        id: finish
+        timeout-minutes: 10
+        if: ${{ !cancelled() && (steps.select.outputs.selected == 'true' || inputs.build_selftest == true) }}
+        env:
+          GH_TOKEN: ${{ secrets.CATBLOG_AGENT_TOKEN || github.token }}
+          CATBLOG_PAT_IN_USE: ${{ env.HAS_PAT }}
+          CATBLOG_AUTOPUBLISH: ${{ vars.CATBLOG_AUTOPUBLISH }}
+          CATBLOG_MAX_FIX_ROUNDS: ${{ vars.CATBLOG_MAX_FIX_ROUNDS }}
+          CATBLOG_MAX_PER_DAY: ${{ vars.CATBLOG_MAX_PER_DAY }}
+          SEL_PR: ${{ steps.select.outputs.pr }}
+          SEL_ISSUE: ${{ steps.select.outputs.issue }}
+          SEL_SLUG: ${{ steps.select.outputs.slug }}
+          SEL_SHA: ${{ steps.select.outputs.sha }}
+          SEL_LIVE: ${{ steps.select.outputs.live }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          BASELINE_OUTCOME: ${{ steps.baseline.outcome }}
+          IMAGES_OUTCOME: ${{ steps.images.outcome }}
+          IMAGES_REPORT: ${{ runner.temp }}/check-images.json
+          RENDER_OUTCOME: ${{ steps.render.outcome }}
+          RENDER_REPORT: ${{ runner.temp }}/check-render.json
+          SELFTEST: ${{ inputs.build_selftest }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EVENT: ${{ github.event_name }}
+          INPUT_DRY: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          args=(finish)
+          if [ "$EVENT" = "workflow_dispatch" ] && [ "$INPUT_DRY" != "false" ]; then args+=(--dry-run); fi
+          node tools/catblog-sync/publish.mjs "${args[@]}"
+
+  # 병합 뒤 master 의 state.json·_manifest.json·incoming/ 정리 커밋과 백로그 위임. PR 내용을 처리하는 단계가 없는 별도 잡이다.
+  post:
+    needs: gate
+    if: ${{ !cancelled() && (needs.gate.outputs.merged == 'true' || needs.gate.outputs.drain == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write           # reconcile 커밋(GITHUB_TOKEN push 는 다른 워크플로를 깨우지 않는다 — tools/** 만 바뀌므로 배포 불필요)
+    env:
+      HAS_PAT: ${{ secrets.CATBLOG_AGENT_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Reconcile state on master (after a merge)
+        if: ${{ needs.gate.outputs.merged == 'true' }}
+        env:
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          git pull --ff-only origin "$BRANCH"
+          node tools/catblog-sync/reconcile.mjs
+          if git status --porcelain tools/catblog-sync | grep -q .; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add tools/catblog-sync
+            git commit -m "chore(catblog): reconcile state after auto-publish"
+            git pull --rebase origin "$BRANCH"
+            git push
+          fi
+
+      # 병합·실패로 자리가 났으면 대기 중인 다음 글(최대 3건 동시 진행)을 바로 위임한다 → 백로그를 cron 주기를 기다리지 않고 소화.
+      # 이슈 생성은 CATBLOG_SYNC=on 일 때만 일어난다(스크립트가 같은 조건을 다시 확인한다).
+      - name: Delegate next pending posts (drain backlog)
+        if: ${{ vars.CATBLOG_SYNC == 'on' && env.HAS_PAT == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.CATBLOG_AGENT_TOKEN }}
+          CATBLOG_SYNC: ${{ vars.CATBLOG_SYNC }}
+          CATBLOG_AGENT_MODEL: ${{ vars.CATBLOG_AGENT_MODEL }}
+          CATBLOG_MAX_NEW: ${{ vars.CATBLOG_MAX_NEW }}
+          CATBLOG_MAX_IN_FLIGHT: ${{ vars.CATBLOG_MAX_IN_FLIGHT }}
+          CATBLOG_MAX_ATTEMPTS: ${{ vars.CATBLOG_MAX_ATTEMPTS }}
+          CATBLOG_MAX_PER_DAY: ${{ vars.CATBLOG_MAX_PER_DAY }}
+        run: node tools/catblog-sync/assign-copilot.mjs

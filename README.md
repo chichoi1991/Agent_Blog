@@ -77,3 +77,11 @@ Pages 배포는 이미지 검사가 통과해야 진행된다. 파일명 대소�
 | `newcs-sync` | blog-content 허브 | 한국어 | 한국어판을 번역 (PR 본문의 체크리스트로 안내) |
 
 각 파이프라인의 상세 규칙은 `.github/skills/<이름>/SKILL.md` 에 있다.
+
+`catblog-sync` 는 글 1건을 이슈 1개·PR 1개(ko/en 2파일만)로 처리하고, `catblog-publish` 워크플로가 검증
+(`tools/catblog-sync/validate.mjs` + 운영 배포 잡과 같은 Jekyll 빌드 + 렌더 결과 검사 + 이미지 검사)을 통과한 PR 을 사람 없이 병합한다.
+기본은 꺼짐이며 저장소 변수로 켠다: `CATBLOG_SYNC=on`(감지·이슈 위임), `CATBLOG_AUTOPUBLISH=dry`(판정만), `canary:<PR번호>`(그 PR 만 병합),
+`on`(전부 병합), `off`(완전 중지). 변수가 미설정이면 `catblog-publish` 의 스케줄·이벤트 실행은 건너뛴다(전체 가동은 변수를 지우는 것이 아니라 `on`).
+중지할 때는 `off` 로 바꾼 뒤 진행 중 실행을 `gh run cancel` 한다. 글 단위 보류는 PR·이슈의 `hold` 라벨, 게시 취소는 `catblog-revert.yml` 로 한다.
+글 한 편이 사이트 전체의 스크립트 실행 경로가 되지 않도록 front matter·본문 HTML·에셋을 엄격하게 검사한다(상세·운영 절차는
+`.github/skills/catblog-sync/SKILL.md`, 로컬 검증은 `node --test tools/catblog-sync/test`).

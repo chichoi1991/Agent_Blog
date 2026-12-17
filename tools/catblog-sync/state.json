@@ -1,5 +1,5 @@
 {
-  "_comment": "이미 번역·게시한 CAT 블로그 글의 slug 목록. catblog-sync 스킬이 번역 완료 시 추가한다. fetch.mjs 는 여기 없는 글만 신규로 감지·스테이징한다.",
+  "_comment": "processed=게시 확인된 slug 목록(배열, fetch.mjs 호환. 내린 글도 재게시 방지용 묘비로 남김). sha=게시 시점의 업스트림 blob sha(업데이트 감지용, reconcile 이 채움). 쓰기 주체는 master 의 fetch/reconcile 뿐이며 번역 PR 은 수정하지 않는다.",
   "processed": [
     "modern-mcs-agent-skills",
     "agent-authentication-controls",
@@ -31,5 +31,6 @@
     "copilot-ux-components-servicenow",
     "the-case-of-the-duplicate-agents",
     "capture-conversation-transcript-at-runtime"
-  ]
+  ],
+  "sha": {}
 }
