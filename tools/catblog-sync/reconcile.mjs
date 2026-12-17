@@ -4,8 +4,7 @@
 // 게시 판정: _chapters/catblog[NN]-<slug>.md 와 _chapters_en/ 짝이 모두 있으면 게시 완료.
 import { readFileSync, writeFileSync, existsSync, rmSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { ROOT, SYNC_DIR, readJson, isPublished, parseFrontMatter } from "./lib/util.mjs";
+import { ROOT, SYNC_DIR, readJson, isPublished, parseFrontMatter, isMain } from "./lib/util.mjs";
 
 const DRY = process.argv.includes("--dry-run");
 const MANIFEST = join(SYNC_DIR, "incoming", "_manifest.json");
@@ -51,4 +50,4 @@ export function reconcile({ dry = false } = {}) {
   return { finalized, healed };
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) reconcile({ dry: DRY });
+if (isMain(import.meta.url)) reconcile({ dry: DRY });

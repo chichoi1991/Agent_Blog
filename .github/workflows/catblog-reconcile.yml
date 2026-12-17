@@ -4,8 +4,9 @@ name: CAT blog reconcile (post-merge state cleanup)
 # 이 워크플로의 커밋은 tools/catblog-sync/** 만 바꾸므로 자기 자신을 다시 깨우지 않는다.
 #
 # 안전 기본값: 파이프라인이 꺼져 있으면(CATBLOG_SYNC·CATBLOG_AUTOPUBLISH 둘 다 on 이 아님) 정리 대상만 출력하는 드라이런이다.
-#   하나라도 on 이면 push 로 깨어난 실행이 state.json·_manifest.json·incoming/ 을 정리해 master 에 커밋한다.
-#   수동 실행(workflow_dispatch)도 기본은 dry_run=true 이며, 쓰려면 dry_run=false 로 실행한다.
+#   하나라도 on 이면(또는 canary:<N> 이면 게시가 일어날 수 있으므로) push 로 깨어난 실행이 state.json·_manifest.json·incoming/ 을 정리해 master 에 커밋한다.
+#   수동 실행(workflow_dispatch)의 dry_run 기본값은 true 이며, 쓰려면 dry_run=false 로 실행한다.
+# 토큰: GITHUB_TOKEN(contents: write)만 쓴다. PAT·PR 내용 처리 없음.
 
 on:
   push:
@@ -16,9 +17,9 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "true 면 정리 대상만 출력(수정·커밋 없음)"
-        required: false
-        default: "true"
+        description: "true 면 정리 대상만 출력(수정·커밋 없음, 기본)"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -29,7 +30,9 @@ concurrency:
 
 jobs:
   reconcile:
+    if: ${{ github.ref_name == github.event.repository.default_branch }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,7 +50,7 @@ jobs:
           mode=dry
           if [ "$EVENT" = "workflow_dispatch" ]; then
             if [ "$INPUT_DRY" = "false" ]; then mode=live; fi
-          elif [ "$SYNC" = "on" ] || [ "$AUTOPUBLISH" = "on" ]; then
+          elif [ "$SYNC" = "on" ] || [ "$AUTOPUBLISH" = "on" ] || [[ "$AUTOPUBLISH" =~ ^canary:[1-9][0-9]*$ ]]; then
             mode=live
           fi
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
@@ -61,13 +64,16 @@ jobs:
 
       - name: Commit reconciliation
         if: ${{ steps.mode.outputs.mode == 'live' }}
+        env:
+          BRANCH: ${{ github.event.repository.default_branch }}
         run: |
+          set -euo pipefail
           if git status --porcelain tools/catblog-sync | grep -q .; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add tools/catblog-sync
             git commit -m "chore(catblog): reconcile state/manifest after publish"
-            git pull --rebase origin master
+            git pull --rebase origin "$BRANCH"
             git push
           else
             echo "변경 없음 — 커밋 생략."

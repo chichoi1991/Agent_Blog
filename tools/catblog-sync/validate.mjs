@@ -5,31 +5,46 @@
 //   node tools/catblog-sync/validate.mjs --slug <slug> --ko a.md --en b.md --source s.md [--legacy] [--json]
 // 종료코드: 0 = 통과(경고는 있을 수 있음) · 1 = 오류 1건 이상 · 2 = 사용법 오류
 // 번역 품질을 판정하지는 않는다. "구조가 깨지거나 위험한 글이 master 로 가지 못하게" 막는 결정적 게이트다.
+//
+// 보안 모델: 이 사이트의 템플릿은 front matter 값(title·short_title·description·source_author·image)을 이스케이프 없이 출력하고
+// short_title 은 사이드바로 모든 페이지에 나간다. 그래서 글 1편이 곧 사이트(같은 origin 의 다른 프로젝트 페이지 포함) 전체의 스크립트 실행 경로가 될 수 있다.
+//   - front matter: lib/frontmatter.mjs 의 엄격 파서(한 줄 key: "값" 만) + 허용 키 + 값 문자 제한.
+//   - 본문 HTML: 정규식이 아니라 HTML 토크나이저(lib/html.mjs)·마크다운 스캐너(lib/bodyscan.mjs)로 요소·속성을 읽고 허용목록(lib/policy.mjs)으로 판정.
+//   - URL: 문자 참조 해제·제어문자 제거 후 https·mailto·상대·# 만 허용. 이미지는 로컬 /assets/catblog/<slug>/ 만(외부 이미지 금지).
+//   - legacy(이미 게시된 글의 회귀 점검용)에서는 구조 문제(알 수 없는 요소·태그 짝)를 경고로 낮추고 <video>·SVG 에셋을 허용한다. 보안 규칙은 동일하게 오류다.
 
-import { readFileSync, existsSync, statSync, readdirSync } from "node:fs";
-import { join, extname } from "node:path";
+import { readFileSync, existsSync, lstatSync, readdirSync, openSync, readSync, closeSync } from "node:fs";
+import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { fileURLToPath } from "node:url";
-import { ROOT, SYNC_DIR, SITE_POSTS, parseFrontMatter, findChapter, readJson, ymd } from "./lib/util.mjs";
+import { ROOT, SYNC_DIR, SITE_POSTS, parseFrontMatter, findChapter, readJson, ymd, isMain } from "./lib/util.mjs";
+import { parseFrontMatterStrict } from "./lib/frontmatter.mjs";
+import { scanBody } from "./lib/bodyscan.mjs";
+import { tagIssues, linkDestIssue, imageDestIssue, localAssetFile, liquidAssetSource } from "./lib/policy.mjs";
+import { assetIssue, SLUG_RE } from "./lib/assets.mjs";
 
 const REQUIRED = ["layout", "title", "short_title", "description", "date", "order", "category", "source_url", "source_author", "source_published", "source_blog", "canonical_url"];
 const MUST_MATCH = ["order", "category", "date", "source_url", "source_author", "source_published", "source_blog", "canonical_url"];
-// 사이트 동작을 바꾸는 키(permalink·published·redirect_from 등)를 막기 위한 허용목록. 현재 게시본 60개가 쓰는 키와 같다(+ source_sha).
+// 사이트 동작을 바꾸는 키(permalink·published·redirect_from·sitemap 등)를 막기 위한 허용목록. 현재 게시본 60개가 쓰는 키와 같다(+ source_sha).
 const ALLOWED_KEYS = new Set([...REQUIRED, "lang", "image", "source_sha"]);
+const SOURCE_BLOG = "The Custom Engine (Microsoft Copilot Studio CAT)";
+const AUTHOR_RE = /^[\p{L}\p{N}\p{M} ._'’,&-]{1,200}$/u;
 const LIMITS = { minBytes: 800, maxBytes: 200 * 1024, imageWarn: 5 * 1024 * 1024, imageMax: 15 * 1024 * 1024, maxImages: 60 };
-const IMG_EXT = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg"]);
+// legacy 에서 경고로 낮추는 스캐너 문제(구조·렌더 품질). 그 밖(주석·kramdown 구문·수식·태그 미종결·펜스 형식 등)은 legacy 에서도 오류.
+const SOFT_SCAN = new Set(["mismatched-end", "unclosed-element", "fence-in-raw", "fence-dedent", "void-end-tag", "self-closing", "fence-no-blank"]);
 const SECRETS = [
   [/ghp_[A-Za-z0-9]{30,}/, "GitHub PAT"], [/github_pat_[A-Za-z0-9_]{30,}/, "GitHub fine-grained PAT"],
   [/gh[ousr]_[A-Za-z0-9]{30,}/, "GitHub token"], [/AKIA[0-9A-Z]{16}/, "AWS access key"],
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "private key"], [/xox[baprs]-[A-Za-z0-9-]{10,}/, "Slack token"],
   [/\bsk-[A-Za-z0-9]{32,}/, "API key (sk-)"], [/AccountKey=[A-Za-z0-9+\/=]{20,}/, "Azure storage key"],
   [/eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}/, "JWT"],
+  [/[?&]sig=[A-Za-z0-9%+\/=]{20,}/, "Azure SAS/서명 URL(sig=)"], [/(?:DefaultEndpointsProtocol|SharedAccessSignature)=[^;\s]{10,}/, "Azure 연결 문자열"],
+  [/https:\/\/hooks\.slack\.com\/services\/T[A-Za-z0-9]+\/B[A-Za-z0-9]+\/[A-Za-z0-9]+/, "Slack 웹훅 URL"], [/https:\/\/[a-z0-9.-]+\.webhook\.office\.com\/webhookb2\/[A-Za-z0-9@-]{20,}/, "Teams 웹훅 URL"],
 ];
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const HANGUL = /[\uAC00-\uD7A3]/g;
 const LATIN = /[A-Za-z]/g;
 
-// 펜스 코드블록과 본문(prose)을 분리한다.
+// 펜스 코드블록과 본문(prose)을 분리한다(통계·언어 비율용). 보안 판정은 lib/bodyscan.mjs 가 한다.
 export function splitBody(body) {
   const prose = [], fences = [];
   let open = null, cur = null;
@@ -50,54 +65,41 @@ export function splitBody(body) {
 const headings = (prose) => (prose.match(/^#{2,4}\s+\S/gm) || []).length;
 const urlsOf = (s) => new Set((s.match(/https?:\/\/[^\s)>\]"'`<]+/g) || []).map((u) => u.replace(/[.,;:!?]+$/, "")));
 const norm = (s) => s.replace(/\s+/g, " ").trim();
+// 언어 비율 통계용 정제. 입력이 PR 유래라 정규식이 제곱 시간이 되지 않도록 모든 수량자에 상한을 둔다(닫는 문자가 없는 반복 입력으로 게이트가 지연되는 것을 방지).
 function textForRatio(prose) {
-  return prose.replace(/`[^`]*`/g, " ").replace(/https?:\/\/\S+/g, " ").replace(/<[^>]+>/g, " ").replace(/\]\([^)]*\)/g, "]").replace(/\{\{[^}]*\}\}|\{%[^%]*%\}/g, " ");
+  return prose.replace(/`[^`]{0,300}`/g, " ").replace(/https?:\/\/\S+/g, " ").replace(/<[^<>]{1,300}>/g, " ").replace(/\]\([^)]{0,300}\)/g, "]").replace(/\{\{[^}]{0,300}\}\}|\{%[^%]{0,300}%\}/g, " ");
 }
 const count = (s, re) => (s.match(re) || []).length;
-
-// Jekyll(YAML)이 거부하는 흔한 인용 오류만 점검한다(따옴표 없는 값의 ': '·' #'·예약 문자, 닫히지 않은 따옴표).
-function yamlScalarIssue(r) {
-  if (r === "") return null;
-  if (r[0] === '"') {
-    if (r.length < 2 || !r.endsWith('"')) return "닫는 큰따옴표가 없음";
-    return r.slice(1, -1).replace(/\\./g, "").includes('"') ? '큰따옴표 안의 큰따옴표는 \\" 로 이스케이프해야 함' : null;
-  }
-  if (r[0] === "'") {
-    if (r.length < 2 || !r.endsWith("'")) return "닫는 작은따옴표가 없음";
-    return r.slice(1, -1).replace(/''/g, "").includes("'") ? "작은따옴표 안의 작은따옴표는 '' 로 써야 함" : null;
-  }
-  if (/^[\[{*&!|>%@`]/.test(r) || /^[-?:](\s|$)/.test(r)) return `값이 '${r[0]}' 로 시작함 — 큰따옴표로 감싸기`;
-  if (/:(\s|$)/.test(r)) return "따옴표 없는 값에 ': ' 가 있음 — 큰따옴표로 감싸기";
-  if (/\s#/.test(r)) return "따옴표 없는 값에 ' #' 가 있음 — 큰따옴표로 감싸기";
-  return null;
-}
-const decodeEntities = (s) => s
-  .replace(/&#x([0-9a-f]+);?/gi, (_, h) => String.fromCodePoint(Math.min(parseInt(h, 16), 0x10ffff)))
-  .replace(/&#(\d+);?/g, (_, d) => String.fromCodePoint(Math.min(Number(d), 0x10ffff)))
-  .replace(/&(colon|tab|newline);?/gi, (_, n) => ({ colon: ":", tab: "\t", newline: "\n" })[n.toLowerCase()]);
+const head16 = (p) => { const fd = openSync(p, "r"); try { const b = Buffer.alloc(16); const n = readSync(fd, b, 0, 16, 0); return b.subarray(0, n); } finally { closeSync(fd); } };
 
 export function validatePost({ slug, koText, enText, srcText, item, root = ROOT, legacy = false }) {
   const errors = [], warnings = [], stats = {};
-  const E = (m) => errors.push(m), W = (m) => warnings.push(m);
-  const ko = parseFrontMatter(koText), en = parseFrontMatter(enText);
-  if (!ko) E("[ko] front matter 를 파싱할 수 없음");
-  if (!en) E("[en] front matter 를 파싱할 수 없음");
-  if (!ko || !en) return { ok: false, errors, warnings, stats };
-  const src = srcText ? parseFrontMatter(srcText) : null;
+  // PR 유래 입력이 오류·경고를 무한정 만들지 못하게 상한을 둔다(첫 300건 + 생략 표시 1건).
+  const cap = (arr, m) => { if (arr.length < 300) arr.push(m); else if (arr.length === 300) arr.push("…(너무 많아 이후 생략)"); };
+  const E = (m) => cap(errors, m), W = (m) => cap(warnings, m);
+  if (!SLUG_RE.test(String(slug))) { E(`slug 형식 오류(영소문자·숫자·하이픈, 첫 글자 영숫자): ${JSON.stringify(String(slug).slice(0, 60))}`); return { ok: false, errors, warnings, stats }; }
+  const P2 = {};
+  for (const [lab, text] of [["ko", koText], ["en", enText]]) {
+    const P = parseFrontMatterStrict(text);
+    if (!P) { E(`[${lab}] front matter 를 파싱할 수 없음(첫 줄 --- 와 닫는 --- 줄이 필요)`); continue; }
+    for (const e of P.errors) E(`[${lab}] front matter ${e.line}행: ${e.msg}`);
+    P2[lab] = P;
+  }
+  if (!P2.ko || !P2.en) return { ok: false, errors, warnings, stats };
+  const ko = P2.ko, en = P2.en;
+  const src = srcText ? parseFrontMatter(srcText) : null; // 업스트림 원문(우리 콘텐츠가 아님) — 날짜·저자·본문 통계에만 쓴다
   const expectUrl = `${SITE_POSTS}${slug}/`;
 
   // 1) 프론트매터 스키마 + ko/en 일치 + 출처
   for (const [lab, P] of [["ko", ko], ["en", en]]) {
     for (const k of REQUIRED) if (!P.fm[k]) E(`[${lab}] front matter '${k}' 누락`);
-    // 구조·YAML·허용 키·중첩 값: Jekyll 빌드나 Pages 배포(check-images)를 깨거나 사이트 동작을 바꾸는 front matter 를 막는다.
-    for (const l of P.unparsed) E(`[${lab}] front matter 줄을 해석할 수 없음: ${JSON.stringify(l.slice(0, 60))}`);
     for (const k of P.keys) if (!ALLOWED_KEYS.has(k)) E(`[${lab}] 허용되지 않은 front matter 키: ${k}`);
-    for (const k of P.nested) E(`[${lab}] front matter '${k}' 는 중첩 값(매핑/목록)이 아니라 한 줄 문자열이어야 함${k === "image" ? ` — image: "/assets/catblog/${slug}/<파일>" (카드 썸네일이 문자열 경로를 기대함)` : ""}`);
-    for (const [k, r] of Object.entries(P.raw)) { const why = yamlScalarIssue(r); if (why) E(`[${lab}] front matter '${k}' YAML 오류 가능 — ${why}`); }
-    for (const k of ["title", "short_title", "description", "source_author", "source_blog"]) if (/[<>]/.test(P.fm[k] || "")) E(`[${lab}] front matter '${k}' 에 HTML 문자(<, >) 금지`);
+    // 템플릿이 값을 이스케이프 없이 출력하므로 HTML·Liquid 문자를 모든 값에서 막는다.
+    for (const [k, v] of Object.entries(P.fm)) if (/[<>]|\{\{|\{%/.test(v)) E(`[${lab}] front matter '${k}' 에 HTML 문자(<, >)·Liquid({{, {%) 금지 — 템플릿이 이스케이프 없이 출력함`);
     if (P.fm.source_sha && !/^[0-9a-f]{40}$/.test(P.fm.source_sha)) E(`[${lab}] source_sha 는 40자리 hex`);
-    if (P.fm.image && !P.nested.includes("image")) {
-      const mm = P.fm.image.match(new RegExp(`^/assets/catblog/${esc(slug)}/([^/\\s"'<>]+)$`));
+    if (P.fm.source_author && !AUTHOR_RE.test(P.fm.source_author)) E(`[${lab}] source_author 는 문자·숫자·공백·. _ ' ’ , & - 만 허용(200자 이내): ${JSON.stringify(P.fm.source_author.slice(0, 60))}`);
+    if (P.fm.image) {
+      const mm = P.fm.image.match(new RegExp(`^/assets/catblog/${esc(slug)}/([A-Za-z0-9](?:(?!\\.\\.)[A-Za-z0-9._-])*)$`));
       if (!mm) E(`[${lab}] image 는 /assets/catblog/${slug}/<파일> 형식의 한 줄 문자열이어야 함: ${P.fm.image.slice(0, 80)}`);
       else if (!existsSync(join(root, "assets", "catblog", slug, mm[1]))) E(`[${lab}] image 파일 없음: assets/catblog/${slug}/${mm[1]}`);
     }
@@ -106,10 +108,11 @@ export function validatePost({ slug, koText, enText, srcText, item, root = ROOT,
     for (const k of ["date", "source_published"]) if (P.fm[k] && !/^\d{4}-\d{2}-\d{2}$/.test(P.fm[k])) E(`[${lab}] ${k} 형식은 YYYY-MM-DD`);
     if (P.fm.order && !/^\d+$/.test(P.fm.order)) E(`[${lab}] order 는 따옴표 없는 정수`);
     if ((P.fm.title || "").length > 200) E(`[${lab}] title 이 200자 초과`);
+    if ((P.fm.description || "").length > 400) E(`[${lab}] description 이 400자 초과`);
     if ((P.fm.short_title || "").length > 70) W(`[${lab}] short_title 이 70자 초과`);
     if (P.fm.source_url && P.fm.source_url !== expectUrl) E(`[${lab}] source_url 은 ${expectUrl} 여야 함`);
     if (P.fm.canonical_url && P.fm.canonical_url !== expectUrl) E(`[${lab}] canonical_url 은 ${expectUrl} 여야 함`);
-    if (P.fm.source_blog && !/The Custom Engine/.test(P.fm.source_blog)) E(`[${lab}] source_blog 에 The Custom Engine 표기 필요`);
+    if (P.fm.source_blog && P.fm.source_blog !== SOURCE_BLOG) E(`[${lab}] source_blog 는 "${SOURCE_BLOG}" 여야 함`);
   }
   if (en.fm.lang !== "en") E("[en] lang: en 누락");
   if (ko.fm.lang && ko.fm.lang !== "ko") E("[ko] lang 은 ko 이거나 생략");
@@ -135,48 +138,45 @@ export function validatePost({ slug, koText, enText, srcText, item, root = ROOT,
 
   // 3) 본문 구조·안전·이미지·링크
   const parts = {};
+  const liquidImg = new RegExp(liquidAssetSource(slug), "g");
   for (const [lab, P, text] of [["ko", ko, koText], ["en", en, enText]]) {
     const bytes = Buffer.byteLength(text);
     if (bytes < LIMITS.minBytes) E(`[${lab}] 파일이 너무 작음(${bytes}B) — 잘렸을 가능성`);
     if (bytes > LIMITS.maxBytes) E(`[${lab}] 파일이 너무 큼(${bytes}B)`);
     const sp = splitBody(P.body);
     parts[lab] = sp;
-    if (sp.unbalanced) E(`[${lab}] 코드펜스가 닫히지 않음`);
-    // Liquid: 허용 패턴(이미지 relative_url)과 {% raw %} 블록 밖의 {{ / {% 는 금지(Jekyll 빌드 깨짐·주입 방지)
+    const at = (ln) => P.bodyStartLine + ln - 1;
+    // Liquid: 허용 패턴(로컬 에셋 relative_url, 경로 탈출 불가)과 {% raw %} 블록 밖의 {{ / {% 는 금지(Jekyll 빌드 깨짐·주입 방지). 코드펜스 안도 Liquid 는 평가되므로 본문 전체를 본다.
     const noRaw = P.body.replace(/\{%-?\s*raw\s*-?%\}[\s\S]*?\{%-?\s*endraw\s*-?%\}/g, "");
-    const allowedImg = new RegExp(`\\{\\{\\s*'/assets/catblog/${esc(slug)}/[^'\\s]+'\\s*\\|\\s*relative_url\\s*\\}\\}`, "g");
-    const leftover = noRaw.replace(allowedImg, "");
+    const leftover = noRaw.replace(liquidImg, "");
     const lq = leftover.match(/\{\{|\{%/);
-    if (lq) E(`[${lab}] 허용되지 않은 Liquid 구문 — ${JSON.stringify(leftover.slice(Math.max(0, lq.index - 20), lq.index + 40))} ({% raw %} 로 감싸거나 제거)`);
+    if (lq) E(`[${lab}] 허용되지 않은 Liquid 구문 — ${JSON.stringify(leftover.slice(Math.max(0, lq.index - 20), lq.index + 40))} ({% raw %} 로 감싸거나 제거. 이미지는 {{ '/assets/catblog/${slug}/<파일>' | relative_url }} 만 허용)`);
     if (count(P.body, /\{%-?\s*raw\s*-?%\}/g) !== count(P.body, /\{%-?\s*endraw\s*-?%\}/g)) E(`[${lab}] {% raw %}/{% endraw %} 짝이 맞지 않음`);
-    // HTML 안전(펜스 밖만)
-    const proseNoOk = sp.prose.replace(/onerror="this\.style\.display='none';\s*this\.(?:parentNode|closest\('figure'\))\.classList\.add\('pending'\)"/g, "");
-    if (/<\s*(script|iframe|object|embed|form|style|link|meta|base)\b/i.test(proseNoOk)) E(`[${lab}] 허용되지 않은 HTML 태그(script/iframe/object/embed/form/style/link/meta/base)`);
-    if (/\son[a-z]+\s*=/i.test(proseNoOk)) E(`[${lab}] 인라인 이벤트 핸들러(on*=) 금지`);
-    if (/javascript:|data:text\/html/i.test(sp.prose)) E(`[${lab}] javascript:/data: URL 금지`);
-    // 속성 값은 엔티티(&colon; &#106; 등)·공백을 풀어 위험한 스킴을 다시 점검한다.
-    for (const m of sp.prose.matchAll(/\b(?:href|src|xlink:href|action|formaction|poster|srcset)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
-      const v = decodeEntities(m[1] ?? m[2] ?? m[3] ?? "").replace(/[\u0000-\u0020\u00a0\u200b-\u200f\u2028\u2029\ufeff]/g, "").toLowerCase();
-      if (/^(javascript|data|vbscript):/.test(v)) E(`[${lab}] 위험한 URL 스킴(javascript:/data:/vbscript:) — ${m[0].slice(0, 60)}`);
+
+    // HTML·마크다운 구문(토크나이저 기반): 요소·속성·URL·style·kramdown 전용 구문
+    const sc = scanBody(P.body, { legacy });
+    for (const is of sc.issues) (legacy && SOFT_SCAN.has(is.code) ? W : E)(`[${lab}] ${at(is.line)}행: ${is.msg}`);
+    const imgs = [];
+    for (const t of sc.tags) {
+      const r = tagIssues(t, { slug, legacy });
+      for (const m of r.errors) E(`[${lab}] ${at(t.line)}행: ${m}`);
+      for (const m of r.warnings) W(`[${lab}] ${at(t.line)}행: ${m}`);
+      if (t.name === "img") { const f = localAssetFile(t.attrs.find((a) => a.name === "src")?.value, slug); if (f) imgs.push(f); }
     }
-    // check-images.mjs 는 렌더된 <source> 를 이미지로 검사하므로 <video><source> 는 Pages 배포를 실패시킨다.
-    if (/<\s*source\b/i.test(sp.prose.replace(/`[^`\n]*`/g, ""))) E(`[${lab}] <source> 태그 금지 — <video src="…"> 로 표기(<source> 는 check-images 가 이미지로 검사해 Pages 배포가 실패함)`);
-    if (sp.fences.some((f) => /^mermaid$/i.test(f.lang))) W(`[${lab}] mermaid 코드블록 — 이 사이트에는 mermaid 렌더러가 없음(\`\`\`text ASCII 도식 또는 표로 대체 권장)`);
-    // 링크
-    for (const m of sp.prose.matchAll(/(?<!!)\[[^\]]*\]\(\s*<?([^)\s>]+)/g)) {
-      const u = m[1];
-      if (!/^(https?:\/\/|mailto:|\/|#|\.{1,2}\/)/i.test(u)) E(`[${lab}] 허용되지 않은 링크 스킴: ${u.slice(0, 60)}`);
-      if (lab === "en" && /^\/chapters\//.test(u)) E(`[${lab}] 내부 링크에 /en 접두사 필요: ${u}`);
-      if (lab === "ko" && /^\/en\//.test(u)) E(`[${lab}] 한국어판 내부 링크가 /en 을 가리킴: ${u}`);
+    for (const l of sc.links) {
+      const why = l.image ? imageDestIssue(l.url, slug) : linkDestIssue(l.url, slug);
+      if (why) E(`[${lab}] ${at(l.line)}행: ${l.image ? "" : "링크 "}${why}`);
+      else if (l.image) imgs.push(localAssetFile(l.url, slug));
     }
-    // 이미지
-    const imgs = [...P.body.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1]).concat([...P.body.matchAll(/!\[[^\]]*\]\(\s*([^)\s]+)/g)].map((m) => m[1]));
+    for (const d of sc.refDefs) { const why = linkDestIssue(d.url, slug); if (why) E(`[${lab}] ${at(d.line)}행: 링크 정의 ${why}`); }
     parts[lab].imgs = imgs;
-    for (const u of imgs) {
-      const mm = u.match(new RegExp(`^\\{\\{\\s*'/assets/catblog/${esc(slug)}/([^'\\s]+)'\\s*\\|\\s*relative_url\\s*\\}\\}$`));
-      if (mm) { if (!existsSync(join(root, "assets", "catblog", slug, mm[1]))) E(`[${lab}] 이미지 파일 없음: assets/catblog/${slug}/${mm[1]}`); }
-      else if (/^https?:\/\//.test(u)) W(`[${lab}] 외부 이미지 URL: ${u.slice(0, 80)}`);
-      else E(`[${lab}] 이미지는 {{ '/assets/catblog/${slug}/<file>' | relative_url }} 형식이어야 함: ${u.slice(0, 80)}`);
+    for (const f of imgs) if (!existsSync(join(root, "assets", "catblog", slug, f))) E(`[${lab}] 이미지 파일 없음: assets/catblog/${slug}/${f}`);
+    if (sp.fences.some((f) => /^mermaid$/i.test(f.lang))) W(`[${lab}] mermaid 코드블록 — 이 사이트에는 mermaid 렌더러가 없음(\`\`\`text ASCII 도식 또는 표로 대체 권장)`);
+    // 링크 언어 접두사
+    for (const l of sc.links) {
+      if (l.image) continue;
+      if (lab === "en" && /^\/chapters\//.test(l.url)) E(`[${lab}] ${at(l.line)}행: 내부 링크에 /en 접두사 필요: ${l.url}`);
+      if (lab === "ko" && /^\/en\//.test(l.url)) E(`[${lab}] ${at(l.line)}행: 한국어판 내부 링크가 /en 을 가리킴: ${l.url}`);
     }
     // 시크릿
     for (const [re, name] of SECRETS) if (re.test(text)) E(`[${lab}] 시크릿 패턴 감지(${name})`);
@@ -231,30 +231,31 @@ export function validatePost({ slug, koText, enText, srcText, item, root = ROOT,
     }
     if (item && Array.isArray(item.images)) {
       for (const im of item.images) {
-        const f = im.local.split("/").pop();
+        const f = String(im.local).split("/").pop();
         if (!koText.includes(f) || !enText.includes(f)) W(`원문 이미지 ${f} 가 ko/en 본문에 모두 있지 않음`);
       }
     }
   }
 
-  // 7) 에셋(이미지) 크기·확장자
+  // 7) 에셋(이미지): 파일명·확장자·실제 형식(매직 바이트)·크기·정규 파일 여부. 에셋은 PR 게이트 없이 배포되므로 여기서도 다시 확인한다.
   const aDir = join(root, "assets", "catblog", slug);
   if (existsSync(aDir)) {
     const files = readdirSync(aDir);
     if (files.length > LIMITS.maxImages) E(`이미지 ${files.length}개 > ${LIMITS.maxImages}`);
     for (const f of files) {
-      const st = statSync(join(aDir, f));
-      if (!IMG_EXT.has(extname(f).toLowerCase())) E(`허용되지 않은 확장자: assets/catblog/${slug}/${f}`);
+      const fp = join(aDir, f), st = lstatSync(fp);
+      if (!st.isFile()) { E(`정규 파일이 아닌 에셋(디렉터리·심볼릭 링크 등): assets/catblog/${slug}/${f}`); continue; }
       if (st.size > LIMITS.imageMax) E(`이미지 ${f} 가 ${Math.round(st.size / 1048576)}MB > 15MB`);
       else if (st.size > LIMITS.imageWarn) W(`이미지 ${f} 가 ${Math.round(st.size / 1048576)}MB`);
-      if (extname(f).toLowerCase() === ".svg" && /<script|onload=/i.test(readFileSync(join(aDir, f), "utf8"))) E(`SVG 에 스크립트 포함: ${f}`);
+      const why = assetIssue(f, head16(fp));
+      if (why) (legacy && why.startsWith("SVG") ? W : E)(`assets/catblog/${slug}/${f}: ${why}`);
     }
   }
   return { ok: errors.length === 0, errors, warnings, stats };
 }
 
 // ---- CLI ----
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta.url)) {
   const { values: a } = parseArgs({ options: { slug: { type: "string" }, ko: { type: "string" }, en: { type: "string" }, source: { type: "string" }, legacy: { type: "boolean", default: false }, json: { type: "boolean", default: false } } });
   if (!a.slug) { console.error("사용법: validate.mjs --slug <slug> [--ko f --en f --source f] [--legacy] [--json]"); process.exit(2); }
   const koPath = a.ko || findChapter(join(ROOT, "_chapters"), a.slug);

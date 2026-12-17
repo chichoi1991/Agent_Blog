@@ -2,16 +2,16 @@
 //
 //   node tools/catblog-sync/assign-copilot.mjs [--dry-run]
 // env: GH_TOKEN(사용자 토큰=PAT. 이슈의 Copilot 할당은 사용자 토큰만 가능), GITHUB_REPOSITORY,
-//      CATBLOG_SYNC(on=이슈 생성 · off=완전 중지 · 그 외(미설정)=드라이런) · CATBLOG_MAX_NEW(기본 3) · CATBLOG_MAX_IN_FLIGHT(기본 3) · CATBLOG_MAX_ATTEMPTS(기본 3)
+//      CATBLOG_SYNC(on=이슈 생성 · off=완전 중지(수동 dry-run 은 허용) · 그 외(미설정)=드라이런)
+//      CATBLOG_MAX_NEW(실행당 생성 '시도' 상한, 기본 3) · CATBLOG_MAX_IN_FLIGHT(기본 3) · CATBLOG_MAX_ATTEMPTS(글당 시도, 기본 3)
+//      CATBLOG_MAX_PER_DAY(최근 24시간 Copilot 세션 예산 = 이슈 생성 시도 + 수정 요청, 기본 6 — 감지 워크플로와 게시 봇이 같이 쓴다)
 //      CATBLOG_AGENT_MODEL(선택; 비우면 Auto)
 // 중복 방지: 이슈 본문의 <!-- catblog-sync:slug=... --> 마커로 slug 별 열린/닫힌 이슈를 센다(마커 없는 레거시 이슈는 무시).
-import { fileURLToPath } from "node:url";
 import { join } from "node:path";
-import { SYNC_DIR, readJson, isPublished, pipelineMode } from "./lib/util.mjs";
-import { ghClient, summary, notifyStatus } from "./lib/gh.mjs";
+import { SYNC_DIR, readJson, isPublished, pipelineMode, safe, isMain } from "./lib/util.mjs";
+import { ghClient, summary, notifyStatus, sessionsUsed } from "./lib/gh.mjs";
 
 export const MARK_RE = /<!--\s*catblog-sync:slug=([a-z0-9][a-z0-9-]*)\s*-->/;
-const safe = (s, n = 160) => String(s ?? "").replace(/[\r\n`<>@|\[\]()#]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
 const num = (k, d) => (Number.isFinite(Number(process.env[k])) && process.env[k] !== undefined && process.env[k] !== "" ? Number(process.env[k]) : d);
 
 export function buildIssue(it, attempt = 1, lastErrors = []) {
@@ -35,12 +35,14 @@ ${it.source_sha ? `- 원문 sha: \`${it.source_sha}\`\n` : ""}
 2. \`_chapters_en/catblog-${it.slug}.md\` (영어, 파일명 동일)
 
 ## 금지 (어기면 자동 검증이 PR 을 거부한다)
-- 위 2개 외의 파일을 추가·수정·삭제하지 않는다. 특히 \`tools/catblog-sync/state.json\`, \`tools/catblog-sync/incoming/**\`(_manifest.json 포함), \`.github/**\`, 다른 \`_chapters*/\` 파일.
+- 위 2개 외의 파일을 추가·수정·삭제하지 않는다(PR 의 변경 파일은 정확히 2개여야 한다). 특히 \`tools/catblog-sync/state.json\`, \`tools/catblog-sync/incoming/**\`(_manifest.json 포함), \`.github/**\`, 이미지, 다른 \`_chapters*/\` 파일.
 - \`order\` 를 "기존 최댓값+1" 로 계산하지 않는다. 두 파일 모두 \`order: ${ymd8}\` (숫자, 따옴표 없음) 를 그대로 쓴다.
 - 파일명에 번호를 붙이지 않는다(\`catblog-${it.slug}.md\` 그대로).
-- front matter 에는 아래 키만 쓴다: \`layout\`·\`lang\`(영문판)·\`date\`·\`title\`·\`short_title\`·\`description\`·\`order\`·\`category\`·\`source_*\`·\`canonical_url\`·\`source_sha\`·\`image\`. \`permalink\` 등 다른 키는 쓰지 않는다.
+- front matter 에는 아래 키만 쓴다: \`layout\`·\`lang\`(영문판)·\`date\`·\`title\`·\`short_title\`·\`description\`·\`order\`·\`category\`·\`source_*\`·\`canonical_url\`·\`source_sha\`·\`image\`. \`permalink\` 등 다른 키는 쓰지 않는다. 값은 모두 한 줄 \`key: "값"\` 형식이다(큰따옴표 문자열 — 이스케이프는 \`\\"\` 와 \`\\\\\` 만 허용, \`date\`·\`order\`·\`lang\` 만 따옴표 없이 허용. 들여쓴 하위 항목·\`>\`/\`|\` 블록·여러 줄 값 금지). 값에 \`<\`·\`>\`·\`{{\`·\`{%\` 를 넣지 않는다(템플릿이 이스케이프 없이 출력하고 \`short_title\` 은 모든 페이지의 사이드바에 나간다).
 - \`image:\` 는 쓰지 않거나, 쓸 때는 한 줄 문자열 \`image: "/assets/catblog/${it.slug}/<파일>"\` 만 쓴다. 원문 형식(\`image:\` 아래 \`path:\`/\`alt:\` 중첩 매핑)을 그대로 옮기지 않는다 — 카드 썸네일이 깨지고 Pages 배포가 실패한다.
-- \`<video>\` 는 \`<source>\` 자식 대신 \`src\` 속성으로 쓴다(\`<video controls src="…">\`). \`<source>\` 가 있으면 Pages 배포의 이미지 검사가 실패한다.
+- 본문 HTML 은 표준 이미지 \`<figure class="screenshot"><img src="{{ '/assets/catblog/${it.slug}/<파일>' | relative_url }}" alt="…" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption markdown="1">…</figcaption></figure>\` 와 일반 요소(div·details·summary·section·p·ul/ol/li·table·a·strong·code·pre·br 등)만 쓴다. 외부 이미지·\`<video>\`·\`<source>\`·\`<picture>\`·\`<iframe>\`·\`<object>\`·\`<embed>\`·\`<script>\`·\`<style>\`·\`<svg>\`·\`<form>\`·이벤트 핸들러(\`on*\`)·허용 레이아웃 속성 밖의 \`style\`·HTML 주석·kramdown 전용 구문(\`{:…}\`·\`{::…}\`·\`{#…}\`)·\`$$\` 수식은 금지다(영상은 일반 https 링크로 쓴다. \`<source>\` 가 있으면 Pages 배포의 이미지 검사도 실패한다).
+- \`<tenant-id>\` 같은 꺾쇠 플레이스홀더는 반드시 코드 스팬(백틱 1개로 감싼 \`<tenant-id>\`)이나 코드펜스 안에 둔다. 코드 밖에 쓰면 HTML 태그로 해석돼 글이 깨진다. 링크는 https·mailto·상대 경로·\`#앵커\` 만 쓴다.
+- 코드펜스(백틱 3개 또는 물결표 3개)는 **앞에 빈 줄**을 둔다. 정보 문자열은 언어 이름 한 단어만 쓴다(예: json). div 같은 HTML 블록 안에서 마크다운·펜스를 쓰려면 그 요소에 \`markdown="1"\` 을 준다.
 
 ## 프론트매터에 반드시 넣을 값 (두 파일 동일)
 \`date: ${it.source_published}\` · \`order: ${ymd8}\` · \`category: "catblog"\` · \`source_url\`/\`canonical_url\`: \`${it.source_url}\` · \`source_author\`(원문 author 그대로) · \`source_published: "${it.source_published}"\` · \`source_blog: "The Custom Engine (Microsoft Copilot Studio CAT)"\`${it.source_sha ? ` · \`source_sha: "${it.source_sha}"\`` : ""} · (영문판) \`lang: en\`
@@ -56,12 +58,17 @@ ${retry}
 }
 
 // 위임 대기 항목. 게시(ko/en 짝 존재)된 글은 제외한다. state.processed 로는 거르지 않는다 —
-// 내린 글(revert)은 processed 에 묘비로 남지만 force_slug 로 다시 스테이징했다면 위임해야 하기 때문이다.
+// 내린 글(revert)은 processed 에 묘비로 남지만 force_slug 로 다시 스테이징(manifest 항목 force:true)했다면 위임해야 하기 때문이다.
+// hold_reason 이 있는 항목(예: 원문에 SVG 에셋)은 위임하지 않는다 — 사람이 확인할 때까지 보류하고 알린다.
 export function pendingItems() {
   const m = readJson(join(SYNC_DIR, "incoming", "_manifest.json"), { items: [] });
   return (m.items || [])
-    .filter((it) => it.status !== "published" && !isPublished(it.slug))
+    .filter((it) => it.status !== "published" && !isPublished(it.slug) && !it.hold_reason)
     .sort((a, b) => String(a.source_published).localeCompare(String(b.source_published)));
+}
+export function heldItems() {
+  const m = readJson(join(SYNC_DIR, "incoming", "_manifest.json"), { items: [] });
+  return (m.items || []).filter((it) => it.hold_reason && it.status !== "published" && !isPublished(it.slug));
 }
 
 async function listCatblogIssues(gh) {
@@ -76,7 +83,7 @@ async function listCatblogIssues(gh) {
   return by;
 }
 
-// 시도 횟수는 '현재 스테이징 이후'에 만든 이슈만 센다(force_slug 로 다시 스테이징하면 새로 시작).
+// 시도 횟수는 '현재 스테이징 이후'에 만든 이슈만 센다(force_slug 로 다시 스테이징하면 이전 시도·묘비와 무관하게 새로 시작).
 export const attemptsSince = (rec, stagedAt) => {
   const t = stagedAt ? new Date(stagedAt).getTime() - 10 * 60 * 1000 : -Infinity;
   return rec.filter((r) => !Number.isFinite(t) || new Date(r.created_at).getTime() >= t);
@@ -115,32 +122,40 @@ async function main() {
   const LIVE = mode === "live";
   if (!LIVE) console.log("[dry-run] 이슈를 만들지 않고 계획만 출력합니다(이슈 생성은 CATBLOG_SYNC=on 이고 --dry-run 이 아닐 때만).");
   const TOKEN = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
-  const MAX_NEW = num("CATBLOG_MAX_NEW", 3), MAX_IN_FLIGHT = num("CATBLOG_MAX_IN_FLIGHT", 3), MAX_ATTEMPTS = num("CATBLOG_MAX_ATTEMPTS", 3);
-  const items = pendingItems();
-  if (!items.length) { console.log("대기 중인 번역 항목 없음."); return; }
+  const MAX_NEW = num("CATBLOG_MAX_NEW", 3), MAX_IN_FLIGHT = num("CATBLOG_MAX_IN_FLIGHT", 3), MAX_ATTEMPTS = num("CATBLOG_MAX_ATTEMPTS", 3), MAX_PER_DAY = num("CATBLOG_MAX_PER_DAY", 6);
+  const items = pendingItems(), held = heldItems();
+  for (const h of held) console.log(`::warning::자동 게시 보류(${h.slug}): ${safe(h.hold_reason, 200)}`);
+  if (!items.length) {
+    console.log(held.length ? `대기 중인 번역 항목 없음(보류 ${held.length}건: ${held.map((h) => h.slug).join(", ")}).` : "대기 중인 번역 항목 없음.");
+    if (LIVE && held.length && TOKEN) await notifyStatus(ghClient({ token: TOKEN, repo: process.env.GITHUB_REPOSITORY || "chichoi1991/Agent_Blog", dryRun: false }), held.map((h) => `🛑 ${h.slug}: 자동 게시 보류 — ${safe(h.hold_reason, 160)} (사람이 확인)`));
+    return;
+  }
   if (LIVE && !TOKEN) throw new Error("GH_TOKEN(PAT)이 필요합니다. GITHUB_TOKEN 으로는 Copilot 할당이 안 됩니다.");
   const gh = TOKEN ? ghClient({ token: TOKEN, repo: process.env.GITHUB_REPOSITORY || "chichoi1991/Agent_Blog", dryRun: !LIVE }) : null;
   const known = gh ? await listCatblogIssues(gh) : new Map();
   let inFlight = [...known.values()].flat().filter((r) => r.state === "open").length;
+  let used = gh ? (await sessionsUsed(gh)).total : 0; // 최근 24시간 세션(이슈 생성 시도 + 수정 요청) — 게시 봇과 합산
   const created = [], skipped = [], exhausted = [];
-  let botId = null, printed = 0;
+  let attempted = 0, budgetBlocked = 0, botId = null, printed = 0;
   for (const it of items) {
     const rec = attemptsSince(known.get(it.slug) || [], it.staged_at);
     const open = (known.get(it.slug) || []).find((r) => r.state === "open");
     if (open) { skipped.push(`${it.slug}(진행 중 #${open.number})`); continue; }
     if (rec.length >= MAX_ATTEMPTS) { exhausted.push(it.slug); continue; }
-    if (created.length >= MAX_NEW || inFlight >= MAX_IN_FLIGHT) { skipped.push(`${it.slug}(한도)`); continue; }
+    if (attempted >= MAX_NEW || inFlight >= MAX_IN_FLIGHT) { skipped.push(`${it.slug}(한도)`); continue; }
+    if (used >= MAX_PER_DAY) { budgetBlocked++; skipped.push(`${it.slug}(24시간 세션 예산)`); continue; }
     const attempt = rec.length + 1;
     const prev = rec.length ? await lastFailureLines(gh, Math.max(...rec.map((r) => r.number))) : [];
     const { title, body } = buildIssue(it, attempt, prev);
     if (!LIVE) {
-      console.log(`[dry-run] 이슈 생성 예정: ${title} (attempt ${attempt})`);
+      console.log(`[dry-run] 이슈 생성 예정${it.force ? "(force 재게시)" : ""}: ${title} (attempt ${attempt})`);
       if (printed++ === 0) console.log(`----- 본문 예시 -----\n${body}\n---------------------`);
-      created.push(it.slug); inFlight++;
+      created.push(it.slug); inFlight++; attempted++; used++;
       continue;
     }
-    // 이슈를 만들기 전에 할당 가능 여부를 먼저 확인한다(토큰·Copilot 설정 문제로 시도 횟수만 소진되는 것을 막음).
+    // 이슈를 만들기 전에 할당 가능 여부를 먼저 확인한다(토큰·Copilot 설정 문제로 시도 횟수만 소진되는 것 방지). 실패하면 예외 → 실행 중단.
     botId ??= await copilotBotId(gh);
+    attempted++; used++; // 상한은 성공이 아니라 '시도' 기준 — 할당이 계통적으로 실패해도 이번 실행에서 더 만들지 않는다
     const issue = await gh.rest("POST", `${gh.base}/issues`, { title, body, labels: ["automated", "catblog-sync"] });
     try {
       await assignToCopilot(gh, issue.node_id, botId, process.env.CATBLOG_AGENT_MODEL);
@@ -149,18 +164,24 @@ async function main() {
     } catch (e) {
       // 할당 실패 이슈를 열어 두면 영원히 '진행 중' 으로 보인다 → 닫고, 같은 원인으로 다른 글의 시도까지 소진되지 않도록 이번 실행은 여기서 멈춘다.
       await gh.rest("PATCH", `${gh.base}/issues/${issue.number}`, { state: "closed", state_reason: "not_planned" });
-      console.error(`::error::할당 실패(${it.slug}, 이슈 #${issue.number} 닫음): ${e.message}`);
+      console.error(`::error::할당 실패(${it.slug}, 이슈 #${issue.number} 닫음): ${String(e.message).replace(/::/g, ": :")}`);
       process.exitCode = 1;
       break;
     }
     await new Promise((r) => setTimeout(r, 2000));
   }
-  const md = `### catblog assign${LIVE ? "" : " (dry-run)"}\n- 생성${LIVE ? "" : " 예정"}: ${created.join(", ") || "-"}\n- 건너뜀: ${skipped.join(", ") || "-"}\n- 시도 한도 초과: ${exhausted.join(", ") || "-"}`;
+  const md = `### catblog assign${LIVE ? "" : " (dry-run)"}\n- 생성${LIVE ? "" : " 예정"}: ${created.join(", ") || "-"}\n- 건너뜀: ${skipped.join(", ") || "-"}\n- 시도 한도 초과: ${exhausted.join(", ") || "-"}\n- 24시간 세션 사용: ${used}/${MAX_PER_DAY}`;
   console.log(md); summary(md);
+  const alerts = held.map((h) => `🛑 ${h.slug}: 자동 게시 보류 — ${safe(h.hold_reason, 160)} (사람이 확인)`);
   if (exhausted.length) {
     console.log(`::warning::시도 한도(${MAX_ATTEMPTS}) 초과 — 사람 확인 필요: ${exhausted.join(", ")}`);
-    if (LIVE) await notifyStatus(gh, exhausted.map((s) => `🛑 ${s}: 시도 한도(${MAX_ATTEMPTS}) 초과 — 사람 확인 필요. 다시 시도: gh workflow run catblog-sync.yml -f force_slug=${s} -f dry_run=false`));
+    alerts.push(...exhausted.map((s) => `🛑 ${s}: 시도 한도(${MAX_ATTEMPTS}) 초과 — 사람 확인 필요. 다시 시도: gh workflow run catblog-sync.yml -f force_slug=${s} -f dry_run=false`));
   }
+  if (budgetBlocked) {
+    console.log(`::warning::24시간 Copilot 세션 예산(${MAX_PER_DAY}) 소진 — 대기 ${budgetBlocked}건 보류`);
+    alerts.push(`⏸️ 24시간 Copilot 세션 예산(${MAX_PER_DAY}) 소진 — 신규 위임 ${budgetBlocked}건 보류(수정 요청 포함 합산). 늘리려면 변수 CATBLOG_MAX_PER_DAY`);
+  }
+  if (LIVE && alerts.length) await notifyStatus(gh, alerts);
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main().catch((e) => { console.error(`::error::${e.message}`); process.exit(1); });
+if (isMain(import.meta.url)) main().catch((e) => { console.error(`::error::${String(e.message).replace(/::/g, ": :")}`); process.exit(1); });

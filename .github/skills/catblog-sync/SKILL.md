@@ -40,7 +40,7 @@ description: The Custom Engine(microsoft/mcscatblog) 공개 블로그의 신규 
 - 감지·위임 워크플로: `.github/workflows/catblog-sync.yml` (cron 감지 → main 커밋 → Copilot 이슈)
 - 게시물(KO): `_chapters/catblog-<slug>.md` (`category: catblog`)
 - 게시물(EN): `_chapters_en/catblog-<slug>.md` (`category: catblog`, `lang: en`, 파일명 동일)
-- 검증·자동 병합: `tools/catblog-sync/validate.mjs`(게시 전 검증) · `autofix.mjs` · `publish.mjs` · `reconcile.mjs`, 워크플로 `catblog-publish.yml`·`catblog-reconcile.yml`·`catblog-revert.yml`
+- 검증·자동 병합: `tools/catblog-sync/validate.mjs`(게시 전 검증 — `lib/frontmatter.mjs`·`lib/html.mjs`·`lib/bodyscan.mjs`·`lib/policy.mjs`·`lib/assets.mjs`) · `check-render.mjs`(빌드 산출 HTML 불변식) · `autofix.mjs`(교정 제안·힌트 전용) · `publish.mjs`(select/finish) · `reconcile.mjs`, 워크플로 `catblog-publish.yml`·`catblog-reconcile.yml`·`catblog-revert.yml`
 - 원문 이미지: `assets/catblog/<slug>/` (한/영 공용 — 영문판도 같은 경로를 참조한다)
 
 ## 전체 흐름
@@ -119,10 +119,12 @@ source_sha: "<manifest 의 source_sha — 이슈에 적힌 값 그대로>"
 - `date` 는 **필수**(홈·목록 정렬이 이 값에 기댄다). `source_published` 와 같아야 한다.
 - `order` 는 **따옴표 없는 정수**(문자열이면 Liquid `sort` 가 10<2 로 깨짐). 8자리(YYYYMMDD)면 사이드바가 번호를 붙이지 않고 발행일 순으로 정렬한다.
 - `source_url`·`source_author`·`source_published` 는 `_manifest.json`/원문 frontmatter 값 사용.
-- **쓸 수 있는 키는 위 목록(+ 영문판 `lang`, 선택 `image`)뿐이다.** `permalink` 등 다른 키는 사이트 URL·동작을 바꾸므로 금지(자동 검증이 거부).
+- **쓸 수 있는 키는 위 목록(+ 영문판 `lang`, 선택 `image`)뿐이다.** `permalink`·`redirect_from` 등 다른 키는 사이트 URL·동작을 바꾸므로 금지(자동 검증이 거부).
+- **값은 한 줄 `key: "값"`** 형식만 쓴다(큰따옴표 문자열, 이스케이프는 `\"` 와 `\\` 만). `date`(YYYY-MM-DD)·`order`(정수)·`lang`(en/ko)만 따옴표 없이 쓴다. 들여쓴 줄·`>`/`|` 블록·여러 줄 따옴표·작은따옴표·앵커/태그·중복 키는 거부된다.
+- **값에 `<`·`>`·`{{`·`{%` 를 넣지 않는다.** 템플릿이 `title`·`short_title`·`description`·`source_author` 를 이스케이프 없이 출력하고 `short_title` 은 모든 페이지의 사이드바에 나가므로, 글 1편의 값이 사이트 전체의 스크립트 실행 경로가 될 수 있다. `source_author` 는 문자·숫자·공백·`. _ ' ’ , & -` 만 쓴다.
 - **`image:` 는 쓰지 않거나 한 줄 문자열로만 쓴다** — `image: "/assets/catblog/<slug>/<파일>"`. 원문 형식(`image:` 아래 `path:`·`alt:` 중첩 매핑)을
   그대로 옮기면 카드 썸네일 src 가 Ruby Hash 문자열로 렌더돼 깨지고 Pages 배포의 이미지 검사가 실패한다.
-- 값에 `: ` 나 ` #` 가 있으면 큰따옴표로 감싼다(YAML — 아니면 Jekyll 빌드가 실패한다).
+- 값은 항상 큰따옴표로 감싼다(`: ` 나 ` #` 가 있으면 YAML 이 깨져 Jekyll 빌드가 실패한다).
 
 ### 본문 최상단 — 원문 안내 콜아웃 (필수)
 frontmatter 바로 다음, 본문 맨 위에 삽입:
@@ -149,8 +151,8 @@ frontmatter 바로 다음, 본문 맨 위에 삽입:
     ```
     `_manifest.json` 에 해당 이미지가 없으면(다운로드 실패) `> 🖼️ (원문 이미지: <원문 링크>)` 로 대체.
   - `{% post_url YYYY-MM-DD-slug %}` 링크 → 해당 원문 절대 URL(`https://microsoft.github.io/mcscatblog/posts/<slug>/`)로 치환.
-  - **`<video>`**: `<source>` 자식 대신 `src` 속성을 쓴다 — `<video controls src="<.mp4 URL>" poster="…">`. `<source>` 가 있으면
-    Pages 배포의 이미지 검사(`tools/check-images.mjs`)가 `<source>` 를 이미지로 검사해 배포가 실패한다.
+  - **영상(`<video>`·`<source>`)은 쓰지 않는다** — 일반 https 링크 `[영상 보기](https://…mp4)` 로 쓴다(영상 요소는 금지, `<source>` 가 있으면
+    Pages 배포의 이미지 검사(`tools/check-images.mjs`)가 이미지로 검사해 배포도 실패한다).
 - `mermaid` 코드블록: 그대로 두면 렌더 안 됨 → **ASCII 다이어그램으로 재작도**하거나
   핵심을 한글 설명 + 표로 대체(newcs-sync 규칙과 동일).
 - 고유명사(Copilot Studio, Skill, MCP, orchestrator 등)는 원어 유지하되 첫 등장 시 병기 가능.
@@ -211,6 +213,34 @@ The original wording takes precedence.
 - 재번역이 필요하면: `gh workflow run catblog-sync.yml -f force_slug=<slug>` (또는 `node tools/catblog-sync/fetch.mjs --force <slug>`).
 - 게시 취소: `gh workflow run catblog-revert.yml -f slug=<slug> -f reason="..."`.
 
+## 자동 게시 운영 (저장소 변수)
+
+| 변수 | 값 | 동작 |
+|---|---|---|
+| `CATBLOG_SYNC` | 미설정·그 외 | 감지·계획만(드라이런) — 스테이징 커밋·이슈 생성 없음 |
+| | `on` | 신규 글 스테이징 + 글 1건당 이슈 생성·Copilot 할당 |
+| | `off` | 완전 중지(수동 `dry_run=true` 점검만 허용) |
+| `CATBLOG_AUTOPUBLISH` | 미설정·그 외 | 판정만 — 병합·닫기·댓글 같은 쓰기는 코드로 차단(검증 결과는 `would-merge`/`would-reject` 로 표시) |
+| | `canary:<PR번호>` | 그 PR 만 실병합, 나머지는 판정만 |
+| | `on` | 적격 PR 전부 실병합 |
+| | `off` | 완전 중지(스케줄·이벤트 실행은 잡이 건너뜀) |
+
+- **전체 가동은 변수를 지우는 것이 아니라 `on` 으로 설정**하는 것이다(미설정은 안전한 판정만이다). 수동 실행의 `dry_run` 기본값은 `true` 이다.
+- 롤아웃 순서: ① 이 PR 병합(워크플로는 PR 이 병합돼도 `catblog-sync` 가 비활성이라 아무것도 자동으로 돌지 않는다) → ② `catblog-publish` 를 `build_selftest=true` 로 수동 실행(PR 없이 master 로 운영 배포 잡과 같은 빌드·이미지 검사를 리허설) → ③ 섀도: 변수 미설정 상태로 두고 PR 이 열릴 때마다 판정만 확인(`would-merge`) → ④ `catblog-sync` 활성화 + `CATBLOG_SYNC=on` → ⑤ 첫 PR 은 `CATBLOG_AUTOPUBLISH=canary:<PR번호>` 로 → ⑥ 문제 없으면 `on`.
+- 중지: `gh variable set CATBLOG_AUTOPUBLISH --body off` 후 진행 중인 실행을 취소한다 — `gh run list --workflow catblog-publish.yml --status in_progress --json databaseId --jq '.[].databaseId'` 로 번호를 얻어 각각 `gh run cancel <번호>`. 글 단위 보류는 PR 또는 이슈에 `hold` 라벨, 게시된 글 내리기는 `catblog-revert.yml`.
+- 필요한 라벨(없으면 `gh label create`): `catblog-sync`·`automated`·`catblog-failed`·`catblog-status`·`hold`.
+- 선택 변수: `CATBLOG_MAX_PER_DAY`(24시간 Copilot 세션 예산, 기본 6)·`CATBLOG_MAX_FIX_ROUNDS`(수정 요청 횟수, 기본 2)·`CATBLOG_MAX_ATTEMPTS`(글당 시도, 기본 3)·`CATBLOG_MAX_NEW`·`CATBLOG_MAX_IN_FLIGHT`·`CATBLOG_MAX_STAGE`(실행당 스테이징 상한, 기본 5)·`CATBLOG_AGENT_MODEL`·`CATBLOG_REVIEW_WINDOW_HOURS`·`CATBLOG_SKIP_BUILD`(판정만 하는 실행에서만 유효).
+- 토큰 범위: PAT(`CATBLOG_AGENT_TOKEN`)는 이슈 할당·`select`·`finish`·백로그 위임 단계(스크립트)에만 주입한다. Jekyll 빌드·`check-render`·`check-images`·감지(`fetch`) 단계에는 PAT 가 없다. 이슈는 PAT 사용자(저장소 소유자)가 만든 것만 신뢰하고, PR 은 같은 저장소의 `copilot/` 브랜치·base=기본 브랜치·변경 파일 정확히 2개(일반 파일)·마커 이슈가 열림일 때만 다룬다.
+
+## 검증 도구 (로컬)
+```pwsh
+node --test tools/catblog-sync/test                      # 단위·보안 회귀·렌더 불변식 테스트(Ruby+kramdown 이 있으면 차등 테스트도 실행)
+node tools/catblog-sync/test/backtest.mjs --warn         # 게시본 30쌍이 규칙을 통과하는지(오탐 0 확인, 네트워크 필요)
+node tools/catblog-sync/validate.mjs --slug <slug>       # 한 글 검증(게시본이면 --legacy)
+node tools/catblog-sync/check-render.mjs --site _site --slug <slug> --root .   # Jekyll 빌드 뒤 렌더 결과 검사
+```
+`--legacy` 는 이미 게시된 글의 회귀 점검용이다 — 구조 문제(알 수 없는 요소·태그 짝·앞 빈 줄 없는 펜스)를 경고로 낮추고 `<video>`·SVG 에셋을 허용하지만 보안 규칙(위험 요소·핸들러·URL·style·kramdown 구문)은 같은 오류다. 게시 봇은 legacy 를 쓰지 않는다.
+
 ## 함정 / 주의
 - **영문판 누락 금지** — `_chapters/` 와 `_chapters_en/` 에 **같은 파일명**으로 둘 다 만든다.
   한쪽만 만들면 언어 토글이 홈으로 폴백되고 `i18n-parity` 체크가 실패한다.
@@ -218,8 +248,10 @@ The original wording takes precedence.
 - **원저자·출처 누락 금지** — frontmatter + 상단 콜아웃 둘 다 필수(조직 내부 공개 게시 정책).
 - **order**: 신규 글은 `YYYYMMDD`(발행일)로 쓴다. 기존 글(1~30)의 순번 `order` 는 그대로 둔다(레거시 파일명 `catblogNN-` 도 유효).
 - **원문의 `<style>`·`<script>` 블록은 가져오지 않는다.** 코드/예시에 `{{`·`{%` 가 있으면 `{% raw %}…{% endraw %}` 로 감싼다(Jekyll 빌드 보호).
-- **자동 검증이 거부하는 것**: 허용 파일 2개 외의 변경, front matter 누락(date 포함)·허용되지 않은 키·중첩 `image:`·YAML 인용 오류, 출처 콜아웃·원저자 누락, 코드펜스 불균형, 허용되지 않은 HTML/Liquid, `<source>` 태그, 위험한 URL 스킴, 이미지 누락, 한/영 구조 불일치, Jekyll 빌드·이미지 검사 실패.
-  `date` 누락·`order`·`onerror` 오타·원문 `<style>`·중첩 `image:`·`<video><source>` 는 봇이 결정적으로 보정(autofix)하지만, 처음부터 규칙대로 쓰는 것이 원칙이다.
+- **`<tenant-id>` 같은 꺾쇠 플레이스홀더는 코드 스팬(`` `<tenant-id>` ``)이나 코드펜스 안에만 쓴다.** 밖에 쓰면 HTML 태그로 해석돼 글이 깨지고 검증이 거부한다.
+- **코드펜스 앞에는 빈 줄**을 둔다. 정보 문자열은 언어 이름 한 단어(`json`·`bash` …)만 쓴다. div 같은 HTML 블록 안에서 마크다운·펜스를 쓰려면 그 요소에 `markdown="1"` 을 준다.
+- **자동 검증이 거부하는 것**: 허용 파일 2개 외의 변경(심볼릭 링크·서브모듈 포함), front matter 규칙 위반(누락·허용되지 않은 키·중첩 값·블록 스칼라·`<>`·Liquid), 출처 콜아웃·원저자 누락, 코드펜스 불균형·앞 빈 줄 없음, 허용 목록 밖의 HTML 요소·속성(이벤트 핸들러·`style` 의 위험 속성·`<video>`·`<source>`·`<iframe>`·`<script>`·`<style>`·`<svg>` 등), 위험한 URL 스킴, 외부 이미지, kramdown 전용 구문(`{:`·`{::`·`{#`)·`$$`·HTML 주석, 허용되지 않은 Liquid, 이미지 누락, 한/영 구조 불일치, Jekyll 빌드·렌더 결과 불변식·이미지 검사 실패.
+  봇은 **PR 브랜치에 아무것도 쓰지 않는다**(autofix 는 수정 요청 댓글에 넣을 교정 안내와 로컬 제안용). 처음부터 규칙대로 쓰는 것이 원칙이다.
 - **slug 파일명**: `_posts` 날짜-slug 규칙. raw 404 나면 published 날짜와 `_posts` 파일명이
   다른 경우 → `fetch.mjs` 의 날짜(`published`)를 실제 `_posts` 날짜로 맞춰 재시도.
 - **빌드 스타일 깨짐**: 서버 끄고 → `_site` 삭제 → 빌드 순서 엄수.

@@ -22,8 +22,8 @@ test("date 누락은 거부, autofix 가 채움", () => {
   assert.equal(validatePost({ slug, koText: f.koText, enText: f.enText, root: "/x" }).ok, true);
 });
 test("order 는 YYYYMMDD", () => assert.ok(has(validatePost({ slug, koText: (fm("ko") + koBody()).replace("order: 20261216", "order: 31"), enText: (fm("en") + enBody()).replace("order: 20261216", "order: 31"), root: "/x" }), "order")));
-test("script/iframe 거부", () => { assert.ok(has(ok({ ko: "<script>alert(1)</script>" }), "HTML 태그")); assert.ok(has(ok({ en: "<iframe src=x></iframe>" }), "HTML 태그")); });
-test("허용되지 않은 on* 핸들러 거부", () => assert.ok(has(ok({ ko: '<img src="x" onerror="alert(1)">' }), "이벤트 핸들러")));
+test("script/iframe 거부", () => { assert.ok(has(ok({ ko: "<script>alert(1)</script>" }), "<script> 요소 금지")); assert.ok(has(ok({ en: "<iframe src=x></iframe>" }), "<iframe> 요소 금지")); });
+test("허용되지 않은 on* 핸들러 거부", () => assert.ok(has(ok({ ko: '<img src="x" onerror="alert(1)">' }), "onerror")));
 test("닫히지 않은 코드펜스 거부", () => assert.ok(has(ok({ ko: "\n```js\nx" }), "코드펜스")));
 test("Liquid 는 raw 밖에서 거부, raw 안은 허용", () => {
   assert.ok(has(ok({ ko: "\n{{ site.title }}\n" }), "Liquid"));
@@ -43,33 +43,34 @@ test("이미지 형식: relative_url 만 허용", () => assert.ok(has(ok({ ko: '
 
 // ---- 정리(2026-12-17) 중 발견된 배포 결함 + 보안 규칙 ----
 const withExtra = (extra) => ({ koText: fm("ko", extra) + koBody(), enText: fm("en", extra) + enBody() });
-const tmpRoot = () => { const r = mkdtempSync(join(tmpdir(), "catblog-vt-")); mkdirSync(join(r, "assets", "catblog", slug), { recursive: true }); writeFileSync(join(r, "assets", "catblog", slug, "header.png"), "x"); return r; };
+const tmpRoot = () => { const r = mkdtempSync(join(tmpdir(), "catblog-vt-")); mkdirSync(join(r, "assets", "catblog", slug), { recursive: true }); writeFileSync(join(r, "assets", "catblog", slug, "header.png"), Buffer.from("89504e470d0a1a0a", "hex")); return r; };
 test("중첩 image 매핑은 거부, autofix 가 한 줄 문자열로 바꾸고 통과", () => {
   const root = tmpRoot();
   const nested = withExtra(`image:\n  path: "/assets/catblog/${slug}/header.png"\n  alt: "헤더"\n`);
-  assert.ok(has(validatePost({ slug, ...nested, root }), "중첩 값"));
+  assert.ok(has(validatePost({ slug, ...nested, root }), "아래 줄에 이어짐"));
   const f = autofix({ ...nested, publishedYmd: "2026-12-16", slug, root });
   assert.ok(f.changes.some((c) => c.includes("image")));
   assert.match(f.koText, new RegExp(`^image: "/assets/catblog/${slug}/header\\.png"$`, "m"));
   assert.equal(validatePost({ slug, koText: f.koText, enText: f.enText, root }).ok, true);
   assert.equal(autofix({ koText: f.koText, enText: f.enText, publishedYmd: "2026-12-16", slug, root }).changes.length, 0); // 멱등
 });
-test("<video><source> 는 거부, autofix 가 src 속성으로 바꾸고 통과", () => {
-  const video = `\n<video controls poster="https://x.example/p.jpg">\n  <source src="https://x.example/a.mp4" type="video/mp4">\n  <a href="https://x.example/a.mp4">영상</a>\n</video>\n`;
+test("<video> 는 거부(영상은 일반 링크), autofix 가 링크로 바꾸는 제안을 하고 통과", () => {
+  const video = `\n<video controls poster="https://x.example/p.jpg">\n  <source src="https://x.example/a.mp4" type="video/mp4">\n  <a href="https://x.example/a.mp4">video</a>\n</video>\n`;
   const r = ok({ ko: video, en: video });
-  assert.ok(has(r, "<source>"));
+  assert.ok(has(r, "<video> 요소 금지")); assert.ok(has(r, "<source> 요소 금지"));
   const f = autofix({ koText: fm("ko") + koBody(video), enText: fm("en") + enBody(video), publishedYmd: "2026-12-16" });
-  assert.match(f.koText, /<video controls poster="https:\/\/x\.example\/p\.jpg" src="https:\/\/x\.example\/a\.mp4">/);
-  assert.doesNotMatch(f.koText, /<source/);
+  assert.match(f.koText, /\[영상 보기\]\(https:\/\/x\.example\/a\.mp4\)/); assert.match(f.enText, /\[Watch the video\]\(https:\/\/x\.example\/a\.mp4\)/);
+  assert.doesNotMatch(f.koText, /<video|<source/);
+  assert.ok(f.hints.some((h) => h.includes("[ko]") && h.includes("영상 요소는 허용되지 않음")));
   assert.equal(validatePost({ slug, koText: f.koText, enText: f.enText, root: "/x" }).ok, true);
 });
 test("허용되지 않은 front matter 키(permalink)와 YAML 인용 오류 거부", () => {
   assert.ok(has(validatePost({ slug, ...withExtra("permalink: /index.html\n"), root: "/x" }), "허용되지 않은 front matter 키: permalink"));
   const bad = (fm("ko") + koBody()).replace('title: "T"', "title: Copilot Studio: 안내");
-  assert.ok(has(validatePost({ slug, koText: bad, enText: fm("en") + enBody(), root: "/x" }), "YAML"));
+  assert.ok(has(validatePost({ slug, koText: bad, enText: fm("en") + enBody(), root: "/x" }), "큰따옴표로 감싸야 함"));
 });
 test("엔티티로 가린 javascript: URL 거부", () => {
-  assert.ok(has(ok({ ko: '\n<a href="java&#115;cript&colon;alert(1)">x</a>\n' }), "위험한 URL 스킴"));
+  assert.ok(has(ok({ ko: '\n<a href="java&#115;cript&colon;alert(1)">x</a>\n' }), "javascript:"));
 });
 test("영문 표준 고지문(adapted republication)은 경고 없이 통과", () => {
   const std = (fm("en") + enBody()).replace(/<div class="info-box note" markdown="1">[\s\S]*?<\/div>/, `<div class="info-box note" markdown="1">\nThis is an adapted republication of [T](${url}) by someone on [The Custom Engine](https://microsoft.github.io/mcscatblog/) (2026-12-16), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The original wording takes precedence.\n</div>`);

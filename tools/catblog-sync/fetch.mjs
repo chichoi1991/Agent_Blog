@@ -19,6 +19,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { gitBlobSha, isPublished } from "./lib/util.mjs";
+import { SLUG_RE, assetIssue } from "./lib/assets.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const INCOMING = join(HERE, "incoming");
@@ -41,8 +42,11 @@ const args = process.argv.slice(2);
 const CHECK = args.includes("--check");
 const forceIdx = args.indexOf("--force"); // --force <slug>: 이미 처리한 글도 다시 스테이징(재번역)
 const FORCE = forceIdx >= 0 ? args[forceIdx + 1] : null;
+if (FORCE !== null && !SLUG_RE.test(String(FORCE))) { console.error("::error::--force 의 slug 형식이 올바르지 않음(영소문자·숫자·하이픈)"); process.exit(1); }
 const limitIdx = args.indexOf("--limit");
-const LIMIT = limitIdx >= 0 ? parseInt(args[limitIdx + 1], 10) : Infinity;
+// 실행당 스테이징 상한: --limit 가 없으면 CATBLOG_MAX_STAGE(기본 5). 옛 글의 일괄 수정으로 sitemap lastmod 가 갱신될 때 무인 번역이 폭주하는 것을 막는다.
+const MAX_STAGE = Number(process.env.CATBLOG_MAX_STAGE) > 0 ? Number(process.env.CATBLOG_MAX_STAGE) : 5;
+const LIMIT = limitIdx >= 0 ? parseInt(args[limitIdx + 1], 10) : MAX_STAGE;
 
 function decodeXml(s) {
   return (s || "")
@@ -79,7 +83,7 @@ function parseFeed(xml) {
       summary: tag(b, "summary").replace(/\s+/g, " "),
     });
   }
-  return entries.filter((e) => e.slug);
+  return entries.filter((e) => e.slug && SLUG_RE.test(e.slug));
 }
 
 // sitemap.xml → 라이브 전체 글 목록 [{ slug, loc, lastmod }]
@@ -92,6 +96,8 @@ function parseSitemap(xml) {
     const loc = tag(b, "loc");
     const sm = loc.match(/\/posts\/([^/]+)\/?$/);
     if (!sm) continue;
+    // slug 는 파일 경로·이슈 마커·검색 링크(href)에 그대로 쓰이므로 형식을 강제한다. 어긋나는 항목은 건너뛴다.
+    if (!SLUG_RE.test(sm[1])) { console.warn(`::warning::slug 형식이 올바르지 않아 건너뜀: ${JSON.stringify(sm[1].slice(0, 60))}`); continue; }
     out.push({ slug: sm[1], loc, lastmod: tag(b, "lastmod") });
   }
   return out;
@@ -184,32 +190,40 @@ function extractImagePaths(md) {
 }
 
 // 원문 이미지를 Agent_Blog/assets/catblog/<slug>/<file> 로 내려받는다.
-// 반환: [{ src: 원문경로, local: "assets/catblog/<slug>/<file>" }]
+// 에셋은 PR 게이트 없이 master 로 커밋돼 같은 origin 으로 배포되므로 경로·파일명·확장자·실제 형식(매직 바이트)·크기를 모두 확인한다.
+// SVG 는 정화하지 않고 거부한다(스크립트·이벤트 핸들러·외부 로드가 가능한 문서). 하나라도 문제가 있으면 이 글은 아무 에셋도 쓰지 않고 held 사유를 돌려준다(→ 보류 + 알림).
+// 반환: { mapped: [{ src: 원문경로, local: "assets/catblog/<slug>/<file>" }], held: 사유 문자열 | null }
+const MAX_IMAGES = 60, MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 async function downloadImages(slug, md) {
   const refs = extractImagePaths(md);
-  if (refs.length === 0) return [];
-  const outDir = join(ASSETS_BASE, slug);
-  mkdirSync(outDir, { recursive: true });
-  const mapped = [];
+  if (refs.length === 0) return { mapped: [], held: null };
+  if (refs.length > MAX_IMAGES) return { mapped: [], held: `이미지 ${refs.length}개 > ${MAX_IMAGES}` };
+  const got = [];
   for (const src of refs) {
+    if (!/^\/assets\/[A-Za-z0-9._\/-]+$/.test(src) || src.split("/").includes("..")) return { mapped: [], held: `원문 이미지 경로가 허용 형식이 아님: ${JSON.stringify(src.slice(0, 80))}` };
     const file = src.split("/").pop();
+    if (/\.svg$/i.test(file)) return { mapped: [], held: `SVG 에셋(${file}) — 스크립트·이벤트 핸들러가 가능한 문서라 자동 게시하지 않음` };
     const res = await fetch(`${SITE_BASE}${src}`);
     if (!res.ok) {
       console.warn(`::warning::이미지 다운로드 실패(${res.status}) ${SITE_BASE}${src} — 건너뜀`);
       continue;
     }
     const buf = Buffer.from(await res.arrayBuffer());
-    // 공개 사이트에 그대로 배포되므로 이미지 확장자 허용목록·크기 상한을 둔다(SVG 는 스크립트가 들어 있으면 제외).
-    const unsafeSvg = /\.svg$/i.test(file) && /<script|\son[a-z]+\s*=|javascript:/i.test(buf.toString("utf8"));
-    if (!/\.(png|jpe?g|gif|webp|avif|svg)$/i.test(file) || unsafeSvg || buf.length > 15 * 1024 * 1024) {
-      console.warn(`::warning::허용되지 않는 형식/크기의 에셋 건너뜀: ${file} (${buf.length}B)`);
-      continue;
-    }
+    if (buf.length > MAX_IMAGE_BYTES) return { mapped: [], held: `이미지 ${file} 가 15MB 초과(${buf.length}B)` };
+    const why = assetIssue(file, buf);
+    if (why) return { mapped: [], held: `에셋 ${file}: ${why}` };
+    got.push({ src, file, buf });
+  }
+  if (!got.length) return { mapped: [], held: null };
+  const outDir = join(ASSETS_BASE, slug);
+  mkdirSync(outDir, { recursive: true });
+  const mapped = [];
+  for (const { src, file, buf } of got) {
     writeFileSync(join(outDir, file), buf);
     mapped.push({ src, local: `assets/catblog/${slug}/${file}` });
     console.log(`    🖼️ ${file}`);
   }
-  return mapped;
+  return { mapped, held: null };
 }
 
 async function main() {
@@ -288,7 +302,8 @@ async function main() {
       continue;
     }
     writeFileSync(join(INCOMING, `${e.slug}.md`), text, "utf8");
-    const images = await downloadImages(e.slug, text);
+    const { mapped: images, held } = await downloadImages(e.slug, text);
+    if (held) console.warn(`::warning::자동 게시 보류(${e.slug}): ${held}`);
     manifest.items = manifest.items.filter((it) => it.slug !== e.slug);
     manifest.items.push({
       slug: e.slug,
@@ -305,6 +320,8 @@ async function main() {
       images,
       staged_at: new Date().toISOString(),
       status: "pending-translation",
+      ...(held ? { hold_reason: held } : {}), // 위임 대상에서 제외(assign-copilot 이 알림) — 사람이 원문 에셋을 확인한 뒤 hold_reason 을 지우면 재개된다
+      ...(FORCE ? { force: true } : {}), // 재게시(force_slug) 표시 — 묘비(processed)·이전 시도와 무관하게 위임 대상이 된다
     });
     console.log(`  ↓ staged incoming/${e.slug}.md${images.length ? ` (+이미지 ${images.length})` : ""}`);
   }
