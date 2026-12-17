@@ -15,7 +15,7 @@
     "operative/course-completion-badges-operative": "23f401f30838f0233307b4d86d2b86fc60ee758e",
     "recruit/00-course-setup": "a7dcdd170a67eb660f5285ae33737f2702bde8a9",
     "recruit/01-introduction-to-agents": "4cbc98eb488355887adca45c969a4395455f8274",
-    "recruit/02-copilot-studio-fundamentals": "77651826c72eaa71b534816d15147117e8bb16ab",
+    "recruit/02-copilot-studio-fundamentals": "fd07eea1e7a200d7aa55cfc0d8323807a57b3b31",
     "recruit/03-create-a-declarative-agent-for-M365Copilot": "95bf966a1f2f4aa47fcb3d6e5d0d1fe7eb5d593e",
     "recruit/04-creating-a-solution": "4e3a8d2fb80409fe30dadcc5834d09f26f563d49",
     "recruit/05-using-prebuilt-agents": "5128359486f189a0bf2d67fa296a53814cca32aa",
@@ -34,7 +34,7 @@
     "special-ops/pac-cli-mcp/power-platform-plan": "90864c398779413006733fe55a4ccb391066a3c6",
     "special-ops/yaml-specialist": "3497e079f5803bae0e2101eff5e52e923e657418",
     "special-ops/azure-ai-search-rag": "93e7fb8e16b5b08faf2c295c0376dfaeb5b891d3",
-    "special-ops/mcp-oauth": "a4bfd653cab71ea5a46540f3f0d10de4ea31b15d",
+    "special-ops/mcp-oauth": "cc129647abaa7b256d3be3e7eebf26d104fa6f66",
     "special-ops/ghostwriter": "1639345e43e91d497364638b0e3832e0b2517680",
     "recruit/choose": "a8334d5f7c0a8f2b64640f33834f7687f9879b59",
     "operative/choose": "1b6c38562d0dbd702342edfe5c4561faea8058ee"
