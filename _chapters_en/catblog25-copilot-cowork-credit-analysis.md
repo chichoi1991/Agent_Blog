@@ -12,9 +12,7 @@ source_author: "giorgioughini"
 source_published: "2026-11-20"
 source_blog: "The Custom Engine (Microsoft Copilot Studio CAT)"
 canonical_url: "https://microsoft.github.io/mcscatblog/posts/copilot-cowork-credit-analysis/"
-image:
-  path: "/assets/catblog/copilot-cowork-credit-analysis/header.png"
-  alt: "Use Copilot Cowork to explore Power Platform consumption, with the admin center, Cowork, and Power Platform logos."
+image: "/assets/catblog/copilot-cowork-credit-analysis/header.png"
 ---
 
 <div class="info-box note" markdown="1">

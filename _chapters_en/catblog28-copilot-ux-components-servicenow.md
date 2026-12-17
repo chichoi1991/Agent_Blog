@@ -56,8 +56,7 @@ A project manager needs to edit a short product video for a client demo. She doe
 4. **Submit.** She gets a request number with a link to the request in ServiceNow, recorded with her as the requester.
 5. **Search again.** The search bar stays in the UI, so she can look for something else without starting over.
 
-<video controls muted playsinline poster="https://microsoft.github.io/mcscatblog/assets/posts/copilot-ux-components-servicenow/servicenow-catalog-demo-poster.jpg" title="The Copilot UX component in action: grid, generated request form, submit, and the request in ServiceNow">
-  <source src="https://microsoft.github.io/mcscatblog/assets/posts/copilot-ux-components-servicenow/servicenow-catalog-demo.mp4" type="video/mp4">
+<video controls muted playsinline src="https://microsoft.github.io/mcscatblog/assets/posts/copilot-ux-components-servicenow/servicenow-catalog-demo.mp4" poster="https://microsoft.github.io/mcscatblog/assets/posts/copilot-ux-components-servicenow/servicenow-catalog-demo-poster.jpg" title="The Copilot UX component in action: grid, generated request form, submit, and the request in ServiceNow">
   <a href="https://microsoft.github.io/mcscatblog/assets/posts/copilot-ux-components-servicenow/servicenow-catalog-demo.mp4">The Copilot UX component in action: grid, generated request form, submit, and the request in ServiceNow</a>
 </video>
 

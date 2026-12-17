@@ -55,8 +55,7 @@ IT 서비스 카탈로그에는 수백 개의 항목이 있고, 각 항목에는
 4. **제출.** ServiceNow의 요청 링크가 포함된 요청 번호를 받으며, 본인이 요청자로 기록됩니다.
 5. **다시 검색.** UI에 검색창이 남아 있으므로 처음부터 다시 시작하지 않고 다른 항목을 찾을 수 있습니다.
 
-<video controls muted playsinline poster="https://microsoft.github.io/mcscatblog/assets/posts/copilot-ux-components-servicenow/servicenow-catalog-demo-poster.jpg" title="Copilot UX 구성 요소 시연: 그리드, 생성된 요청 양식, 제출 및 ServiceNow의 요청">
-  <source src="https://microsoft.github.io/mcscatblog/assets/posts/copilot-ux-components-servicenow/servicenow-catalog-demo.mp4" type="video/mp4">
+<video controls muted playsinline src="https://microsoft.github.io/mcscatblog/assets/posts/copilot-ux-components-servicenow/servicenow-catalog-demo.mp4" poster="https://microsoft.github.io/mcscatblog/assets/posts/copilot-ux-components-servicenow/servicenow-catalog-demo-poster.jpg" title="Copilot UX 구성 요소 시연: 그리드, 생성된 요청 양식, 제출 및 ServiceNow의 요청">
   <a href="https://microsoft.github.io/mcscatblog/assets/posts/copilot-ux-components-servicenow/servicenow-catalog-demo.mp4">Copilot UX 구성 요소 시연: 그리드, 생성된 요청 양식, 제출 및 ServiceNow의 요청</a>
 </video>
 

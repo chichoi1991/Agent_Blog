@@ -11,9 +11,7 @@ source_author: "PetrosFeleskouras"
 source_published: "2026-12-16"
 source_blog: "The Custom Engine (Microsoft Copilot Studio CAT)"
 canonical_url: "https://microsoft.github.io/mcscatblog/posts/capture-conversation-transcript-at-runtime/"
-image:
-  path: /assets/catblog/capture-conversation-transcript-at-runtime/transcript-capture-header.png
-  alt: "대화를 대화 기록으로 캡처하여 티켓, CRM 레코드 및 승인에 전달하는 모습"
+image: "/assets/catblog/capture-conversation-transcript-at-runtime/transcript-capture-header.png"
 ---
 
 <div class="info-box note" markdown="1">

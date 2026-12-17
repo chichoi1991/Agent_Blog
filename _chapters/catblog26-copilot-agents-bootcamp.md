@@ -11,9 +11,7 @@ source_author: "chrisgarty"
 source_published: "2026-11-21"
 source_blog: "The Custom Engine (Microsoft Copilot Studio CAT)"
 canonical_url: "https://microsoft.github.io/mcscatblog/posts/copilot-agents-bootcamp/"
-image:
-  path: /assets/catblog/copilot-agents-bootcamp/header.png
-  alt: "Copilot & Agents Bootcamp: Copilot Chat의 지원을 받는 작업, Cowork의 반복 가능한 작업, Copilot Studio 에이전트의 프로덕션 준비 작업을 보여 주는 실습 스크린샷"
+image: "/assets/catblog/copilot-agents-bootcamp/header.png"
 ---
 
 <div class="info-box note" markdown="1">
