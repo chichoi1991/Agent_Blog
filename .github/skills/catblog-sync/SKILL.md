@@ -220,13 +220,14 @@ The original wording takes precedence.
 | `CATBLOG_SYNC` | 미설정·그 외 | 감지·계획만(드라이런) — 스테이징 커밋·이슈 생성 없음 |
 | | `on` | 신규 글 스테이징 + 글 1건당 이슈 생성·Copilot 할당 |
 | | `off` | 완전 중지(수동 `dry_run=true` 점검만 허용) |
-| `CATBLOG_AUTOPUBLISH` | 미설정·그 외 | 판정만 — 병합·닫기·댓글 같은 쓰기는 코드로 차단(검증 결과는 `would-merge`/`would-reject` 로 표시) |
+| `CATBLOG_AUTOPUBLISH` | 미설정 | 스케줄·이벤트 실행은 건너뜀(자동으로 아무것도 돌지 않음). 수동 실행의 `dry_run=true` 만 판정 전용으로 동작 |
+| | `dry`(on·off·canary 가 아닌 값) | 판정만 — 병합·닫기·댓글 같은 쓰기는 코드로 차단(검증 결과는 `would-merge`/`would-reject` 로 표시) |
 | | `canary:<PR번호>` | 그 PR 만 실병합, 나머지는 판정만 |
 | | `on` | 적격 PR 전부 실병합 |
 | | `off` | 완전 중지(스케줄·이벤트 실행은 잡이 건너뜀) |
 
-- **전체 가동은 변수를 지우는 것이 아니라 `on` 으로 설정**하는 것이다(미설정은 안전한 판정만이다). 수동 실행의 `dry_run` 기본값은 `true` 이다.
-- 롤아웃 순서: ① 이 PR 병합(워크플로는 PR 이 병합돼도 `catblog-sync` 가 비활성이라 아무것도 자동으로 돌지 않는다) → ② `catblog-publish` 를 `build_selftest=true` 로 수동 실행(PR 없이 master 로 운영 배포 잡과 같은 빌드·이미지 검사를 리허설) → ③ 섀도: 변수 미설정 상태로 두고 PR 이 열릴 때마다 판정만 확인(`would-merge`) → ④ `catblog-sync` 활성화 + `CATBLOG_SYNC=on` → ⑤ 첫 PR 은 `CATBLOG_AUTOPUBLISH=canary:<PR번호>` 로 → ⑥ 문제 없으면 `on`.
+- **전체 가동은 변수를 지우는 것이 아니라 `on` 으로 설정**하는 것이다(미설정은 자동 실행 없음, `dry` 는 판정만이다). 수동 실행의 `dry_run` 기본값은 `true` 이다.
+- 롤아웃 순서: ① 이 PR 병합(`CATBLOG_AUTOPUBLISH` 가 미설정이면 `catblog-publish` 의 스케줄·이벤트 실행은 건너뛰고 `catblog-sync` 는 비활성이라 아무것도 자동으로 돌지 않는다) → ② `catblog-publish` 를 `build_selftest=true` 로 수동 실행(PR 없이 master 로 운영 배포 잡과 같은 빌드·이미지 검사를 리허설) → ③ 섀도: `CATBLOG_AUTOPUBLISH=dry` 로 설정(판정만, 쓰기 차단) → ④ `catblog-sync` 활성화 + `CATBLOG_SYNC=on`(처음에는 `CATBLOG_MAX_NEW=1`)으로 첫 글 1건을 위임하고, 열린 PR 의 판정(`would-merge`)과 실패 사유를 확인 → ⑤ 그 PR 번호로 `CATBLOG_AUTOPUBLISH=canary:<PR번호>` 설정 → 실병합·배포·reconcile 확인(운영 URL 은 `https://chichoi1991.github.io/Agent_Blog/chapters/catblog-<slug>/`, 영문은 `/Agent_Blog/en/chapters/catblog-<slug>/`) → ⑥ 문제 없으면 `on`.
 - 중지: `gh variable set CATBLOG_AUTOPUBLISH --body off` 후 진행 중인 실행을 취소한다 — `gh run list --workflow catblog-publish.yml --status in_progress --json databaseId --jq '.[].databaseId'` 로 번호를 얻어 각각 `gh run cancel <번호>`. 글 단위 보류는 PR 또는 이슈에 `hold` 라벨, 게시된 글 내리기는 `catblog-revert.yml`.
 - 필요한 라벨(없으면 `gh label create`): `catblog-sync`·`automated`·`catblog-failed`·`catblog-status`·`hold`.
 - 선택 변수: `CATBLOG_MAX_PER_DAY`(24시간 Copilot 세션 예산, 기본 6)·`CATBLOG_MAX_FIX_ROUNDS`(수정 요청 횟수, 기본 2)·`CATBLOG_MAX_ATTEMPTS`(글당 시도, 기본 3)·`CATBLOG_MAX_NEW`·`CATBLOG_MAX_IN_FLIGHT`·`CATBLOG_MAX_STAGE`(실행당 스테이징 상한, 기본 5)·`CATBLOG_AGENT_MODEL`·`CATBLOG_REVIEW_WINDOW_HOURS`·`CATBLOG_SKIP_BUILD`(판정만 하는 실행에서만 유효).
