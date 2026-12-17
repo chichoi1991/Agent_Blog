@@ -20,19 +20,41 @@ export function readJson(path, fallback) {
   try { return JSON.parse(readFileSync(path, "utf8")); } catch { return fallback; }
 }
 
-// 이 리포의 평평한 `key: value` 프론트매터만 다룬다. 반환: { fm, body } | null
+// kill switch 변수(CATBLOG_SYNC · CATBLOG_AUTOPUBLISH) 해석. 기본(미설정)은 안전한 읽기 전용이다.
+//   on  → "live"  쓰기(스테이징·이슈·병합·정리) 허용
+//   off → "off"   완전 중지(아무 호출도 하지 않음)
+//   그 외(미설정 포함) → "dry"  판정·계획만 출력(GET 만 사용)
+// dry=true(--dry-run·수동 dry_run 입력)이면 on 이어도 "dry" 로 낮춘다.
+// 정확히 "on"/"off" 만 인식한다(대소문자·공백 구분) — 워크플로의 셸 비교(`[ "$V" = "on" ]`)와 같은 규칙이라 둘이 어긋나지 않는다.
+export function pipelineMode(value, { dry = false } = {}) {
+  const v = String(value ?? "");
+  if (v === "off") return "off";
+  return v === "on" && !dry ? "live" : "dry";
+}
+
+// 이 리포의 평평한 `key: value` 프론트매터를 다룬다. 반환: { fm, raw, keys, nested, unparsed, body } | null
+//   fm      = 따옴표를 벗긴 값, raw = 원본 값(YAML 인용 점검용)
+//   nested  = 값이 비어 있고 아래에 들여쓴 줄/목록이 이어지는 키(예: `image:` 아래 `path:`/`alt:` 매핑)
+//   unparsed = 해석할 수 없는 최상위 줄(Jekyll 의 YAML 파서가 거부할 줄)
 export function parseFrontMatter(text) {
   const m = String(text).replace(/^\uFEFF/, "").match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
   if (!m) return null;
-  const fm = {};
+  const fm = {}, raw = {}, keys = [], nested = [], unparsed = [];
+  let last = null;
   for (const line of m[1].split(/\r?\n/)) {
-    const kv = line.match(/^([A-Za-z_][A-Za-z0-9_]*):\s*(.*)$/);
-    if (!kv) continue;
-    let v = kv[2].trim();
-    if (v.length > 1 && ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'")))) v = v.slice(1, -1);
-    fm[kv[1]] = v;
+    if (!line.trim() || /^\s*#/.test(line)) continue;
+    const kv = line.match(/^([A-Za-z_][A-Za-z0-9_]*):(?:[ \t]+(.*))?$/);
+    if (kv) {
+      const r = (kv[2] ?? "").trim();
+      let v = r;
+      if (v.length > 1 && ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'")))) v = v.slice(1, -1);
+      fm[kv[1]] = v; raw[kv[1]] = r; keys.push(kv[1]); last = kv[1];
+      continue;
+    }
+    if (last !== null && (/^[ \t]+\S/.test(line) || /^-[ \t]/.test(line))) { if (raw[last] === "" && !nested.includes(last)) nested.push(last); continue; }
+    unparsed.push(line);
   }
-  return { fm, body: m[2] };
+  return { fm, raw, keys, nested, unparsed, body: m[2] };
 }
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

@@ -2,6 +2,10 @@ name: CAT blog reconcile (post-merge state cleanup)
 
 # 사람이 직접 병합했거나 publish 워크플로의 reconcile 단계가 빠진 경우의 안전망. (academy-reconcile.yml 과 같은 패턴)
 # 이 워크플로의 커밋은 tools/catblog-sync/** 만 바꾸므로 자기 자신을 다시 깨우지 않는다.
+#
+# 안전 기본값: 파이프라인이 꺼져 있으면(CATBLOG_SYNC·CATBLOG_AUTOPUBLISH 둘 다 on 이 아님) 정리 대상만 출력하는 드라이런이다.
+#   하나라도 on 이면 push 로 깨어난 실행이 state.json·_manifest.json·incoming/ 을 정리해 master 에 커밋한다.
+#   수동 실행(workflow_dispatch)도 기본은 dry_run=true 이며, 쓰려면 dry_run=false 로 실행한다.
 
 on:
   push:
@@ -10,6 +14,11 @@ on:
       - "_chapters/catblog*.md"
       - "_chapters_en/catblog*.md"
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "true 면 정리 대상만 출력(수정·커밋 없음)"
+        required: false
+        default: "true"
 
 permissions:
   contents: write
@@ -26,8 +35,32 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - run: node tools/catblog-sync/reconcile.mjs
+
+      - name: Resolve mode
+        id: mode
+        env:
+          SYNC: ${{ vars.CATBLOG_SYNC }}
+          AUTOPUBLISH: ${{ vars.CATBLOG_AUTOPUBLISH }}
+          INPUT_DRY: ${{ inputs.dry_run }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          mode=dry
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            if [ "$INPUT_DRY" = "false" ]; then mode=live; fi
+          elif [ "$SYNC" = "on" ] || [ "$AUTOPUBLISH" = "on" ]; then
+            mode=live
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "### catblog reconcile: mode=$mode (event=$EVENT, CATBLOG_SYNC='${SYNC:-unset}', CATBLOG_AUTOPUBLISH='${AUTOPUBLISH:-unset}')" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Reconcile
+        env:
+          MODE: ${{ steps.mode.outputs.mode }}
+        run: |
+          if [ "$MODE" = "live" ]; then node tools/catblog-sync/reconcile.mjs; else node tools/catblog-sync/reconcile.mjs --dry-run; fi
+
       - name: Commit reconciliation
+        if: ${{ steps.mode.outputs.mode == 'live' }}
         run: |
           if git status --porcelain tools/catblog-sync | grep -q .; then
             git config user.name "github-actions[bot]"

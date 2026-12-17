@@ -2,8 +2,12 @@ name: CAT blog publish (validate + merge Copilot PRs)
 
 # Copilot 가 연 번역 PR 을 '이 워크플로 안에서' 검증하고 병합한다.
 # PR 이벤트 체크는 Copilot 푸시마다 사람의 "Approve and run workflows" 를 기다리므로(action_required) 게이트로 쓰지 않는다.
-# 일시 중지: gh variable set CATBLOG_AUTOPUBLISH --body off  ·  글 단위 보류: PR 에 `hold` 라벨
-# 수동 실행은 기본이 dry-run 이다(dry_run=false 를 명시해야 병합).
+# 이 워크플로는 PR 브랜치의 코드를 체크아웃·실행하지 않는다(기본 브랜치의 검증기로 PR 내용을 문자열로만 검사).
+#
+# 안전 기본값: 저장소 변수 CATBLOG_AUTOPUBLISH 가 미설정이면 드라이런이다(판정만 하고 병합·닫기·댓글 등 쓰기 호출 없음).
+#   병합은 CATBLOG_AUTOPUBLISH=on 일 때만:   gh variable set CATBLOG_AUTOPUBLISH --body on
+#   일시 중지: gh variable set CATBLOG_AUTOPUBLISH --body off   ·   글 단위 보류: PR 또는 이슈에 `hold` 라벨
+#   수동 실행(workflow_dispatch)도 기본은 dry_run=true 이며, 병합하려면 CATBLOG_AUTOPUBLISH=on 이고 dry_run=false 여야 한다.
 
 on:
   schedule:
@@ -17,15 +21,21 @@ on:
       pr:
         description: "특정 PR 번호만"
         required: false
+      build_selftest:
+        description: "true 면 PR 없이 Jekyll 빌드 + 이미지 검사 환경만 점검(쓰기 없음) — 첫 카나리 전에 한 번 실행 권장"
+        required: false
+        default: "false"
   workflow_run:
-    workflows: ["Running Copilot cloud agent"]   # 동작 여부는 첫 실행에서 확인(실패해도 schedule 이 보완)
+    # Copilot 코딩 에이전트 세션 종료 시. 동적 워크플로가 이 이벤트를 깨우는지는 첫 실행에서 확인한다(안 깨워도 schedule 이 보완).
+    # workflow 이름은 'Copilot cloud agent', 실행 이름은 'Running Copilot cloud agent' 라서 둘 다 적는다.
+    workflows: ["Copilot cloud agent", "Running Copilot cloud agent"]
     types: [completed]
 
 permissions:
-  contents: write
+  contents: write            # reconcile 커밋 + (PAT 가 없을 때) PR 병합
   pull-requests: write
   issues: write
-  actions: write
+  actions: write             # PAT 없이 병합했을 때 Pages 배포를 workflow_dispatch 로 호출
 
 concurrency:
   group: catblog-state
@@ -33,62 +43,95 @@ concurrency:
 
 jobs:
   publish:
-    # kill switch(off)여도 수동 dry_run=true 는 판정만 수행하도록 허용(섀도 모드 점검용)
-    if: ${{ vars.CATBLOG_AUTOPUBLISH != 'off' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == 'true') }}
+    if: ${{ vars.CATBLOG_AUTOPUBLISH != 'off' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      HAS_PAT: ${{ secrets.CATBLOG_AGENT_TOKEN != '' }}     # secrets 는 if 조건에서 직접 쓸 수 없어 env 로 옮겨 참조한다
     steps:
-      - uses: actions/checkout@v4          # 항상 master(기본 브랜치). PR 브랜치는 체크아웃하지 않는다.
+      - uses: actions/checkout@v4          # 항상 기본 브랜치(schedule/workflow_run). PR 브랜치는 체크아웃하지 않는다.
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Probe open Copilot PRs                 # 할 일이 없으면 비싼 Ruby 설치를 건너뛴다
+
+      - name: Resolve mode (on=live, otherwise dry-run)
+        id: mode
+        env:
+          AUTOPUBLISH: ${{ vars.CATBLOG_AUTOPUBLISH }}
+          INPUT_DRY: ${{ inputs.dry_run }}
+          SELFTEST: ${{ inputs.build_selftest }}
+        run: |
+          mode=dry
+          if [ "$AUTOPUBLISH" = "on" ] && [ "$INPUT_DRY" != "true" ] && [ "$SELFTEST" != "true" ]; then mode=live; fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "### catblog publish: mode=$mode (CATBLOG_AUTOPUBLISH='${AUTOPUBLISH:-unset}', dry_run='${INPUT_DRY:-scheduled}')" >> "$GITHUB_STEP_SUMMARY"
+
+      # Copilot 가 마지막 푸시를 마친 직후에는 publish.mjs 의 3분 디바운스가 PR 을 건너뛴다 → 그 시간만큼 기다린 뒤 판정한다.
+      - name: Wait for Copilot's final push to settle
+        if: ${{ github.event_name == 'workflow_run' }}
+        run: sleep 200
+
+      # 진행 중인 CAT 블로그 번역(마커가 있는 열린 이슈 = PR 이 열렸거나 곧 열림)이 없으면 비싼 Ruby 설치를 건너뛴다.
+      # (Academy 등 다른 Copilot PR 때문에 30분마다 Ruby 를 설치하지 않도록 PR 이 아니라 마커 이슈를 센다.)
+      - name: Probe in-flight CAT blog translations
         id: probe
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          n=$(gh pr list --state open --json headRefName --jq '[.[] | select(.headRefName | startswith("copilot/"))] | length')
-          echo "copilot_prs=$n" >> "$GITHUB_OUTPUT"
-      - uses: ruby/setup-ruby@v1                      # Jekyll 빌드 게이트용(Gemfile.lock 사용)
-        if: ${{ steps.probe.outputs.copilot_prs != '0' }}
+          n=$(gh issue list --label catblog-sync --state open --limit 100 --json body --jq '[.[] | select(.body | contains("catblog-sync:slug="))] | length')
+          echo "inflight=$n" >> "$GITHUB_OUTPUT"
+
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0 — Jekyll 빌드 게이트용(Gemfile.lock 사용)
+        if: ${{ steps.probe.outputs.inflight != '0' || inputs.build_selftest == 'true' }}
         with:
           ruby-version: "3.3"
           bundler-cache: true
 
       - name: Validate and merge Copilot PRs
         env:
-          GH_TOKEN: ${{ secrets.CATBLOG_AGENT_TOKEN || secrets.GITHUB_TOKEN }}
-          CATBLOG_PAT_IN_USE: ${{ secrets.CATBLOG_AGENT_TOKEN != '' }}
+          GH_TOKEN: ${{ secrets.CATBLOG_AGENT_TOKEN || github.token }}
+          CATBLOG_PAT_IN_USE: ${{ env.HAS_PAT }}
+          CATBLOG_AUTOPUBLISH: ${{ vars.CATBLOG_AUTOPUBLISH }}
           CATBLOG_REVIEW_WINDOW_HOURS: ${{ vars.CATBLOG_REVIEW_WINDOW_HOURS }}
           CATBLOG_SKIP_BUILD: ${{ vars.CATBLOG_SKIP_BUILD }}      # Ruby/Jekyll 환경 문제 시 임시 우회(1)
-          INPUT_DRY: ${{ inputs.dry_run }}
+          MODE: ${{ steps.mode.outputs.mode }}
           INPUT_PR: ${{ inputs.pr }}
+          SELFTEST: ${{ inputs.build_selftest }}
         run: |
+          if [ "$SELFTEST" = "true" ]; then node tools/catblog-sync/publish.mjs --build-selftest; exit $?; fi
           ARGS=""
-          if [ "$INPUT_DRY" = "true" ]; then ARGS="$ARGS --dry-run"; fi
-          if [ -n "$INPUT_PR" ]; then ARGS="$ARGS --pr $INPUT_PR"; fi
+          if [ "$MODE" != "live" ]; then ARGS="$ARGS --dry-run"; fi
+          if [ -n "$INPUT_PR" ]; then
+            case "$INPUT_PR" in (*[!0-9]*) echo "::error::pr 은 숫자여야 합니다"; exit 1;; esac
+            ARGS="$ARGS --pr $INPUT_PR"
+          fi
           node tools/catblog-sync/publish.mjs $ARGS
 
       - name: Reconcile state on master (after merges)
-        if: ${{ !cancelled() && inputs.dry_run != 'true' }}
+        if: ${{ !cancelled() && steps.mode.outputs.mode == 'live' && github.ref_name == github.event.repository.default_branch }}
+        env:
+          BRANCH: ${{ github.event.repository.default_branch }}
         run: |
-          git pull --ff-only origin master
+          git pull --ff-only origin "$BRANCH"
           node tools/catblog-sync/reconcile.mjs
           if git status --porcelain tools/catblog-sync | grep -q .; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add tools/catblog-sync
             git commit -m "chore(catblog): reconcile state after auto-publish"
+            git pull --rebase origin "$BRANCH"
             git push
           fi
 
       # 병합으로 자리가 났으면 대기 중인 다음 글(최대 3건 동시 진행)을 바로 위임한다 → 백로그를 cron 주기를 기다리지 않고 소화.
+      # 이슈 생성은 CATBLOG_SYNC=on 일 때만 일어난다(스크립트가 같은 조건을 다시 확인한다).
       - name: Delegate next pending posts (drain backlog)
-        if: ${{ !cancelled() && inputs.dry_run != 'true' && vars.CATBLOG_SYNC != 'off' }}
+        if: ${{ !cancelled() && steps.mode.outputs.mode == 'live' && vars.CATBLOG_SYNC == 'on' && env.HAS_PAT == 'true' }}
         env:
           GH_TOKEN: ${{ secrets.CATBLOG_AGENT_TOKEN }}
+          CATBLOG_SYNC: ${{ vars.CATBLOG_SYNC }}
           CATBLOG_AGENT_MODEL: ${{ vars.CATBLOG_AGENT_MODEL }}
           CATBLOG_MAX_NEW: ${{ vars.CATBLOG_MAX_NEW }}
           CATBLOG_MAX_IN_FLIGHT: ${{ vars.CATBLOG_MAX_IN_FLIGHT }}
-        run: |
-          if [ -n "$GH_TOKEN" ]; then node tools/catblog-sync/assign-copilot.mjs; fi
+          CATBLOG_MAX_ATTEMPTS: ${{ vars.CATBLOG_MAX_ATTEMPTS }}
+        run: node tools/catblog-sync/assign-copilot.mjs

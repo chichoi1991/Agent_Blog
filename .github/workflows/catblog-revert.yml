@@ -1,7 +1,10 @@
 name: CAT blog revert (unpublish one post)
 
 # 게시된 글 1건을 내린다: gh workflow run catblog-revert.yml -f slug=<slug> -f reason="잘못된 번역"
+# 챕터 두 개(ko/en)를 삭제하고 Pages 배포를 호출한다. 이미지(assets/catblog/<slug>/)는 기본으로 남기며,
+# 삭제 요청(저작권 등)이면 -f remove_assets=true 로 함께 지운다.
 # slug 는 state.processed 에 남으므로(= 묘비) 다시 자동 게시되지 않는다. 다시 올리려면 catblog-sync 의 force_slug 사용.
+# 수동 실행 전용이라 kill switch 변수와 무관하게 입력한 그대로 실행된다(사람의 명시적 작업).
 
 on:
   workflow_dispatch:
@@ -12,6 +15,10 @@ on:
       reason:
         description: "사유(커밋 메시지에 기록)"
         required: true
+      remove_assets:
+        description: "true 면 assets/catblog/<slug>/ 이미지도 삭제"
+        required: false
+        default: "false"
 
 permissions:
   contents: write
@@ -23,6 +30,7 @@ concurrency:
 
 jobs:
   revert:
+    if: ${{ github.ref_name == github.event.repository.default_branch }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,17 +38,23 @@ jobs:
         env:
           SLUG: ${{ inputs.slug }}
           REASON: ${{ inputs.reason }}
+          REMOVE_ASSETS: ${{ inputs.remove_assets }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           case "$SLUG" in (""|*[!a-z0-9-]*) echo "::error::slug 형식 오류"; exit 1;; esac
           shopt -s nullglob
-          files=(_chapters/catblog-"$SLUG".md _chapters/catblog[0-9]*-"$SLUG".md _chapters_en/catblog-"$SLUG".md _chapters_en/catblog[0-9]*-"$SLUG".md)
+          files=()
+          for f in _chapters/catblog-"$SLUG".md _chapters/catblog[0-9]*-"$SLUG".md _chapters_en/catblog-"$SLUG".md _chapters_en/catblog[0-9]*-"$SLUG".md; do
+            if [ -e "$f" ]; then files+=("$f"); fi      # 신규(catblog-<slug>)·레거시(catblogNN-<slug>) 이름 중 실제 있는 것만
+          done
           if [ ${#files[@]} -eq 0 ]; then echo "::error::게시본이 없음: $SLUG"; exit 1; fi
           git rm -q "${files[@]}"
+          if [ "$REMOVE_ASSETS" = "true" ] && [ -d "assets/catblog/$SLUG" ]; then git rm -rq "assets/catblog/$SLUG"; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "revert(catblog): unpublish $SLUG - $REASON"
-          git pull --rebase origin master
+          git pull --rebase origin "$DEFAULT_BRANCH"
           git push
-          gh workflow run jekyll-gh-pages.yml --ref master     # GITHUB_TOKEN push 는 Pages 배포를 깨우지 않는다
+          gh workflow run jekyll-gh-pages.yml --ref "$DEFAULT_BRANCH"     # GITHUB_TOKEN push 는 Pages 배포를 깨우지 않는다

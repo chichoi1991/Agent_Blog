@@ -14,6 +14,8 @@ import { ROOT, SYNC_DIR, SITE_POSTS, parseFrontMatter, findChapter, readJson, ym
 
 const REQUIRED = ["layout", "title", "short_title", "description", "date", "order", "category", "source_url", "source_author", "source_published", "source_blog", "canonical_url"];
 const MUST_MATCH = ["order", "category", "date", "source_url", "source_author", "source_published", "source_blog", "canonical_url"];
+// 사이트 동작을 바꾸는 키(permalink·published·redirect_from 등)를 막기 위한 허용목록. 현재 게시본 60개가 쓰는 키와 같다(+ source_sha).
+const ALLOWED_KEYS = new Set([...REQUIRED, "lang", "image", "source_sha"]);
 const LIMITS = { minBytes: 800, maxBytes: 200 * 1024, imageWarn: 5 * 1024 * 1024, imageMax: 15 * 1024 * 1024, maxImages: 60 };
 const IMG_EXT = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg"]);
 const SECRETS = [
@@ -53,6 +55,27 @@ function textForRatio(prose) {
 }
 const count = (s, re) => (s.match(re) || []).length;
 
+// Jekyll(YAML)이 거부하는 흔한 인용 오류만 점검한다(따옴표 없는 값의 ': '·' #'·예약 문자, 닫히지 않은 따옴표).
+function yamlScalarIssue(r) {
+  if (r === "") return null;
+  if (r[0] === '"') {
+    if (r.length < 2 || !r.endsWith('"')) return "닫는 큰따옴표가 없음";
+    return r.slice(1, -1).replace(/\\./g, "").includes('"') ? '큰따옴표 안의 큰따옴표는 \\" 로 이스케이프해야 함' : null;
+  }
+  if (r[0] === "'") {
+    if (r.length < 2 || !r.endsWith("'")) return "닫는 작은따옴표가 없음";
+    return r.slice(1, -1).replace(/''/g, "").includes("'") ? "작은따옴표 안의 작은따옴표는 '' 로 써야 함" : null;
+  }
+  if (/^[\[{*&!|>%@`]/.test(r) || /^[-?:](\s|$)/.test(r)) return `값이 '${r[0]}' 로 시작함 — 큰따옴표로 감싸기`;
+  if (/:(\s|$)/.test(r)) return "따옴표 없는 값에 ': ' 가 있음 — 큰따옴표로 감싸기";
+  if (/\s#/.test(r)) return "따옴표 없는 값에 ' #' 가 있음 — 큰따옴표로 감싸기";
+  return null;
+}
+const decodeEntities = (s) => s
+  .replace(/&#x([0-9a-f]+);?/gi, (_, h) => String.fromCodePoint(Math.min(parseInt(h, 16), 0x10ffff)))
+  .replace(/&#(\d+);?/g, (_, d) => String.fromCodePoint(Math.min(Number(d), 0x10ffff)))
+  .replace(/&(colon|tab|newline);?/gi, (_, n) => ({ colon: ":", tab: "\t", newline: "\n" })[n.toLowerCase()]);
+
 export function validatePost({ slug, koText, enText, srcText, item, root = ROOT, legacy = false }) {
   const errors = [], warnings = [], stats = {};
   const E = (m) => errors.push(m), W = (m) => warnings.push(m);
@@ -66,6 +89,18 @@ export function validatePost({ slug, koText, enText, srcText, item, root = ROOT,
   // 1) 프론트매터 스키마 + ko/en 일치 + 출처
   for (const [lab, P] of [["ko", ko], ["en", en]]) {
     for (const k of REQUIRED) if (!P.fm[k]) E(`[${lab}] front matter '${k}' 누락`);
+    // 구조·YAML·허용 키·중첩 값: Jekyll 빌드나 Pages 배포(check-images)를 깨거나 사이트 동작을 바꾸는 front matter 를 막는다.
+    for (const l of P.unparsed) E(`[${lab}] front matter 줄을 해석할 수 없음: ${JSON.stringify(l.slice(0, 60))}`);
+    for (const k of P.keys) if (!ALLOWED_KEYS.has(k)) E(`[${lab}] 허용되지 않은 front matter 키: ${k}`);
+    for (const k of P.nested) E(`[${lab}] front matter '${k}' 는 중첩 값(매핑/목록)이 아니라 한 줄 문자열이어야 함${k === "image" ? ` — image: "/assets/catblog/${slug}/<파일>" (카드 썸네일이 문자열 경로를 기대함)` : ""}`);
+    for (const [k, r] of Object.entries(P.raw)) { const why = yamlScalarIssue(r); if (why) E(`[${lab}] front matter '${k}' YAML 오류 가능 — ${why}`); }
+    for (const k of ["title", "short_title", "description", "source_author", "source_blog"]) if (/[<>]/.test(P.fm[k] || "")) E(`[${lab}] front matter '${k}' 에 HTML 문자(<, >) 금지`);
+    if (P.fm.source_sha && !/^[0-9a-f]{40}$/.test(P.fm.source_sha)) E(`[${lab}] source_sha 는 40자리 hex`);
+    if (P.fm.image && !P.nested.includes("image")) {
+      const mm = P.fm.image.match(new RegExp(`^/assets/catblog/${esc(slug)}/([^/\\s"'<>]+)$`));
+      if (!mm) E(`[${lab}] image 는 /assets/catblog/${slug}/<파일> 형식의 한 줄 문자열이어야 함: ${P.fm.image.slice(0, 80)}`);
+      else if (!existsSync(join(root, "assets", "catblog", slug, mm[1]))) E(`[${lab}] image 파일 없음: assets/catblog/${slug}/${mm[1]}`);
+    }
     if (P.fm.layout && P.fm.layout !== "chapter") E(`[${lab}] layout 은 chapter 여야 함`);
     if (P.fm.category && P.fm.category !== "catblog") E(`[${lab}] category 는 catblog 여야 함`);
     for (const k of ["date", "source_published"]) if (P.fm[k] && !/^\d{4}-\d{2}-\d{2}$/.test(P.fm[k])) E(`[${lab}] ${k} 형식은 YYYY-MM-DD`);
@@ -90,7 +125,7 @@ export function validatePost({ slug, koText, enText, srcText, item, root = ROOT,
 
   // 2) 출처 콜아웃(본문 최상단)
   const head = (P) => P.body.trimStart().slice(0, 900);
-  for (const [lab, P, label] of [["ko", ko, /원문 번역 게시물/], ["en", en, /(Translated|Original) article/]]) {
+  for (const [lab, P, label] of [["ko", ko, /원문 번역 게시물/], ["en", en, /(Translated|Original) article|adapted republication/i]]) {
     const h = head(P);
     if (!h.includes(expectUrl)) E(`[${lab}] 본문 최상단 출처 콜아웃에 원문 링크(${expectUrl})가 필요`);
     if (P.fm.source_author && !h.includes(P.fm.source_author)) E(`[${lab}] 본문 최상단 출처 콜아웃에 원저자(${P.fm.source_author}) 표기가 필요`);
@@ -119,6 +154,14 @@ export function validatePost({ slug, koText, enText, srcText, item, root = ROOT,
     if (/<\s*(script|iframe|object|embed|form|style|link|meta|base)\b/i.test(proseNoOk)) E(`[${lab}] 허용되지 않은 HTML 태그(script/iframe/object/embed/form/style/link/meta/base)`);
     if (/\son[a-z]+\s*=/i.test(proseNoOk)) E(`[${lab}] 인라인 이벤트 핸들러(on*=) 금지`);
     if (/javascript:|data:text\/html/i.test(sp.prose)) E(`[${lab}] javascript:/data: URL 금지`);
+    // 속성 값은 엔티티(&colon; &#106; 등)·공백을 풀어 위험한 스킴을 다시 점검한다.
+    for (const m of sp.prose.matchAll(/\b(?:href|src|xlink:href|action|formaction|poster|srcset)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
+      const v = decodeEntities(m[1] ?? m[2] ?? m[3] ?? "").replace(/[\u0000-\u0020\u00a0\u200b-\u200f\u2028\u2029\ufeff]/g, "").toLowerCase();
+      if (/^(javascript|data|vbscript):/.test(v)) E(`[${lab}] 위험한 URL 스킴(javascript:/data:/vbscript:) — ${m[0].slice(0, 60)}`);
+    }
+    // check-images.mjs 는 렌더된 <source> 를 이미지로 검사하므로 <video><source> 는 Pages 배포를 실패시킨다.
+    if (/<\s*source\b/i.test(sp.prose.replace(/`[^`\n]*`/g, ""))) E(`[${lab}] <source> 태그 금지 — <video src="…"> 로 표기(<source> 는 check-images 가 이미지로 검사해 Pages 배포가 실패함)`);
+    if (sp.fences.some((f) => /^mermaid$/i.test(f.lang))) W(`[${lab}] mermaid 코드블록 — 이 사이트에는 mermaid 렌더러가 없음(\`\`\`text ASCII 도식 또는 표로 대체 권장)`);
     // 링크
     for (const m of sp.prose.matchAll(/(?<!!)\[[^\]]*\]\(\s*<?([^)\s>]+)/g)) {
       const u = m[1];
@@ -166,7 +209,7 @@ export function validatePost({ slug, koText, enText, srcText, item, root = ROOT,
     const srcFences = ss.fences.length; // mermaid → ASCII 대체 때문에 전체 펜스 수로 비교(±15%)
     const mer = ss.fences.filter((f) => /^mermaid$/i.test(f.lang)).length;
     stats.src = { headings: headings(ss.prose), fences: srcFences, mermaid: mer, chars: ss.prose.length };
-    if (stats.en.fences < Math.floor(srcFences * 0.7)) E(`원문 코드블록 ${srcFences}개(mermaid 포함)보다 게시본 ${stats.en.fences}개로 30% 넘게 적음 — 누락 의심`);
+    if (stats.en.fences < Math.floor(srcFences * 0.7)) E(`원문 코드블록 ${srcFences}개(mermaid 포함)보다 게시본 ${stats.en.fences}개로 30% 넘게 적음 — 누락 의심(mermaid 는 \`\`\`text 코드블록의 ASCII 도식으로 대체)`);
     if (Math.abs(stats.en.headings - stats.src.headings) > Math.max(1, Math.round(stats.src.headings * 0.1))) E(`원문 제목 수 ${stats.src.headings} ≠ 게시본 ${stats.en.headings}`);
     const enRatio = parts.en.prose.length / Math.max(1, ss.prose.length);
     stats.enSrcLenRatio = +enRatio.toFixed(2);

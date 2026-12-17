@@ -2,7 +2,11 @@ name: CAT blog sync (detect + per-post Copilot issues)
 
 # 흐름: cron → fetch.mjs(감지·스테이징) → master 커밋 → assign-copilot.mjs(글 1건 = 이슈 1개, Copilot 할당)
 #       → Copilot 이 PR 을 연다 → catblog-publish.yml 이 검증·병합(사람 병합 없음) → Pages 배포
-# 일시 중지: gh variable set CATBLOG_SYNC --body off      (재개: gh variable delete CATBLOG_SYNC)
+#
+# 안전 기본값: 저장소 변수 CATBLOG_SYNC 가 미설정이면 드라이런이다(감지·계획만 출력, master 커밋·이슈 생성 없음).
+#   실가동: gh variable set CATBLOG_SYNC --body on     일시 중지: gh variable set CATBLOG_SYNC --body off
+#   수동 실행(workflow_dispatch)도 기본은 dry_run=true 이며, 실제로 쓰려면 CATBLOG_SYNC=on 이고 dry_run=false 여야 한다.
+# 이 워크플로는 현재 비활성(disabled_manually)일 수 있다. 켜기: gh workflow enable catblog-sync.yml
 
 on:
   schedule:
@@ -14,12 +18,12 @@ on:
         description: "이번에 스테이징할 최신 신규 글 최대 건수(비우면 전부)"
         required: false
       force_slug:
-        description: "이미 처리한 글을 다시 스테이징(재번역)할 slug"
+        description: "이미 처리한 글을 다시 스테이징(재번역)할 slug — 게시본이 있으면 먼저 catblog-revert 로 내려야 위임됨"
         required: false
       dry_run:
         description: "true 면 스테이징 커밋·이슈 생성 없이 계획만 출력"
         required: false
-        default: "false"
+        default: "true"
 
 permissions:
   contents: write            # 스테이징 커밋만. 이슈·Copilot 할당은 PAT(CATBLOG_AGENT_TOKEN)로 수행
@@ -39,17 +43,34 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Resolve mode (on=live, otherwise dry-run)
+        id: mode
+        env:
+          SYNC: ${{ vars.CATBLOG_SYNC }}
+          INPUT_DRY: ${{ inputs.dry_run }}
+        run: |
+          mode=dry
+          if [ "$SYNC" = "on" ] && [ "$INPUT_DRY" != "true" ]; then mode=live; fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "### catblog sync: mode=$mode (CATBLOG_SYNC='${SYNC:-unset}', dry_run='${INPUT_DRY:-scheduled}')" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Detect & stage new CAT posts (with images)
         id: detect
         env:
           LIMIT: ${{ inputs.limit }}
           FORCE_SLUG: ${{ inputs.force_slug }}
-          DRY_RUN: ${{ inputs.dry_run }}
+          MODE: ${{ steps.mode.outputs.mode }}
         run: |
           ARGS=""
-          if [ -n "$LIMIT" ]; then ARGS="$ARGS --limit $LIMIT"; fi
-          if [ -n "$FORCE_SLUG" ]; then ARGS="$ARGS --force $FORCE_SLUG"; fi
-          if [ "$DRY_RUN" = "true" ]; then ARGS="$ARGS --check"; fi
+          if [ -n "$LIMIT" ]; then
+            case "$LIMIT" in (*[!0-9]*) echo "::error::limit 은 숫자여야 합니다"; exit 1;; esac
+            ARGS="$ARGS --limit $LIMIT"
+          fi
+          if [ -n "$FORCE_SLUG" ]; then
+            case "$FORCE_SLUG" in (*[!a-z0-9-]*) echo "::error::force_slug 형식 오류"; exit 1;; esac
+            ARGS="$ARGS --force $FORCE_SLUG"
+          fi
+          if [ "$MODE" != "live" ]; then ARGS="$ARGS --check"; fi
           node tools/catblog-sync/fetch.mjs $ARGS
           if git status --porcelain tools/catblog-sync/incoming assets/catblog | grep -q .; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -58,7 +79,7 @@ jobs:
           fi
 
       - name: Commit staged sources to master
-        if: steps.detect.outputs.changed == 'true'
+        if: ${{ steps.mode.outputs.mode == 'live' && steps.detect.outputs.changed == 'true' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -70,13 +91,18 @@ jobs:
       # pending 이 남아 있으면 이번에 변경이 없어도 항상 실행한다(멱등). 이전 실행에서 이슈 생성이 실패한 고아 항목을 복구한다.
       - name: Create per-post issues and delegate to Copilot
         env:
-          GH_TOKEN: ${{ secrets.CATBLOG_AGENT_TOKEN }}
+          GH_TOKEN: ${{ secrets.CATBLOG_AGENT_TOKEN || github.token }}
+          HAS_PAT: ${{ secrets.CATBLOG_AGENT_TOKEN != '' }}
+          MODE: ${{ steps.mode.outputs.mode }}
           CATBLOG_SYNC: ${{ vars.CATBLOG_SYNC }}
           CATBLOG_AGENT_MODEL: ${{ vars.CATBLOG_AGENT_MODEL }}
           CATBLOG_MAX_NEW: ${{ vars.CATBLOG_MAX_NEW }}
           CATBLOG_MAX_IN_FLIGHT: ${{ vars.CATBLOG_MAX_IN_FLIGHT }}
           CATBLOG_MAX_ATTEMPTS: ${{ vars.CATBLOG_MAX_ATTEMPTS }}
-          DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          if [ -z "$GH_TOKEN" ]; then echo "::error::CATBLOG_AGENT_TOKEN(PAT)이 필요합니다. GITHUB_TOKEN 으로는 Copilot 할당이 안 됩니다."; exit 1; fi
-          if [ "$DRY_RUN" = "true" ]; then node tools/catblog-sync/assign-copilot.mjs --dry-run; else node tools/catblog-sync/assign-copilot.mjs; fi
+          if [ "$MODE" = "live" ]; then
+            if [ "$HAS_PAT" != "true" ]; then echo "::error::CATBLOG_AGENT_TOKEN(PAT)이 필요합니다. GITHUB_TOKEN 으로는 Copilot 할당이 안 됩니다."; exit 1; fi
+            node tools/catblog-sync/assign-copilot.mjs
+          else
+            node tools/catblog-sync/assign-copilot.mjs --dry-run
+          fi
