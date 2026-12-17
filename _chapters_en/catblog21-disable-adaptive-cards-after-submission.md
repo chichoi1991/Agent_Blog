@@ -15,7 +15,7 @@ canonical_url: "https://microsoft.github.io/mcscatblog/posts/disable-adaptive-ca
 ---
 
 <div class="info-box note" markdown="1">
-**Original article** — This article is based on [Disabling Adaptive Cards After Submission in Copilot Studio Agents](https://microsoft.github.io/mcscatblog/posts/disable-adaptive-cards-after-submission/) by mmonisha on [The Custom Engine](https://microsoft.github.io/mcscatblog/) (2026-11-11). The original wording takes precedence.
+This is an adapted republication of [Disabling Adaptive Cards After Submission in Copilot Studio Agents](https://microsoft.github.io/mcscatblog/posts/disable-adaptive-cards-after-submission/) by mmonisha on [The Custom Engine](https://microsoft.github.io/mcscatblog/) (2026-11-11), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Formatting and links were adapted for this site; it is not endorsed by the original author. The original wording takes precedence.
 </div>
 
 <figure class="screenshot">

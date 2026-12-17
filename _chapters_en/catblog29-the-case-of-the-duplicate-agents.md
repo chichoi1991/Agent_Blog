@@ -15,37 +15,8 @@ canonical_url: "https://microsoft.github.io/mcscatblog/posts/the-case-of-the-dup
 ---
 
 <div class="info-box note" markdown="1">
-**Original article** — This article is based on [The Case of the Duplicate Agents](https://microsoft.github.io/mcscatblog/posts/the-case-of-the-duplicate-agents/) by Microsoft Copilot Studio CAT (ericsche and maxime-vignal) on [The Custom Engine](https://microsoft.github.io/mcscatblog/) (2026-12-01). The original wording takes precedence.
+This is an adapted republication of [The Case of the Duplicate Agents](https://microsoft.github.io/mcscatblog/posts/the-case-of-the-duplicate-agents/) by Microsoft Copilot Studio CAT (ericsche and maxime-vignal) on [The Custom Engine](https://microsoft.github.io/mcscatblog/) (2026-12-01), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Formatting and links were adapted for this site; it is not endorsed by the original author. The original wording takes precedence.
 </div>
-
-<style>
-article > header .preview-img {
-  aspect-ratio: auto;
-  height: auto;
-}
-article > header .preview-img img {
-  height: auto;
-}
-.content > p.text-center {
-  margin-inline: auto;
-}
-#publishing-comparison li + li {
-  border-top: 1px solid var(--main-border-color, #e1dfdd);
-  padding-top: 0.75rem;
-}
-@supports (grid-template-rows: subgrid) {
-  #publishing-comparison > section {
-    display: grid;
-    grid-template-rows: subgrid;
-    grid-row: span 8;
-  }
-  #publishing-comparison ul {
-    display: grid;
-    grid-template-rows: subgrid;
-    grid-row: span 7;
-  }
-}
-</style>
 
 We were working with a customer whose users were seeing the same agent twice in Copilot. Same name, same icon, two cards, and one perfectly reasonable question: **which one are we supposed to use?** They wanted to roll out an agent, not give everyone a spot-the-difference exercise.
 
@@ -200,23 +171,38 @@ The diagram below shows those choices and the registry behavior observed in this
 - Both routes lead to Microsoft 365 admin center management, plus Teams admin center where required, and enterprise discovery and installation under Built by your org.
 - With a separate ZIP upload, if the same users also see the explicitly shared maker listing, they see two cards under Shared with you and Built by your org. Otherwise, org users have one discovery route, and admins distinguish the two records with tags.
 
-```mermaid
-flowchart TD
-    strategy{"Choose the user experience<br/>Who owns distribution?"}
-    strategy -->|Team agent| maker["Publish, then use Share in Studio's main toolbar<br/>Add people or security groups"]
-    maker --> shared["Shared with you<br/>Visible to explicitly shared users"]
-
-    strategy -->|Enterprise agent| route{"Choose the org-publishing route"}
-    route -->|Integrated workflow| integrated["Studio submission + Agent 365 approval<br/>Unified agent: one registry entry"]
-    route -->|Separate ZIP upload| zip["Maker-shared + org-published identities<br/>Two registry entries"]
-
-    integrated --> admin["Microsoft 365 admin center<br/>Plus Teams admin center where required"]
-    zip -->|Org-published entry| admin
-    admin --> org["Built by your org<br/>Enterprise discovery and installation"]
-
-    zip -.-> overlap{"Same end users also see<br/>the explicitly shared maker listing?"}
-    overlap -->|Yes| duplicate["Shared with you + Built by your org<br/>Two cards and user confusion"]
-    overlap -->|No| clear["One discovery route for org users<br/>Admin distinguishes the two records with tags"]
+```text
+Choose the user experience: who owns distribution?
+|
++-- Team agent
+|     Publish, then use Share in Studio's main toolbar
+|     (add people or security groups)
+|     -> Shared with you
+|        (visible to explicitly shared users)
+|
++-- Enterprise agent
+      Choose the org-publishing route
+      |
+      +-- Integrated workflow
+      |     Studio submission + Agent 365 approval
+      |     (unified agent: one registry entry)
+      |     -> Microsoft 365 admin center
+      |        (plus Teams admin center where required)
+      |        -> Built by your org
+      |           (enterprise discovery and installation)
+      |
+      +-- Separate ZIP upload
+            Maker-shared + org-published identities
+            (two registry entries)
+            -> (org-published entry) Microsoft 365 admin center
+               (plus Teams admin center where required)
+               -> Built by your org
+                  (enterprise discovery and installation)
+            ..> Do the same end users also see the explicitly shared maker listing?
+                Yes: Shared with you + Built by your org
+                     (two cards and user confusion)
+                No:  One discovery route for org users
+                     (admin distinguishes the two records with tags)
 ```
 
 **For an enterprise rollout, use the integrated Studio-to-Agent 365 approval workflow where possible, then manage distribution in MAC, accounting for the tenant's Teams/Copilot unification status.** Use [**Available to** and **Installed for**](https://learn.microsoft.com/en-us/microsoft-agent-365/admin/agent-details#agent-availability-and-installation) for discovery and preinstallation, and [**Pin for users**](https://learn.microsoft.com/en-us/microsoft-agent-365/admin/agent-details#view-agent-details) where supported. Include the required Teams admin actions described in Part 1.

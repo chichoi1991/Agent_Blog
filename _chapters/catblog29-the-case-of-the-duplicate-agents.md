@@ -17,35 +17,6 @@ canonical_url: "https://microsoft.github.io/mcscatblog/posts/the-case-of-the-dup
 **원문 번역 게시물** — 이 글은 [The Custom Engine](https://microsoft.github.io/mcscatblog/)(Microsoft Copilot Studio CAT)의 ericsche와 maxime-vignal이 작성한 [The Case of the Duplicate Agents](https://microsoft.github.io/mcscatblog/posts/the-case-of-the-duplicate-agents/)(2026-12-01)을 한글로 옮긴 것입니다. 원문 표현이 우선합니다.
 </div>
 
-<style>
-article > header .preview-img {
-  aspect-ratio: auto;
-  height: auto;
-}
-article > header .preview-img img {
-  height: auto;
-}
-.content > p.text-center {
-  margin-inline: auto;
-}
-#publishing-comparison li + li {
-  border-top: 1px solid var(--main-border-color, #e1dfdd);
-  padding-top: 0.75rem;
-}
-@supports (grid-template-rows: subgrid) {
-  #publishing-comparison > section {
-    display: grid;
-    grid-template-rows: subgrid;
-    grid-row: span 8;
-  }
-  #publishing-comparison ul {
-    display: grid;
-    grid-template-rows: subgrid;
-    grid-row: span 7;
-  }
-}
-</style>
-
 한 고객과 함께 일하던 중 사용자들이 Copilot에서 같은 에이전트를 두 번 보게 되었습니다. 이름도 아이콘도 같은 카드가 두 개였고, 당연한 질문이 나왔습니다. **어느 쪽을 사용해야 할까요?** 고객은 에이전트를 배포하고 싶었지, 모두에게 틀린 그림 찾기를 시키고 싶었던 게 아닙니다.
 
 너무 열정적으로 눌린 **Publish** 버튼을 탓하기 전에, Microsoft Copilot Studio(MCS)에서 만들고 [**Microsoft Copilot harness**](https://learn.microsoft.com/en-us/microsoft-copilot-studio/harnesses-overview#microsoft-copilot-harness)로 구동되는 작은 날씨 에이전트의 여정을 되짚어 보기로 했습니다. **Teams + Microsoft 365** 채널을 거쳐 Microsoft 365 관리 센터까지, 중간에는 ZIP 파일도 등장합니다. *자, 안내를 따라가 보시죠(suivez le guide).*
@@ -199,23 +170,38 @@ Microsoft Copilot harness는 [개별 사용자, 보안 그룹 또는 조직과�
 - 두 경로 모두 Microsoft 365 관리 센터와 필요한 경우 Teams 관리 센터에서 관리하며, Built by your org에서 엔터프라이즈 검색과 설치를 제공합니다.
 - ZIP을 별도로 업로드할 때 같은 최종 사용자가 명시적으로 공유된 제작자 목록도 본다면 Shared with you와 Built by your org에 카드 두 개가 나타나 혼란이 생깁니다. 그렇지 않으면 조직 사용자는 하나의 검색 경로를 사용하고 관리자는 태그로 두 레코드를 구별합니다.
 
-```mermaid
-flowchart TD
-    strategy{"Choose the user experience<br/>Who owns distribution?"}
-    strategy -->|Team agent| maker["Publish, then use Share in Studio's main toolbar<br/>Add people or security groups"]
-    maker --> shared["Shared with you<br/>Visible to explicitly shared users"]
-
-    strategy -->|Enterprise agent| route{"Choose the org-publishing route"}
-    route -->|Integrated workflow| integrated["Studio submission + Agent 365 approval<br/>Unified agent: one registry entry"]
-    route -->|Separate ZIP upload| zip["Maker-shared + org-published identities<br/>Two registry entries"]
-
-    integrated --> admin["Microsoft 365 admin center<br/>Plus Teams admin center where required"]
-    zip -->|Org-published entry| admin
-    admin --> org["Built by your org<br/>Enterprise discovery and installation"]
-
-    zip -.-> overlap{"Same end users also see<br/>the explicitly shared maker listing?"}
-    overlap -->|Yes| duplicate["Shared with you + Built by your org<br/>Two cards and user confusion"]
-    overlap -->|No| clear["One discovery route for org users<br/>Admin distinguishes the two records with tags"]
+```text
+사용자 경험 선택: 배포를 누가 맡는가?
+|
++-- 팀 에이전트
+|     게시한 다음 Studio 기본 도구 모음의 Share 사용
+|     (사용자나 보안 그룹 추가)
+|     -> Shared with you
+|        (명시적으로 공유받은 사용자에게 표시)
+|
++-- 엔터프라이즈 에이전트
+      조직 게시 경로 선택
+      |
+      +-- 통합 워크플로
+      |     Studio 제출 + Agent 365 승인
+      |     (통합 에이전트: 레지스트리 항목 1개)
+      |     -> Microsoft 365 관리 센터
+      |        (필요한 경우 Teams 관리 센터 포함)
+      |        -> Built by your org
+      |           (엔터프라이즈 검색 및 설치)
+      |
+      +-- 별도 ZIP 업로드
+            제작자 공유 + 조직 게시 ID
+            (레지스트리 항목 2개)
+            -> (조직 게시 항목) Microsoft 365 관리 센터
+               (필요한 경우 Teams 관리 센터 포함)
+               -> Built by your org
+                  (엔터프라이즈 검색 및 설치)
+            ..> 같은 최종 사용자가 명시적으로 공유된 제작자 목록도 보는가?
+                예: Shared with you + Built by your org
+                    (카드 두 개, 사용자 혼란)
+                아니요: 조직 사용자는 하나의 검색 경로 사용
+                    (관리자는 태그로 두 레코드 구별)
 ```
 
 **엔터프라이즈 배포에서는 가능한 한 Studio에서 Agent 365 승인으로 이어지는 통합 워크플로를 사용한 다음, 테넌트의 Teams/Copilot 통합 상태를 고려하여 MAC에서 배포를 관리하세요.** 검색과 사전 설치에는 [**Available to** 및 **Installed for**](https://learn.microsoft.com/en-us/microsoft-agent-365/admin/agent-details#agent-availability-and-installation)를, 지원되는 경우 [**Pin for users**](https://learn.microsoft.com/en-us/microsoft-agent-365/admin/agent-details#view-agent-details)를 사용합니다. 1부에서 설명한 필요한 Teams 관리자 작업도 포함하세요.

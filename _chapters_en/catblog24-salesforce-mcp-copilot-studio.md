@@ -15,7 +15,7 @@ canonical_url: "https://microsoft.github.io/mcscatblog/posts/salesforce-mcp-copi
 ---
 
 <div class="info-box note" markdown="1">
-**Original article** — This article is based on [Connecting Salesforce's Hosted MCP Server to Copilot Studio](https://microsoft.github.io/mcscatblog/posts/salesforce-mcp-copilot-studio/) by Marcus Castro (@MarcusCastroMSFT) on [The Custom Engine](https://microsoft.github.io/mcscatblog/) (2026-10-14). The original wording takes precedence.
+This is an adapted republication of [Connecting Salesforce's Hosted MCP Server to Copilot Studio](https://microsoft.github.io/mcscatblog/posts/salesforce-mcp-copilot-studio/) by Marcus Castro (@MarcusCastroMSFT) on [The Custom Engine](https://microsoft.github.io/mcscatblog/) (2026-10-14), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Formatting and links were adapted for this site; it is not endorsed by the original author. The original wording takes precedence.
 </div>
 
 <figure class="screenshot">

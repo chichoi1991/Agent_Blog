@@ -1,5 +1,6 @@
 ---
 layout: "chapter"
+date: 2026-10-21
 title: "두 Copilot Studio 하네스를 위한 하나의 SDK 클라이언트 (미리 보기)"
 short_title: "두 하네스를 위한 SDK 클라이언트"
 description: "Microsoft Entra ID 로그인으로 두 Copilot Studio 하네스의 사용자 지정 클라이언트를 만들고 GitHub Copilot 하네스 에이전트의 추론과 도구 호출을 표시합니다."

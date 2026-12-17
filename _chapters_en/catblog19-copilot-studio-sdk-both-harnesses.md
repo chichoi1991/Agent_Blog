@@ -1,6 +1,7 @@
 ---
 layout: "chapter"
 lang: en
+date: 2026-10-21
 title: "One SDK Client for Both Copilot Studio Harnesses (Preview)"
 short_title: "One SDK Client for Both Harnesses"
 description: "Build custom clients for both Copilot Studio harnesses with Microsoft Entra ID sign-in, plus reasoning and tool calls from GitHub Copilot-harness agents."
@@ -14,7 +15,7 @@ canonical_url: "https://microsoft.github.io/mcscatblog/posts/copilot-studio-sdk-
 ---
 
 <div class="info-box note" markdown="1">
-**Original article** — This article is based on [One SDK Client for Both Copilot Studio Harnesses (Preview)](https://microsoft.github.io/mcscatblog/posts/copilot-studio-sdk-both-harnesses/) by adilei on [The Custom Engine](https://microsoft.github.io/mcscatblog/) (2026-10-21). The original wording takes precedence.
+This is an adapted republication of [One SDK Client for Both Copilot Studio Harnesses (Preview)](https://microsoft.github.io/mcscatblog/posts/copilot-studio-sdk-both-harnesses/) by adilei on [The Custom Engine](https://microsoft.github.io/mcscatblog/) (2026-10-21), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Formatting and links were adapted for this site; it is not endorsed by the original author. The original wording takes precedence.
 </div>
 
 <figure class="screenshot">

@@ -15,7 +15,7 @@ canonical_url: "https://microsoft.github.io/mcscatblog/posts/call-ghcp-harness-a
 ---
 
 <div class="info-box note" markdown="1">
-**Original article** — This article is based on [Call Microsoft Copilot Harness Agents from Other Copilot Studio Agents with MCP and A2A](https://microsoft.github.io/mcscatblog/posts/call-ghcp-harness-agents-mcp-a2a/) by ssivaraman on [The Custom Engine](https://microsoft.github.io/mcscatblog/) (2026-11-12). The original wording takes precedence.
+This is an adapted republication of [Call Microsoft Copilot Harness Agents from Other Copilot Studio Agents with MCP and A2A](https://microsoft.github.io/mcscatblog/posts/call-ghcp-harness-agents-mcp-a2a/) by ssivaraman on [The Custom Engine](https://microsoft.github.io/mcscatblog/) (2026-11-12), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Formatting and links were adapted for this site; it is not endorsed by the original author. The original wording takes precedence.
 </div>
 
 <figure class="screenshot">

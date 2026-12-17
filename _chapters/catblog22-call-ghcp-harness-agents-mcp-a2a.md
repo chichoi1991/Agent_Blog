@@ -18,7 +18,7 @@ canonical_url: "https://microsoft.github.io/mcscatblog/posts/call-ghcp-harness-a
 </div>
 
 <figure class="screenshot">
-  <img src="{{ '/assets/catblog/call-ghcp-harness-agents-mcp-a2a/header.png' | relative_url }}" alt="가운데 있는 Microsoft Copilot harness 에이전트가 두 엔드포인트를 제공합니다. 표준 에이전트는 MCP를 통해, 다른 환경의 Microsoft Copilot harness 에이전트는 A2A를 통해 호출합니다. 두 호출 모두 로그인한 사용자로 Microsoft Entra ID를 거칩니다." loading="lazy" onerror="this.style.display='none';this.parentNode.class.add('pending')">
+  <img src="{{ '/assets/catblog/call-ghcp-harness-agents-mcp-a2a/header.png' | relative_url }}" alt="가운데 있는 Microsoft Copilot harness 에이전트가 두 엔드포인트를 제공합니다. 표준 에이전트는 MCP를 통해, 다른 환경의 Microsoft Copilot harness 에이전트는 A2A를 통해 호출합니다. 두 호출 모두 로그인한 사용자로 Microsoft Entra ID를 거칩니다." loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">
 </figure>
 
 운영 중인 표준 Copilot Studio 에이전트가 있습니다. 잘 작동하고 사람들이 사용하고 있으며, 아무도 이를 다시 만들고 싶어 하지 않습니다. 한편 새로운 에이전트는 흔히 다른 팀이 다른 환경에서 [Microsoft Copilot harness](https://learn.microsoft.com/en-us/microsoft-copilot-studio/harnesses-overview)(이전의 GitHub Copilot harness)를 기반으로 만들고 있습니다.

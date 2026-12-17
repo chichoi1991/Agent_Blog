@@ -15,7 +15,7 @@ canonical_url: "https://microsoft.github.io/mcscatblog/posts/reading-github-copi
 ---
 
 <div class="info-box note" markdown="1">
-**Original article** — This article is based on [Inside Microsoft Copilot harness Transcripts: Reasoning, Tools, and Turn Lifecycles](https://microsoft.github.io/mcscatblog/posts/reading-github-copilot-harness-transcripts/) by Ravikiran Patil (@patilravikiran) on [The Custom Engine](https://microsoft.github.io/mcscatblog/) (2026-08-23). The original wording takes precedence.
+This is an adapted republication of [Inside Microsoft Copilot harness Transcripts: Reasoning, Tools, and Turn Lifecycles](https://microsoft.github.io/mcscatblog/posts/reading-github-copilot-harness-transcripts/) by Ravikiran Patil (@patilravikiran) on [The Custom Engine](https://microsoft.github.io/mcscatblog/) (2026-08-23), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Formatting and links were adapted for this site; it is not endorsed by the original author. The original wording takes precedence.
 </div>
 
 <figure class="screenshot">
@@ -158,20 +158,20 @@ Treat the identity-field distinction as a heuristic, not a role contract. First 
 
 The typical shape of a turn looks like this.
 
-```mermaid
-sequenceDiagram
-    participant U as User
-    participant H as Copilot harness
-    participant K as Knowledge / Skill / Tool
-
-    U->>H: message
-    H->>H: ThinkingTrace
-    H->>K: ToolCallTrace:Started
-    K-->>H: ToolCallTrace status stream
-    K-->>H: ToolCallTrace:Completed or Failed
-    H->>H: More reasoning if needed
-    H-->>U: message
-    H->>H: turn.complete
+```text
+  User           Copilot harness                      Knowledge / Skill / Tool
+    |                   |                                         |
+    |-- message ------->|                                         |
+    |                   |--+ ThinkingTrace                        |
+    |                   |<-+                                      |
+    |                   |-- ToolCallTrace:Started --------------->|
+    |                   |<-- ToolCallTrace status stream ---------|
+    |                   |<-- ToolCallTrace:Completed or Failed ---|
+    |                   |--+ More reasoning if needed             |
+    |                   |<-+                                      |
+    |<-- message -------|                                         |
+    |                   |--+ turn.complete                        |
+    |                   |<-+                                      |
 ```
 
 The diagram is a reading guide, not a fixed sequence. Reasoning can arrive in several chunks, and calls can fire back to back, immediately after a failure, or at the very start of a turn. Some calls include an intermediate status stream. A skill can produce a great many sandbox events, and a completion can land in a later split row.

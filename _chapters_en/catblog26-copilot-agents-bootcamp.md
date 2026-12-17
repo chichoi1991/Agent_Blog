@@ -18,7 +18,7 @@ image:
 ---
 
 <div class="info-box note" markdown="1">
-**Original article** — This article is based on [Inside the Copilot & Agents Bootcamp: Every Session and Lab, Ready for You to Run](https://microsoft.github.io/mcscatblog/posts/copilot-agents-bootcamp/) by chrisgarty on [The Custom Engine](https://microsoft.github.io/mcscatblog/) (2026-11-21). The original wording takes precedence.
+This is an adapted republication of [Inside the Copilot & Agents Bootcamp: Every Session and Lab, Ready for You to Run](https://microsoft.github.io/mcscatblog/posts/copilot-agents-bootcamp/) by chrisgarty on [The Custom Engine](https://microsoft.github.io/mcscatblog/) (2026-11-21), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Formatting and links were adapted for this site; it is not endorsed by the original author. The original wording takes precedence.
 </div>
 
 People often ask us some version of the same question: "Our people are working in Copilot Chat, Cowork, and agents. A few people are sharing prompts and skills, and a few makers are building agents. How do we help more people in the organization understand the breadth of capabilities in the Copilot ecosystem and make it something the whole organization can rely on?"

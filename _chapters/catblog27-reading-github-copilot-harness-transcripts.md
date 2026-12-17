@@ -157,20 +157,20 @@ ID 필드를 이용한 구분은 역할에 대한 보장이 아니라 경험적 
 
 일반적인 턴의 형태는 다음과 같습니다.
 
-```mermaid
-sequenceDiagram
-    participant U as User
-    participant H as Copilot harness
-    participant K as Knowledge / Skill / Tool
-
-    U->>H: message
-    H->>H: ThinkingTrace
-    H->>K: ToolCallTrace:Started
-    K-->>H: ToolCallTrace status stream
-    K-->>H: ToolCallTrace:Completed or Failed
-    H->>H: More reasoning if needed
-    H-->>U: message
-    H->>H: turn.complete
+```text
+  User           Copilot harness                      Knowledge / Skill / Tool
+    |                   |                                         |
+    |-- message ------->|                                         |
+    |                   |--+ ThinkingTrace                        |
+    |                   |<-+                                      |
+    |                   |-- ToolCallTrace:Started --------------->|
+    |                   |<-- ToolCallTrace status stream ---------|
+    |                   |<-- ToolCallTrace:Completed or Failed ---|
+    |                   |--+ More reasoning if needed             |
+    |                   |<-+                                      |
+    |<-- message -------|                                         |
+    |                   |--+ turn.complete                        |
+    |                   |<-+                                      |
 ```
 
 이 다이어그램은 읽기 위한 안내이지 고정된 순서가 아닙니다. 추론은 여러 조각으로 도착할 수 있으며, 호출은 연달아 실행되거나 실패 직후 또는 턴이 시작되자마자 실행될 수 있습니다. 일부 호출에는 중간 상태 스트림이 포함됩니다. 스킬은 매우 많은 샌드박스 이벤트를 생성할 수 있고, 완료 이벤트가 나중에 분할된 행에 들어갈 수도 있습니다.
