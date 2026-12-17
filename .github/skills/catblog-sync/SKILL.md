@@ -67,11 +67,14 @@ node tools/catblog-sync/fetch.mjs             # incoming/ 에 원문 스테이�
 ### 2) 게시물 생성 (Copilot 이 각 incoming 글을 한/영 두 벌로 처리)
 `incoming/_manifest.json` 의 각 item 에 대해:
 1. `incoming/<slug>.md` 원문을 읽는다(원문 frontmatter 에 title·date·author·categories 있음).
-2. **order 번호 할당**: 기존 `_chapters/catblog*.md` 를 스캔해 최대 `order`+1 (없으면 1).
-3. `_chapters/catblogNN-<slug>.md` 생성(한국어) — 아래 **출력 규칙** 준수.
-4. `_chapters_en/catblogNN-<slug>.md` 생성(영어, **파일명 동일**) — 아래 **영문판 규칙** 준수.
-5. 두 파일 모두 만든 뒤 `incoming/<slug>.md` 를 삭제하고 `state.json` 의 `processed` 에 `<slug>` 추가.
-6. 처리한 item 을 `incoming/_manifest.json` 에서 제거(또는 status 를 `published` 로).
+2. **order**: 원문 발행일(`source_published`)을 숫자 8자리로 쓴다(예: 2026-12-16 → `order: 20261216`).
+   기존 최댓값+1 로 계산하지 않는다 — PR 이 동시에 여러 개 열려도 충돌·중복이 생기지 않게 하기 위함.
+3. `_chapters/catblog-<slug>.md` 생성(한국어, **파일명에 번호를 붙이지 않는다**) — 아래 **출력 규칙** 준수.
+4. `_chapters_en/catblog-<slug>.md` 생성(영어, **파일명 동일**) — 아래 **영문판 규칙** 준수.
+5. **이 두 파일 외에는 아무것도 추가·수정·삭제하지 않는다.** `incoming/**`, `state.json`, `_manifest.json`, `.github/**`,
+   다른 챕터는 건드리지 않는다. 게시 후 정리(state 갱신·incoming 삭제)는 master 의 `reconcile` 이 수행한다.
+6. `node tools/catblog-sync/validate.mjs --slug <slug>` 와 `node tools/i18n/check-parity.mjs` 가 통과하는지 확인한다.
+   (자동 게시 봇이 같은 검증을 돌려 통과하면 사람 없이 병합한다. 통과하지 못하면 PR 에 오류 목록이 댓글로 달린다.)
 
 > **한 벌만 만들고 끝내지 않는다.** 영문판이 빠지면 `/en/` 사이드바에 글이 나타나지 않고
 > 한국어판의 언어 토글이 영문 홈으로 폴백된다. `i18n-parity` 체크가 이를 잡아낸다.
@@ -95,19 +98,22 @@ bundle exec jekyll build
 ```yaml
 ---
 layout: "chapter"
+date: <source_published, YYYY-MM-DD>
 title: "<한글 번역 제목>"
 short_title: "<사이드바용 짧은 제목>"
 description: "<한글 요약 1문장>"
-order: <숫자>
+order: <source_published 를 숫자 8자리로, 예: 20261216>
 category: "catblog"
 source_url: "https://microsoft.github.io/mcscatblog/posts/<slug>/"
 source_author: "<원저자 — 원문 author 그대로>"
 source_published: "<YYYY-MM-DD>"
 source_blog: "The Custom Engine (Microsoft Copilot Studio CAT)"
 canonical_url: "https://microsoft.github.io/mcscatblog/posts/<slug>/"
+source_sha: "<manifest 의 source_sha — 이슈에 적힌 값 그대로>"
 ---
 ```
-- `order` 는 **숫자**로(문자열이면 Liquid `sort` 가 10<2 로 깨짐).
+- `date` 는 **필수**(홈·목록 정렬이 이 값에 기댄다). `source_published` 와 같아야 한다.
+- `order` 는 **따옴표 없는 정수**(문자열이면 Liquid `sort` 가 10<2 로 깨짐). 8자리(YYYYMMDD)면 사이드바가 번호를 붙이지 않고 발행일 순으로 정렬한다.
 - `source_url`·`source_author`·`source_published` 는 `_manifest.json`/원문 frontmatter 값 사용.
 
 ### 본문 최상단 — 원문 안내 콜아웃 (필수)
@@ -152,16 +158,18 @@ frontmatter 바로 다음, 본문 맨 위에 삽입:
 ---
 layout: "chapter"
 lang: en
+date: <한국어판과 동일>
 title: "<원문 제목 그대로 또는 자연스러운 영문 제목>"
 short_title: "<사이드바용 짧은 영문 제목>"
 description: "<영문 요약 1문장>"
-order: <한국어판과 동일한 숫자>
+order: <한국어판과 동일한 숫자(YYYYMMDD)>
 category: "catblog"
 source_url: "https://microsoft.github.io/mcscatblog/posts/<slug>/"
 source_author: "<원저자 — 원문 author 그대로>"
 source_published: "<YYYY-MM-DD>"
 source_blog: "The Custom Engine (Microsoft Copilot Studio CAT)"
 canonical_url: "https://microsoft.github.io/mcscatblog/posts/<slug>/"
+source_sha: "<한국어판과 동일>"
 ---
 ```
 - **`lang: en` 필수.** 없으면 영문 레이아웃·사이드바가 적용되지 않는다.
@@ -186,17 +194,21 @@ The original wording takes precedence.
 - Chirpy IAL(`{: .shadow }` 등) 제거, `{% post_url %}` → 절대 URL 치환, mermaid → ASCII/표 대체는
   한국어판과 동일하게 적용한다.
 
-## state.json / incoming 규칙
-- `state.json` `processed` 에 slug 가 있으면 `fetch.mjs` 가 **다시 감지하지 않는다** → 게시 완료 시 반드시 추가.
-- 번역이 끝난 `incoming/<slug>.md` 는 삭제. 남겨두면 다음 PR 에 계속 따라온다.
-- 재번역이 필요하면 `state.json` 에서 slug 제거 후 `fetch.mjs` 재실행.
+## state.json / incoming 규칙 (자동 게시 모드)
+- **번역 PR 은 `state.json`·`incoming/**`·`_manifest.json` 을 절대 수정하지 않는다.** 이 파일들의 쓰기 주체는 master 의
+  `fetch.mjs`(스테이징)와 `reconcile.mjs`(게시 확인 후 정리) 뿐이다. 그래야 PR 이 며칠 쌓여도 서로 충돌하지 않는다.
+- 게시(ko/en 짝이 master 에 존재)가 확인되면 `reconcile.mjs` 가 `processed` 에 slug 추가, manifest 항목 제거, `incoming/<slug>.md` 삭제를 한다.
+- 재번역이 필요하면: `gh workflow run catblog-sync.yml -f force_slug=<slug>` (또는 `node tools/catblog-sync/fetch.mjs --force <slug>`).
+- 게시 취소: `gh workflow run catblog-revert.yml -f slug=<slug> -f reason="..."`.
 
 ## 함정 / 주의
 - **영문판 누락 금지** — `_chapters/` 와 `_chapters_en/` 에 **같은 파일명**으로 둘 다 만든다.
   한쪽만 만들면 언어 토글이 홈으로 폴백되고 `i18n-parity` 체크가 실패한다.
 - **한/영 `order` 불일치 금지** — 두 파일의 `order` 가 다르면 사이드바 순서가 언어별로 어긋난다.
 - **원저자·출처 누락 금지** — frontmatter + 상단 콜아웃 둘 다 필수(조직 내부 공개 게시 정책).
-- **order 충돌**: 새 글은 항상 기존 최대 order+1. 수동으로 재정렬 시 전 챕터 order 재계산.
+- **order**: 신규 글은 `YYYYMMDD`(발행일)로 쓴다. 기존 글(1~18)의 순번 `order` 는 그대로 둔다(레거시 파일명 `catblogNN-` 도 유효).
+- **원문의 `<style>`·`<script>` 블록은 가져오지 않는다.** 코드/예시에 `{{`·`{%` 가 있으면 `{% raw %}…{% endraw %}` 로 감싼다(Jekyll 빌드 보호).
+- **자동 검증이 거부하는 것**: 허용 파일 2개 외의 변경, front matter 누락(date 포함), 출처 콜아웃·원저자 누락, 코드펜스 불균형, 허용되지 않은 HTML/Liquid, 이미지 누락, 한/영 구조 불일치.
 - **slug 파일명**: `_posts` 날짜-slug 규칙. raw 404 나면 published 날짜와 `_posts` 파일명이
   다른 경우 → `fetch.mjs` 의 날짜(`published`)를 실제 `_posts` 날짜로 맞춰 재시도.
 - **빌드 스타일 깨짐**: 서버 끄고 → `_site` 삭제 → 빌드 순서 엄수.

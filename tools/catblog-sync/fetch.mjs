@@ -18,6 +18,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { gitBlobSha, isPublished } from "./lib/util.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const INCOMING = join(HERE, "incoming");
@@ -38,6 +39,8 @@ const CUTOFF_DATE = process.env.CATBLOG_CUTOFF || "2026-07-01";
 
 const args = process.argv.slice(2);
 const CHECK = args.includes("--check");
+const forceIdx = args.indexOf("--force"); // --force <slug>: 이미 처리한 글도 다시 스테이징(재번역)
+const FORCE = forceIdx >= 0 ? args[forceIdx + 1] : null;
 const limitIdx = args.indexOf("--limit");
 const LIMIT = limitIdx >= 0 ? parseInt(args[limitIdx + 1], 10) : Infinity;
 
@@ -142,13 +145,13 @@ async function rawMarkdown(slug, published) {
   const date = (published || "").slice(0, 10);
   const url = `${RAW_BASE}/${date}-${slug}.md`;
   const res = await fetch(url);
-  if (res.ok) return { url, text: await res.text() };
+  if (res.ok) { const buf = Buffer.from(await res.arrayBuffer()); return { url, text: buf.toString("utf8"), sha: gitBlobSha(buf) }; }
   // 폴백: _posts 파일명 날짜가 published 와 다를 수 있으므로 slug 로 조회한다.
   const idx = await postsIndex();
   const hit = idx.get(slug);
   if (hit) {
     const r2 = await fetch(hit);
-    if (r2.ok) return { url: hit, text: await r2.text() };
+    if (r2.ok) { const buf = Buffer.from(await r2.arrayBuffer()); return { url: hit, text: buf.toString("utf8"), sha: gitBlobSha(buf) }; }
   }
   return { url, text: null, status: res.status };
 }
@@ -196,6 +199,12 @@ async function downloadImages(slug, md) {
       continue;
     }
     const buf = Buffer.from(await res.arrayBuffer());
+    // 공개 사이트에 그대로 배포되므로 이미지 확장자 허용목록·크기 상한을 둔다(SVG 는 스크립트가 들어 있으면 제외).
+    const unsafeSvg = /\.svg$/i.test(file) && /<script|\son[a-z]+\s*=|javascript:/i.test(buf.toString("utf8"));
+    if (!/\.(png|jpe?g|gif|webp|avif|svg)$/i.test(file) || unsafeSvg || buf.length > 15 * 1024 * 1024) {
+      console.warn(`::warning::허용되지 않는 형식/크기의 에셋 건너뜀: ${file} (${buf.length}B)`);
+      continue;
+    }
     writeFileSync(join(outDir, file), buf);
     mapped.push({ src, local: `assets/catblog/${slug}/${file}` });
     console.log(`    🖼️ ${file}`);
@@ -228,8 +237,9 @@ async function main() {
 
   // 3) 컷오프(포함) 이후 & 미처리 & 미스테이징 후보 (최신순)
   const candidates = posts
-    .filter((p) => p.lastmod && new Date(p.lastmod) >= cutoff)
-    .filter((p) => !done.has(p.slug) && !staged.has(p.slug))
+    .filter((p) => (FORCE ? p.slug === FORCE : p.lastmod && new Date(p.lastmod) >= cutoff))
+    // 이미 게시(챕터 짝 존재)된 글은 state.json 이 늦게 갱신돼도 다시 잡지 않는다.
+    .filter((p) => FORCE || (!done.has(p.slug) && !staged.has(p.slug) && !isPublished(p.slug)))
     .sort((a, b) => new Date(b.lastmod) - new Date(a.lastmod))
     .slice(0, LIMIT);
 
@@ -272,7 +282,7 @@ async function main() {
     : { items: [] };
 
   for (const e of fresh) {
-    const { url, text, status } = await rawMarkdown(e.slug, e.dateForFile);
+    const { url, text, status, sha } = await rawMarkdown(e.slug, e.dateForFile);
     if (!text) {
       console.warn(`::warning::원문 MD 다운로드 실패(${status}) ${url} — 건너뜀`);
       continue;
@@ -290,6 +300,8 @@ async function main() {
       categories: e.categories,
       summary: e.summary,
       raw_url: url,
+      source_path: `_posts/${url.split("/_posts/").pop()}`,
+      source_sha: sha,
       images,
       staged_at: new Date().toISOString(),
       status: "pending-translation",

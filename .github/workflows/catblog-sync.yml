@@ -1,21 +1,8 @@
-name: CAT blog sync (detect + assign Copilot)
+name: CAT blog sync (detect + per-post Copilot issues)
 
-# The Custom Engine(microsoft/mcscatblog) 공개 블로그의 신규 글을 주기적으로 감지해
-# 원문 Markdown·이미지를 스테이징(main 커밋)하고, 번역 작업을 GitHub Copilot coding
-# agent(copilot-swe-agent)에게 이슈로 위임한다. Copilot 이 번역 PR 을 자동 생성한다.
-# (A 방식 — 완전 자동화. 번역까지 Copilot 이 수행)
-#
-# 흐름:
-#   cron → fetch.mjs(감지·이미지 다운로드) → main 커밋 → assign-copilot.mjs(이슈+할당)
-#        → Copilot 번역 PR → 사람 검수 merge → Pages 배포
-#
-# 트리거:
-#   - schedule: 매일 2회 - 00:20 UTC(오전 9:20 KST), 12:20 UTC(오후 9:20 KST)
-#   - workflow_dispatch: 수동 실행(limit 지정 가능)
-#
-# 토큰(할당용):
-#   - 기본 GITHUB_TOKEN 으로 Copilot 할당이 안 되면, PAT(repo + issues 쓰기)을
-#     secret CATBLOG_AGENT_TOKEN 으로 추가하면 그걸 우선 사용한다.
+# 흐름: cron → fetch.mjs(감지·스테이징) → master 커밋 → assign-copilot.mjs(글 1건 = 이슈 1개, Copilot 할당)
+#       → Copilot 이 PR 을 연다 → catblog-publish.yml 이 검증·병합(사람 병합 없음) → Pages 배포
+# 일시 중지: gh variable set CATBLOG_SYNC --body off      (재개: gh variable delete CATBLOG_SYNC)
 
 on:
   schedule:
@@ -26,47 +13,70 @@ on:
       limit:
         description: "이번에 스테이징할 최신 신규 글 최대 건수(비우면 전부)"
         required: false
+      force_slug:
+        description: "이미 처리한 글을 다시 스테이징(재번역)할 slug"
+        required: false
+      dry_run:
+        description: "true 면 스테이징 커밋·이슈 생성 없이 계획만 출력"
+        required: false
+        default: "false"
 
 permissions:
-  contents: write
-  issues: write
-  pull-requests: write
+  contents: write            # 스테이징 커밋만. 이슈·Copilot 할당은 PAT(CATBLOG_AGENT_TOKEN)로 수행
+
+concurrency:
+  group: catblog-state          # master 의 state/manifest/incoming 을 쓰는 워크플로를 직렬화
+  cancel-in-progress: false
 
 jobs:
   detect-and-delegate:
+    if: ${{ vars.CATBLOG_SYNC != 'off' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - name: Checkout blog
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: "20"
 
       - name: Detect & stage new CAT posts (with images)
         id: detect
+        env:
+          LIMIT: ${{ inputs.limit }}
+          FORCE_SLUG: ${{ inputs.force_slug }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          LIMIT_ARG=""
-          if [ -n "${{ github.event.inputs.limit }}" ]; then LIMIT_ARG="--limit ${{ github.event.inputs.limit }}"; fi
-          node tools/catblog-sync/fetch.mjs $LIMIT_ARG
+          ARGS=""
+          if [ -n "$LIMIT" ]; then ARGS="$ARGS --limit $LIMIT"; fi
+          if [ -n "$FORCE_SLUG" ]; then ARGS="$ARGS --force $FORCE_SLUG"; fi
+          if [ "$DRY_RUN" = "true" ]; then ARGS="$ARGS --check"; fi
+          node tools/catblog-sync/fetch.mjs $ARGS
           if git status --porcelain tools/catblog-sync/incoming assets/catblog | grep -q .; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Commit staged sources to main
+      - name: Commit staged sources to master
         if: steps.detect.outputs.changed == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add tools/catblog-sync/incoming assets/catblog
           git commit -m "chore(catblog): stage new CAT posts for translation"
+          git pull --rebase origin master
           git push
 
-      - name: Delegate translation to Copilot
-        if: steps.detect.outputs.changed == 'true'
+      # pending 이 남아 있으면 이번에 변경이 없어도 항상 실행한다(멱등). 이전 실행에서 이슈 생성이 실패한 고아 항목을 복구한다.
+      - name: Create per-post issues and delegate to Copilot
         env:
-          GH_TOKEN: ${{ secrets.CATBLOG_AGENT_TOKEN || secrets.GITHUB_TOKEN }}
-        run: node tools/catblog-sync/assign-copilot.mjs
+          GH_TOKEN: ${{ secrets.CATBLOG_AGENT_TOKEN }}
+          CATBLOG_SYNC: ${{ vars.CATBLOG_SYNC }}
+          CATBLOG_AGENT_MODEL: ${{ vars.CATBLOG_AGENT_MODEL }}
+          CATBLOG_MAX_NEW: ${{ vars.CATBLOG_MAX_NEW }}
+          CATBLOG_MAX_IN_FLIGHT: ${{ vars.CATBLOG_MAX_IN_FLIGHT }}
+          CATBLOG_MAX_ATTEMPTS: ${{ vars.CATBLOG_MAX_ATTEMPTS }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "::error::CATBLOG_AGENT_TOKEN(PAT)이 필요합니다. GITHUB_TOKEN 으로는 Copilot 할당이 안 됩니다."; exit 1; fi
+          if [ "$DRY_RUN" = "true" ]; then node tools/catblog-sync/assign-copilot.mjs --dry-run; else node tools/catblog-sync/assign-copilot.mjs; fi

@@ -1,0 +1,46 @@
+name: CAT blog revert (unpublish one post)
+
+# 게시된 글 1건을 내린다: gh workflow run catblog-revert.yml -f slug=<slug> -f reason="잘못된 번역"
+# slug 는 state.processed 에 남으므로(= 묘비) 다시 자동 게시되지 않는다. 다시 올리려면 catblog-sync 의 force_slug 사용.
+
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: "게시 취소할 slug"
+        required: true
+      reason:
+        description: "사유(커밋 메시지에 기록)"
+        required: true
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: catblog-state
+  cancel-in-progress: false
+
+jobs:
+  revert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpublish
+        env:
+          SLUG: ${{ inputs.slug }}
+          REASON: ${{ inputs.reason }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          case "$SLUG" in (""|*[!a-z0-9-]*) echo "::error::slug 형식 오류"; exit 1;; esac
+          shopt -s nullglob
+          files=(_chapters/catblog-"$SLUG".md _chapters/catblog[0-9]*-"$SLUG".md _chapters_en/catblog-"$SLUG".md _chapters_en/catblog[0-9]*-"$SLUG".md)
+          if [ ${#files[@]} -eq 0 ]; then echo "::error::게시본이 없음: $SLUG"; exit 1; fi
+          git rm -q "${files[@]}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "revert(catblog): unpublish $SLUG - $REASON"
+          git pull --rebase origin master
+          git push
+          gh workflow run jekyll-gh-pages.yml --ref master     # GITHUB_TOKEN push 는 Pages 배포를 깨우지 않는다
