@@ -1,17 +1,16 @@
 ---
 layout: "chapter"
 lang: en
-date: 2026-03-17
-title: "Microsoft Learn MCP Server"
+title: "📚 Microsoft Learn MCP Server"
 short_title: "MS Learn MCP"
-description: "A Special Ops lab that connects the Microsoft Learn Docs MCP Server to a Copilot Studio agent for real-time documentation-grounded answers."
+description: "Connect the Microsoft Learn Docs MCP Server to a Copilot Studio agent for real-time documentation search and Skill-guided learning."
 order: 999
 category: "academy-labs"
 parent: "aspecialops"
 source_url: "https://microsoft.github.io/agent-academy/special-ops/ms-learn-mcp/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"
-source_published: "2026-08-10"
+source_published: "2026-10-29"
 canonical_url: "https://microsoft.github.io/agent-academy/special-ops/ms-learn-mcp/"
 ---
 
@@ -23,186 +22,204 @@ canonical_url: "https://microsoft.github.io/agent-academy/special-ops/ms-learn-m
 
 <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/Academy_LearnMCP_Badge.png' | relative_url }}" alt="Microsoft Learn MCP Badge" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Microsoft Learn MCP Badge</figcaption></figure>
 
-In this mission, **Operation Open Book**, you will connect the **Microsoft Learn Docs MCP Server** to a Copilot Studio agent so it can search Microsoft Learn documentation in real time. Instead of relying only on the model's internal memory, your agent can ground its answers in current official documentation.
+Welcome, agent. This mission is **Operation Open Book**: you'll connect the **Microsoft Learn Docs MCP Server** to a Copilot Studio agent, giving it real-time access to the entire Microsoft Learn documentation library. No more agents responding with outdated or hallucinated product information. Your agent is about to become the most well-read operative in the field.
 
 <div class="info-box note" markdown="1">
-**Important**: This mission is based on the Copilot Studio **New Experience**. If your screen looks different, turn on New Experience in the upper-right corner before continuing.
+**Important**: This mission uses the Microsoft Copilot harness. The screenshots and steps require an agent powered by the **Microsoft Copilot harness**. If your screen looks different, turn on **New Experience** in the upper-right corner before you continue.
+
+This harness was previously called the **GitHub Copilot harness**. The UI and screenshots may still show **GitHub Copilot** or **GitHub Copilot harness** while the rename rolls out; both refer to the Microsoft Copilot harness.
 </div>
 
-## 🔧 What you will build in this lab
+## 🎯 Mission objectives
 
-- A Copilot Studio agent connected to the Microsoft Learn Docs MCP Server
-- A connection that can use MCP tools such as `microsoft_docs_search`
-- An agent that answers Microsoft product questions based on official documentation
+- A Copilot Studio agent connected to the hosted Microsoft Learn Docs MCP Server
+- A working MCP connection that surfaces `microsoft_docs_search` and related tools to your agent
+- An agent capable of accurately answering questions about any Microsoft product using live documentation
+- **Bonus:** A reusable teaching Skill that turns documentation results into guided lessons and quizzes
 
 ## ⚙️ Prerequisites
 
-- Microsoft Copilot Studio trial or paid account
-- If you do not have an account, see [course setup](https://microsoft.github.io/agent-academy/recruit/00-course-setup/)
+- Microsoft Copilot Studio trial or paid account with access to the **Microsoft Copilot harness**. If you don't have an account, check out the [course setup](https://microsoft.github.io/agent-academy/recruit/00-course-setup/) instructions to see how to get a free trial.
 
 <div class="info-box note" markdown="1">
-**Note**: No local tool installation is required. The Microsoft Learn MCP Server is a remote server hosted by Microsoft.
+**Important — Microsoft Copilot harness billing**: This mission uses the **Microsoft Copilot harness in Microsoft Copilot Studio**, which uses usage-based billing. Building, testing in Preview, evaluating, and using the agent might consume **Copilot Credits**. Review the [Copilot Credits billing overview](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/billing-credit-overview) before you begin.
 </div>
 
 ### What is the Microsoft Learn MCP Server?
 
-The Microsoft Learn MCP Server is like giving your agent real-time access to a live documentation library. Instead of manually adding individual documents as knowledge, the agent can search and use documentation at the moment a user asks a question.
+Think of the Microsoft Learn MCP Server as a **live library card for your agent**. Instead of painstakingly adding individual Microsoft documentation sources as knowledge, you hand the agent a permanent card that lets it walk into the Microsoft Learn library and look anything up — right when a user asks.
 
-Server endpoint:
+The server is openly hosted by Microsoft at:
 
 ```text
 https://learn.microsoft.com/api/mcp
 ```
 
-This server implements the Model Context Protocol (MCP), an open standard that lets AI models call external tools in a consistent way.
+It implements the Model Context Protocol (MCP), an open standard that gives AI models a consistent way to call external tools. Because the Microsoft Learn server is **remote and publicly accessible**, you don't need to write a single line of backend code to use it. You just point Copilot Studio at the endpoint and start querying.
 
 ### What can it do?
 
-The primary tool, `microsoft_docs_search`, searches the Microsoft Learn index to find relevant documentation.
+Once connected, the server exposes tools your agent can invoke during a conversation. The primary tool is `microsoft_docs_search`, which queries the full Microsoft Learn documentation index and returns relevant content. Your agent can use this to:
 
 - Answer product questions about Power Platform, Azure, Microsoft 365, and more
 - Provide links to official, up-to-date documentation
 - Reduce hallucinations by grounding responses in real documentation
 
-You can also use the `microsoft_code_sample_search` tool to find code samples.
+There is also a `microsoft_code_sample_search` tool which browses Learn for relevant sample code to use.
 
 ### Why this matters
 
-Without external grounding, agents rely only on model memory, which can become outdated. Connecting an MCP server enables real-time search at response time, so the agent can generate answers based on the latest documentation.
+Without external grounding, agents rely on model memory, which can be outdated. But even adding the Microsoft Learn root URL as static knowledge has limits: it depends on periodic indexing, may miss deep or newly published pages, and does not perform live, intent-based retrieval for each question. The Microsoft Learn MCP Server solves that by letting your agent run real-time documentation searches at response time, so answers are based on the latest relevant pages, including newly released guidance and product updates.
 
 ## 🎯 Scenario
 
-The Zava team is building an internal support agent for Microsoft 365, Azure, and Power Platform questions. Instead of maintaining a manual knowledge base, they want to improve accuracy and freshness by searching Microsoft Learn in real time. You are the agent builder implementing this connection.
+Zava is building an internal agent to support employees with Microsoft 365, Azure, and Power Platform questions. Rather than manually curating a knowledge base of Microsoft product docs, the team wants their agent to pull answers directly from Microsoft Learn in real time — always accurate, always current. You are the agent builder tasked with wiring this up.
 
-## 🧪 Lab 1.1 - Create the support agent
+<div class="info-box note" markdown="1">
+**Note**: No local tooling required. The Microsoft Learn MCP Server is a **remote, hosted server**. This is one of the easiest ways to get started with MCP in Copilot Studio.
+</div>
 
-1. Sign in to [Microsoft Copilot Studio](https://copilotstudio.microsoft.com) and make sure New Experience is turned on in the upper-right corner.
-1. On the home screen, under **select what you want to build**, select **Agent**.
+## 🧪 Lab 1.1 - Create the Support Agent
 
-<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/1.1.01_new.png' | relative_url }}" alt="Create an agent" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Create an agent</figcaption></figure>
+The first step is to create a new Copilot Studio agent that will serve as the foundation for your Microsoft Learn-powered support agent.
 
-1. In **Name your agent** at the upper left, enter the following name.
+1. Navigate to [Microsoft Copilot Studio](https://copilotstudio.microsoft.com) and sign in. Ensure that the **New Experience** option is toggled on in the upper right-hand corner. Select **Agent** to create a new agent.
+
+<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/1.1.01_new.png' | relative_url }}" alt="Create Agent" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Create Agent</figcaption></figure>
+
+1. Copy and paste the following in the **Name your agent** value at the top left of the screen.
 
 ```text
 Microsoft Product Support
 ```
 
-<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-02.png' | relative_url }}" alt="Name your agent" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Enter the agent name</figcaption></figure>
+<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-02.png' | relative_url }}" alt="Name your agent" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Name your agent</figcaption></figure>
 
-1. The agent is saved automatically. If needed, select **Save** in the upper-right corner to save it manually.
+1. The agent saves automatically as you build; you can also select **Save** in the top-right toolbar at any time.
 
 ## 🧪 Lab 1.2 - Connect the Microsoft Learn Docs MCP Server
 
-1. In the right configuration panel, under **Tools**, select **+ Add tool**.
+Next, you'll add the Microsoft Learn Docs MCP Server as a tool in Copilot Studio, making its tools available to your agent.
 
-<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-03.png' | relative_url }}" alt="Add Tool" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Add a tool</figcaption></figure>
+1. In the right-hand configuration panel, on the **Tools** section, select **+ Add tool**.
 
-1. On the **Model Context Protocol (MCP)** tab, search for `Microsoft Learn`, then select **Microsoft Learn Docs MCP Server**.
+<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-03.png' | relative_url }}" alt="Add Tool" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Add Tool</figcaption></figure>
 
-<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-04.png' | relative_url }}" alt="Select MCP server" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Select the MCP server</figcaption></figure>
+1. In the **Add a tool** dialog, select the **Model Context Protocol (MCP)** tab and search for `Microsoft Learn`. Select the **Microsoft Learn Docs MCP Server** from the list of options.
 
-1. If you do not already have a connection, open the **Not connected** dropdown and select **Create new connection**.
+<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-04.png' | relative_url }}" alt="Select the MCP server" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Select the MCP server</figcaption></figure>
+
+1. If you don't already see a connection, select the **Not connected** dropdown next to **Connection** and select **Create new connection** to create a new connection to the MCP server.
 
 <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-05.png' | relative_url }}" alt="Create new connection" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Create a new connection</figcaption></figure>
 
 1. Select **Create** to create the connection.
 
-<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-06.png' | relative_url }}" alt="Create connection confirm" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Confirm connection creation</figcaption></figure>
+<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-06.png' | relative_url }}" alt="Create connection confirm" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Create connection confirm</figcaption></figure>
 
 1. Select **Add**.
 
-<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-07.png' | relative_url }}" alt="Add" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Tool added</figcaption></figure>
+<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-07.png' | relative_url }}" alt="Add" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Add</figcaption></figure>
 
-1. In the Tools panel, select the server chip to open **Edit**. Confirm that `microsoft_docs_search`, `microsoft_code_sample_search`, and `microsoft_docs_fetch` are enabled, then select **Confirm**.
+1. Select the **Microsoft Learn Docs MCP Server** tool chip in the **Tools** panel to open the **Edit** dialog. Notice that this server comes with three separate tools — `microsoft_docs_search`, `microsoft_code_sample_search`, and `microsoft_docs_fetch` — and how you can enable and disable which tools the agent may use by toggling them on and off. Select **Confirm**.
 
-<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-08.png' | relative_url }}" alt="Observe MCP tools" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Review the MCP tools</figcaption></figure>
+<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-08.png' | relative_url }}" alt="Observe the MCP tools" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Observe the MCP tools</figcaption></figure>
 
-## 🧪 Lab 1.3 - Add instructions
+## 🧪 Lab 1.3 - Add Instructions
 
-1. Select the **Instructions** field on the Build tab and paste the following content.
+Now that we have the Learn MCP server added, we need to add instructions for the agent so it knows what it's supposed to do.
+
+1. Select the **Instructions** field on the Build tab and copy and paste the following as the **Instructions**:
 
 ```text
 You are a helpful Microsoft documentation assistant. When a user asks a question about any Microsoft product, service, or technology, use the microsoft_docs_search tool to find relevant, accurate information from Microsoft Learn. If a user asks a question about a code sample, use the microsoft_code_sample_search tool to find a relevant code sample. Always cite the source documentation URL in your response. If the search does not return a relevant result, tell the user and suggest they visit https://learn.microsoft.com directly.
 ```
 
-<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-09.png' | relative_url }}" alt="Enter instructions" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Enter the instructions</figcaption></figure>
+<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-09.png' | relative_url }}" alt="Enter the instructions" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Enter the instructions</figcaption></figure>
 
 <div class="info-box note" markdown="1">
-**Tip**: Explicitly naming the MCP tools in the instructions helps the agent call them before relying on general knowledge.
+**Tip**: Strong instructions are critical when using MCP tools. The instruction to "use the microsoft_docs_search tool" explicitly tells the agent to invoke the MCP tool rather than relying on any built-in knowledge you might have added.
 </div>
 
 1. Select **Save** in the upper-right corner.
 
 <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-10.png' | relative_url }}" alt="Save" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Save</figcaption></figure>
 
-## 🧪 Lab 1.4 - Test the agent
+## 🧪 Lab 1.4 - Test Your Agent
 
-1. Go to the **Preview** tab at the top.
+Time to see your Microsoft Learn MCP powered agent in action!
 
-<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-11.png' | relative_url }}" alt="Open Preview tab" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Preview tab</figcaption></figure>
+1. Select the **Preview** tab at the top of the agent designer.
 
-1. Send the following message in the chat input.
+<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-11.png' | relative_url }}" alt="Open the Preview tab" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Open the Preview tab</figcaption></figure>
+
+1. In the Preview chat box (**Ask a question or describe what you need**), send the following message:
 
 ```text
 What types of agents can I build in Copilot Studio?
 ```
 
-<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-12.png' | relative_url }}" alt="Send test message" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>First test message</figcaption></figure>
+<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-12.png' | relative_url }}" alt="Send a test message" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Send a test message</figcaption></figure>
 
-1. If a **Permission Required** card appears on the first call, select **Allow**.
+1. The first time the agent calls the MCP server, an inline **Permission Required** card appears in the chat. Select **Allow**. The agent connects and continues automatically.
 
-<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-13.png' | relative_url }}" alt="Allow MCP connection" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Allow the MCP connection</figcaption></figure>
+<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-13.png' | relative_url }}" alt="Allow the MCP connection" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Allow the MCP connection</figcaption></figure>
 
-1. In the response, confirm that `microsoft_docs_search` was called and that documentation citations appear.
+1. Observe the agent's response. It should:
+    - Invoke the `microsoft_docs_search` tool from the MCP server and return a grounded answer with a **Citations** section linking to the Microsoft Learn documentation page.
 
 <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-14.png' | relative_url }}" alt="Grounded test result" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Confirm the grounded response</figcaption></figure>
 
 <div class="info-box note" markdown="1">
-**Tip**: The default Preview mode is a test mode that shows tool calls and planning. Turn on **End user preview** to see the experience as an end user would.
+**Tip**: The default mode in the Preview section is testing mode which shows you what tools are being called and what the agent is planning. You can toggle on the End User preview mode to mimic what it would look like to the end user.
 </div>
 
-1. Turn on **End user preview** and send a follow-up question.
+1. Toggle on the **End user preview** mode to see what it would look like to an end user. Send a follow-up question:
 
 ```text
 What are the licensing requirements for Copilot Studio?
 ```
 
-<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-15.png' | relative_url }}" alt="Second test" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Test a follow-up question</figcaption></figure>
+<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-15.png' | relative_url }}" alt="New test" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>New test</figcaption></figure>
 
-1. Confirm that the response is again citation-based.
+1. Confirm that the agent again searches Microsoft Learn and returns accurate, cited content.
 
 <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-16.png' | relative_url }}" alt="Follow-up cited result" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Confirm the follow-up response</figcaption></figure>
 
 <div class="info-box note" markdown="1">
-**Note**: A brief delay while the MCP tool is called is expected.
+**Note**: You may notice a brief pause while the agent calls the MCP tool. This is expected since the agent is making a live HTTP call to the Microsoft Learn MCP Server and returning real results.
 </div>
 
-1. Select **New chat**, turn **End user preview** back off, and send the following message.
+1. Select **New chat**, toggle **End user preview** back to off and send the following message:
 
 ```text
 Find a good code sample for creating a PCF control
 ```
 
-<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-17.png' | relative_url }}" alt="New chat" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Start a new chat</figcaption></figure>
+<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-17.png' | relative_url }}" alt="New chat" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>New chat</figcaption></figure>
 
-1. This time, confirm that `microsoft_code_sample_search` is called.
+1. Notice how this time it calls a different tool in the MCP Server, the `microsoft_code_sample_search` tool, to find a relevant code sample.
 
 <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-18.png' | relative_url }}" alt="Code sample result" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Code sample search result</figcaption></figure>
 
-## 🧪 Lab 1.5 - Test fallback behavior
+## 🧪 Lab 1.5 - Test the fallback behavior
 
-Confirm that the fallback rule in the instructions (`if there is no relevant result, suggest visiting learn.microsoft.com`) works as expected.
+In our instructions, we defined what's called "fallback behavior", meaning, what should happen if the agent can't find an answer. We did this by adding this line to the instruction: ``If the search does not return a relevant result, tell the user and suggest they visit https://learn.microsoft.com directly.``
+
+Instructions are one way to limit the scope of what your agent should and shouldn't do. We can also adjust the agent settings to control this further. Every agent includes out-of-the-box knowledge from the model that it's using as well as the ability to use information from the web. This can be useful when you want your agent to have vast general knowledge and to perform basic chit chat. But, when you want to make sure your agent is only pulling from the explicit knowledge sources and tools that you configure, this capability could lead to hallucinations and incorrect answers.
+
+Let's remove the web knowledge source so the agent relies only on the Microsoft Learn MCP tools and its instructions.
 
 <div class="info-box note" markdown="1">
-**Note**: In the new Copilot Studio experience, the older **Use general knowledge** and **Use information from the web** toggles are no longer available. Web grounding is controlled by removing the **Search all websites** knowledge source on the Build tab.
+**Note**: For agents powered by the Microsoft Copilot harness, the standard harness settings **Use general knowledge** and **Use information from the web** aren't available. Web grounding is controlled by the **Search all websites** knowledge source on the **Build** tab, and general model scope is governed through your instructions.
 </div>
 
-1. On the Build tab, under **Knowledge**, remove the **Search all websites** source by selecting X (Remove).
+1. On the Build tab, in the **Knowledge** section, remove the **Search all websites** source by selecting its **X** (Remove) to disable web grounding.
 
-<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-19.png' | relative_url }}" alt="Remove Search all websites" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Remove the web search knowledge source</figcaption></figure>
+<figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-19.png' | relative_url }}" alt="Remove the Search all websites source" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Remove the Search all websites source</figcaption></figure>
 
-1. Select **Save** at the top.
-1. Go to the Preview tab, select **New chat**, and send the following message.
+1. Select **Save** in the top toolbar to apply the change.
+1. Now it's time to test that your fallback logic is working. Go to the **Preview** tab, select **New chat**, and send the following message:
 
 ```text
 What is the recipe for chocolate cake?
@@ -210,41 +227,41 @@ What is the recipe for chocolate cake?
 
 <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-20.png' | relative_url }}" alt="Fallback test" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Fallback test question</figcaption></figure>
 
-1. Confirm that the agent either indicates that no relevant Microsoft Learn result was found or redirects the user to the scope of Microsoft documentation.
+1. Confirm that the agent responds appropriately, either indicating no relevant Microsoft Learn result was found or redirecting you to Microsoft products and documentation.
 
 <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/step-21.png' | relative_url }}" alt="Fallback test result" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Confirm fallback behavior</figcaption></figure>
 
 ## 🧪 Lab 1.6 - Bonus: Extend with a Skill
 
-So far, the agent can retrieve up-to-date technical answers and code samples from the Microsoft Learn MCP Server. In this bonus lab, you will add a reusable **Skill** so the agent can provide guided learning experiences such as lessons, study guides, and quizzes.
+So far, your agent can retrieve up-to-date technical answers and code samples from the Microsoft Learn MCP Server. Users also want guided learning experiences, such as focused lessons, study guides, and quizzes. In this bonus lab, you'll add a reusable **Skill** that teaches the agent how to structure those experiences.
 
 ### What is a Skill?
 
-A **Skill** is a reusable set of instructions that the agent loads when a request matches that Skill's purpose. The name and description help the orchestrator decide when to use it, and the full Skill instructions define how to complete the task. In this lab, the `teach` Skill implements a repeatable learning process.
+A **Skill** is a reusable set of instructions that the agent loads when a request matches the Skill's purpose. Its name and description help the orchestrator decide when to use it, while its full instructions define how the agent should complete that type of task. In this lab, the `teach` Skill provides a repeatable learning process without adding those detailed teaching rules to the agent's core instructions.
 
-Think of the agent's core instructions as an employee handbook that applies to every conversation. A Skill is a procedure card the agent pulls out only for a specific task. Skills guide *how* the agent handles the task, while MCP tools provide access to external capabilities and current information.
+Think of the agent's core instructions as an employee handbook that applies to every conversation. A Skill is a procedure card the agent pulls out only for a relevant task. Skills guide *how* the agent handles a task, while MCP tools give it access to external capabilities and current information. Here, the Skill defines the teaching approach, and the Microsoft Learn MCP tools supply the technical content.
 
 1. On the agent's **Build** tab, select **Add (+)** next to **Skills**.
 
-    <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/1.6_AddSkill.png' | relative_url }}" alt="Add a Skill from the Build tab" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Add a Skill from the Build tab</figcaption></figure>
+    <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/1.6_AddSkill.png' | relative_url }}" alt="Add a skill from the Build tab" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Add a skill from the Build tab</figcaption></figure>
 
 1. In the **Add skill** dialog, select **Create from blank**.
 
-1. Fill in the fields with the following content:
+1. Fill in the fields with the inputs below:
 
-    **Name**:
+    Copy and paste the following as the **Name**:
 
     ```text
     teach
     ```
 
-    **Description**:
+    Copy and paste the following as the **Description**:
 
     ```text
     Teach a user a new skill or concept through short, goal-focused lessons, practice, feedback, retrieval, and adaptive progression. Use when a user asks to learn, understand, practice, or become proficient in a topic over one or more conversations.
     ```
 
-    **Instructions** (paste the following exactly):
+    Copy and paste the following as the **Instructions**:
 
     ````markdown
     # Teach
@@ -434,19 +451,19 @@ Think of the agent's core instructions as an employee handbook that applies to e
 
     ````
 
-1. Select **Create** to add the Skill. The new Skill appears in the **Skills** section of the **Build** tab.
+1. Select **Create** to add the skill. The new skill appears in the **Skills** section of the **Build** tab.
 
-    <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/1.6_SkillConfig.png' | relative_url }}" alt="Skill configuration complete" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Completed fields in the Add skill dialog</figcaption></figure>
+    <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/1.6_SkillConfig.png' | relative_url }}" alt="Completed fields in the Add skill dialog" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Completed fields in the Add skill dialog</figcaption></figure>
 
     <div class="info-box note" markdown="1">
-    **Tip**: The Skill description helps the agent decide when to load the Skill. Because the description identifies learning-related requests, you do not need to modify the core instructions for the Skill to be called.
+    **Tip**: The skill description helps the agent decide when to load the skill. Because the description identifies learning-related requests, you don't need to modify the agent's core instructions for the skill to be called.
     </div>
 
-1. Select the **Preview** tab at the top of the page. Keep **End user preview** turned off so you can see Skill and tool activity.
+1. Select the **Preview** tab at the top of the page. Keep **End user preview** turned off so you can see the skill and tool activity.
 
     <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/1.6_PreviewTab.png' | relative_url }}" alt="Preview tab with End user preview off" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Preview tab with End user preview off</figcaption></figure>
 
-1. In the conversation input, enter the following prompt and press **Enter**:
+1. In the conversation box, enter the following prompt, and then press **Enter**:
 
     ```text
     Quiz me on the fundamentals of Power Automate
@@ -454,15 +471,15 @@ Think of the agent's core instructions as an employee handbook that applies to e
 
     <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/1.6_quizPrompt.png' | relative_url }}" alt="Power Automate quiz prompt" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Power Automate quiz prompt in Preview</figcaption></figure>
 
-1. In the activity trace, confirm that the agent loads the **teach** Skill. The exact response may vary, but the agent should ask about your experience level or learning goal before starting the quiz. Enter `Beginner` and press **Enter**.
+1. In the activity trace, confirm that the agent loads the **teach** skill. The exact response may vary, but the agent should ask about your experience or learning goal before starting the quiz. Enter `Beginner`, and then press **Enter**.
 
-    <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/1.6_quizSkillLevel.png' | relative_url }}" alt="Teach Skill asks for experience level" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>teach Skill asks for the experience level</figcaption></figure>
+    <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/1.6_quizSkillLevel.png' | relative_url }}" alt="Teach skill asks for experience level" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Teach skill asks for experience level</figcaption></figure>
 
 1. Answer the first quiz question. Confirm that the agent provides feedback and an explanation before presenting the next question.
 
-    <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/1.6_quizresult.png' | relative_url }}" alt="Interactive quiz question with answer choices" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Interactive quiz with answer choices</figcaption></figure>
+    <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/1.6_quizresult.png' | relative_url }}" alt="Interactive quiz question with answer choices" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Interactive quiz question with answer choices</figcaption></figure>
 
-1. Select **New chat**, enter the broader learning request below, and press **Enter**:
+1. Select **New chat**, enter the following broader learning request, and then press **Enter**:
 
     ```text
     Help me learn everything I need to know about Copilot Cowork
@@ -470,47 +487,49 @@ Think of the agent's core instructions as an employee handbook that applies to e
 
     <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/1.6_prompt2.png' | relative_url }}" alt="Copilot Cowork learning prompt" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Copilot Cowork learning prompt in Preview</figcaption></figure>
 
-1. In the activity trace, confirm that the agent loads the **teach** Skill and calls `microsoft_docs_search`. The order and exact labels may vary, and the agent should ask about current experience and learning goals.
+1. Confirm that the activity trace shows the agent loading the **teach** skill and calling `microsoft_docs_search`. The order and exact labels may vary. The agent should then ask about your current experience and learning goals.
 
-1. Enter the following and press **Enter**:
+1. Enter the following reply, and then press **Enter**:
 
     ```text
     I'm a complete beginner. I am familiar with M365 Copilot but not Copilot Cowork. My goal is to find out how what Copilot Cowork can do and how I can use it in my day to day work as a project manager.
     ```
 
-    <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/1.6_prompt2response.png' | relative_url }}" alt="Learner experience and project manager goal input" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Response with learner experience and goals</figcaption></figure>
+    <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/1.6_prompt2response.png' | relative_url }}" alt="Learner experience and project manager goal response" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Learner experience and project manager goal response</figcaption></figure>
 
-1. Review the response. The exact content may vary, but the agent should summarize the learning goal, provide a high-level explanation, and present a knowledge-check question or practice activity.
+1. Review the response. Although the exact content may vary, the agent should summarize your learning goal, provide a high-level explanation, and present a knowledge-check question or practice activity.
 
     <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/1.6_prompt2output.png' | relative_url }}" alt="Personalized Copilot Cowork lesson response" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Personalized Copilot Cowork lesson response</figcaption></figure>
 
-## ✅ Mission complete
+## ✅ Mission Accomplished
 
-Congratulations! **Operation Open Book** is complete. Your Copilot Studio agent can now access the full Microsoft Learn documentation library through a live MCP connection.
+Congrats, agent, **Operation Open Book** is complete! Your Copilot Studio agent is now wired to the full Microsoft Learn documentation library through a live MCP connection.
 
-In this lab, you accomplished:
+In this mission, you accomplished:
 
-✅ **MCP fundamentals**: Understood how the Model Context Protocol gives AI agents real-time access to tools  
-✅ **Remote MCP connection**: Registered and connected a hosted MCP server in Copilot Studio without local deployment  
-✅ **Tool activation**: Enabled MCP-exposed tools in a Copilot Studio agent  
-✅ **Instruction engineering**: Wrote instructions that direct MCP tool use and control fallback responses  
-✅ **Skill authoring**: Created and tested a reusable teach Skill that combines guided learning with current Microsoft Learn content
+✅ **MCP Fundamentals**: Understood how the Model Context Protocol enables real-time tool access for AI agents  
+✅ **Remote MCP Connection**: Registered and connected a hosted MCP server in Copilot Studio without any local deployment  
+✅ **Tool Activation**: Enabled MCP-exposed tools on a Copilot Studio agent  
+✅ **Instruction Engineering**: Crafted agent instructions that direct MCP tool use and control fallback responses  
+✅ **Skill Authoring**: Created and tested a reusable teaching Skill that combines guided learning with current Microsoft Learn content
 
 ## 🏅 Claim your completion badge
 
 <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-ms-learn-mcp/Academy_LearnMCP_Badge.png' | relative_url }}" alt="Learn MCP Badge" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Learn MCP Badge</figcaption></figure>
 
-Badge request form:
+Congrats, agent — mission accomplished! Now it's time to claim your badge.
+
+Simply submit the badge request form and answer all required questions:
 
 [https://aka.ms/agent-academy-special-ops/ms-learn-mcp/form](https://aka.ms/agent-academy-special-ops/ms-learn-mcp/form)
 
-After review, Global AI Community will send an email with badge instructions.
+Once your submission is reviewed, you will receive an email from Global AI Community with instructions to claim your badge.
 
 <div class="info-box note" markdown="1">
 **Tip**: If you do not see the email, check your spam or junk folder.
 </div>
 
-## 📚 Tactical resources
+## 📚 Tactical Resources
 
 - 🔗 [Microsoft Copilot Studio ❤️ MCP]({{ '/en/chapters/academy-special-ops-mcs-mcp/' | relative_url }})
 - 🔗 [Power Platform CLI MCP Server]({{ '/en/chapters/academy-special-ops-pac-cli-mcp/' | relative_url }})
