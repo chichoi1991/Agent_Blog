@@ -19,7 +19,7 @@ Recruit 과정은 Copilot Studio 에이전트 학습을 처음 시작하는 분�
 ## 이 코스에서 다루는 모듈
 
 1. [Recruit 시작: 경로 선택]({{ '/chapters/academy-recruit-choose/' | relative_url }})  
-   Standard harness와 GitHub Copilot harness 중 어떤 Recruit 학습 경로를 선택할지 비교합니다.
+   Standard harness와 Microsoft Copilot harness 중 어떤 Recruit 학습 경로를 선택할지 비교합니다.
 2. [미션 00: 과정 준비]({{ '/chapters/academy-recruit-00-course-setup/' | relative_url }})  
    Microsoft 365 계정, Copilot Studio 체험판, 개발 환경, SharePoint 사이트를 준비합니다.
 3. [미션 01: 에이전트 소개]({{ '/chapters/academy-recruit-01-introduction-to-agents/' | relative_url }})  
