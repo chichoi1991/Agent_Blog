@@ -10,7 +10,7 @@ parent: "arecruit"
 source_url: "https://microsoft.github.io/agent-academy/recruit/02-copilot-studio-fundamentals/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"
-source_published: "2026-10-22"
+source_published: "2026-10-29"
 canonical_url: "https://microsoft.github.io/agent-academy/recruit/02-copilot-studio-fundamentals/"
 ---
 
@@ -23,7 +23,7 @@ canonical_url: "https://microsoft.github.io/agent-academy/recruit/02-copilot-stu
 - [YouTube 워크스루](https://www.youtube.com/watch?v=x4OCwDRGeLE)
 
 <figure class="screenshot">
-  <img src="{{ '/assets/academy/recruit-02-copilot-studio-fundamentals/video-thumbnail.jpg' | relative_url }}" alt="Copilot Studio Fundamentals 동영상 썸네일" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">
+  <a href="https://www.youtube.com/watch?v=x4OCwDRGeLE" title="Watch the walkthrough on YouTube"><img src="{{ '/assets/academy/recruit-02-copilot-studio-fundamentals/video-thumbnail.jpg' | relative_url }}" alt="Copilot Studio Fundamentals 동영상 썸네일" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"></a>
   <figcaption>Copilot Studio Fundamentals 동영상 썸네일</figcaption>
 </figure>
 
@@ -55,7 +55,7 @@ Copilot Studio는 **에이전트**, **워크플로 및 에이전트 흐름**, **
 
 | Harness | 적합한 경우 |
 | --- | --- |
-| **GitHub Copilot** | 도구와 파일을 활용하는 추론 중심의 다단계 작업 |
+| **Microsoft Copilot** | 도구와 파일을 활용하는 추론 중심의 다단계 작업 |
 | **Copilot chat** | 엔터프라이즈 지식으로 Microsoft Copilot Chat 확장 |
 | **Customer Conversation (미리 보기)** | 채팅 및 음성 고객 서비스 대화와 상담원 연결을 지원하는 **Customer Assist Agents** |
 | **standard** | 클래식 또는 생성형 오케스트레이션을 사용하는 구조화된 대화와 제작자 작성 Topics |
@@ -66,7 +66,7 @@ Copilot Studio는 **에이전트**, **워크플로 및 에이전트 흐름**, **
 
 <div class="info-box note" markdown="1">
 **방향 안내이며 추가 선수 조건은 아닙니다**
-이 코스를 완료하는 데 앱 생성이나 Customer Conversation 액세스 권한은 필요하지 않습니다. standard harness는 계속 지원됩니다. 직접 에이전트를 만들어 보는 접근 방식을 원한다면 [GitHub Copilot harness Recruit 경로](https://microsoft.github.io/agent-academy/recruit-nextgen/)를 이용하세요.
+이 코스를 완료하는 데 앱 생성이나 Customer Conversation 액세스 권한은 필요하지 않습니다. standard harness는 계속 지원됩니다. 직접 에이전트를 만들어 보는 접근 방식을 원한다면 [Microsoft Copilot harness Recruit 경로](https://microsoft.github.io/agent-academy/recruit-nextgen/)를 이용하세요.
 </div>
 
 [Copilot Studio 개요](https://learn.microsoft.com/en-us/microsoft-copilot-studio/fundamentals-what-is-copilot-studio), [harness 비교](https://learn.microsoft.com/en-us/microsoft-copilot-studio/harnesses-overview), [앱 개요](https://learn.microsoft.com/en-us/microsoft-copilot-studio/apps-experience/apps-overview)도 참고하세요.
@@ -272,7 +272,7 @@ sequenceDiagram
 
 ## 전술 리소스
 
-- [Microsoft Copilot Studio 개요](https://learn.microsoft.com/en-us/microsoft-copilot-studio/fundamentals-what-is-copilot-studio)
+- [Microsoft Copilot Studio 개요](https://learn.microsoft.com/microsoft-copilot-studio/fundamentals-what-is-copilot-studio)
 - [harness 비교](https://learn.microsoft.com/en-us/microsoft-copilot-studio/harnesses-overview)
 - [앱 개요](https://learn.microsoft.com/en-us/microsoft-copilot-studio/apps-experience/apps-overview)
-- [Copilot Studio에서 에이전트 만들기](https://learn.microsoft.com/en-us/microsoft-copilot-studio/authoring-first-bot)
+- [Copilot Studio에서 에이전트 만들기](https://learn.microsoft.com/microsoft-copilot-studio/authoring-first-bot)

@@ -20,7 +20,7 @@ The Recruit course is an introductory track for anyone starting to learn Copilot
 ## Modules covered in this course
 
 1. [Start Recruit: choose your path]({{ '/en/chapters/academy-recruit-choose/' | relative_url }})  
-   Compare which Recruit learning path to choose: the Standard harness or the GitHub Copilot harness.
+   Compare which Recruit learning path to choose: the Standard harness or the Microsoft Copilot harness.
 2. [Mission 00: Course setup]({{ '/en/chapters/academy-recruit-00-course-setup/' | relative_url }})  
    Prepare your Microsoft 365 account, Copilot Studio trial, development environment, and SharePoint site.
 3. [Mission 01: Introduction to agents]({{ '/en/chapters/academy-recruit-01-introduction-to-agents/' | relative_url }})  

@@ -2,7 +2,7 @@
 layout: "chapter"
 lang: en
 date: 2026-10-22
-title: "Mission 02: Copilot Studio Fundamentals"
+title: "🚨 Mission 02: Copilot Studio Fundamentals"
 short_title: "Copilot Studio Fundamentals"
 description: "Understand the Copilot Studio product map and standard agent building blocks."
 order: 2
@@ -11,7 +11,7 @@ parent: "arecruit"
 source_url: "https://microsoft.github.io/agent-academy/recruit/02-copilot-studio-fundamentals/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"
-source_published: "2026-10-22"
+source_published: "2026-10-29"
 canonical_url: "https://microsoft.github.io/agent-academy/recruit/02-copilot-studio-fundamentals/"
 ---
 
@@ -19,34 +19,32 @@ canonical_url: "https://microsoft.github.io/agent-academy/recruit/02-copilot-stu
 **Translated article** — This article is based on [🚨 Mission 02: Copilot Studio Fundamentals](https://microsoft.github.io/agent-academy/recruit/02-copilot-studio-fundamentals/) from the [Copilot Studio Agent Academy](https://microsoft.github.io/agent-academy/). The original wording takes precedence.
 </div>
 
-## Watch the walkthrough
-
-- [Watch the walkthrough on YouTube](https://www.youtube.com/watch?v=x4OCwDRGeLE)
+## 🎥 Watch the Walkthrough
 
 <figure class="screenshot">
-  <img src="{{ '/assets/academy/recruit-02-copilot-studio-fundamentals/video-thumbnail.jpg' | relative_url }}" alt="Copilot Studio Fundamentals video thumbnail" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">
-  <figcaption>Copilot Studio Fundamentals video thumbnail</figcaption>
+  <a href="https://www.youtube.com/watch?v=x4OCwDRGeLE" title="Watch the walkthrough on YouTube"><img src="{{ '/assets/academy/recruit-02-copilot-studio-fundamentals/video-thumbnail.jpg' | relative_url }}" alt="Video walkthrough: Copilot Studio Fundamentals" loading="lazy" onerror="this.style.display='none';this.closest('figure').classList.add('pending')"></a>
+  <figcaption>Video walkthrough: Copilot Studio Fundamentals</figcaption>
 </figure>
 
-## Mission Brief
+## 🎯 Mission Brief
 
-Welcome, Recruit. This mission will equip you with foundational intel to understand how Copilot Studio works and how to build intelligent agents that deliver real business value.
+Welcome, Recruit. This mission will equip you with foundational intel to understand how Copilot Studio works, and how to build intelligent agents that deliver real business value.
 
 Before building your first agent on the **standard harness**, you'll explore knowledge, tools, topics, and instructions. You'll learn how these components work together through classic or generative orchestration. Other Copilot Studio harnesses organize their capabilities differently.
 
 <div class="info-box note" markdown="1">
-**Important — This mission uses the classic Copilot Studio experience**
+**This mission uses the classic Copilot Studio experience**
 Microsoft Copilot Studio is rolling out a new authoring experience. The concepts in this mission still apply, but the course screenshots and navigation paths use the **classic experience**. If later missions look different on your screen, turn off **New Experience** in the upper-right corner to follow along.
 </div>
 
-## Objectives
+## 🔎 Objectives
 
-In this mission, you'll learn:
+In this mission, you’ll learn:
 
 1. What Copilot Studio is and when to use it
-2. Why organizations build agents for knowledge and automation scenarios
-3. How knowledge, tools, topics, and instructions shape an agent
-4. How the Copilot Studio orchestrator brings these components together
+1. Why organizations build agents for knowledge and automation scenarios
+1. How knowledge, tools, topics, and instructions shape an agent
+1. How the Copilot Studio orchestrator brings these components together
 
 ## Where This Course Fits in Copilot Studio
 
@@ -56,7 +54,7 @@ For agents, there are four harnesses:
 
 | Harness | When it fits |
 | --- | --- |
-| **GitHub Copilot** | Reasoning-heavy, multi-step work across tools and files |
+| **Microsoft Copilot** | Reasoning-heavy, multi-step work across tools and files |
 | **Copilot chat** | Extending Microsoft Copilot Chat with enterprise knowledge |
 | **Customer Conversation (preview)** | **Customer Assist Agents** for customer-service conversations over chat and voice, with escalation to human representatives |
 | **standard** | Structured conversations and maker-authored topics, using classic or generative orchestration |
@@ -67,7 +65,7 @@ Apps created in the new app experience run in **Copilot Managed Runtime (preview
 
 <div class="info-box note" markdown="1">
 **Orientation, not extra prerequisites**
-You don't need app-creation or Customer Conversation access to complete this course. The standard harness remains supported. Use the [GitHub Copilot harness Recruit path](https://microsoft.github.io/agent-academy/recruit-nextgen/) if you want its hands-on agent-building approach instead.
+You don't need app creation or Customer Conversation access to complete this course. The standard harness remains supported. Use the [Microsoft Copilot harness Recruit path](https://microsoft.github.io/agent-academy/recruit-nextgen/) if you want its hands-on agent-building approach instead.
 </div>
 
 See the [Copilot Studio overview](https://learn.microsoft.com/en-us/microsoft-copilot-studio/fundamentals-what-is-copilot-studio), [harness comparison](https://learn.microsoft.com/en-us/microsoft-copilot-studio/harnesses-overview), and [apps overview](https://learn.microsoft.com/en-us/microsoft-copilot-studio/apps-experience/apps-overview).
@@ -84,15 +82,15 @@ Because Copilot Studio is low-code, you can drag and drop prebuilt components to
 
 ## When and Why to Use Copilot Studio
 
-While Microsoft 365 Copilot provides general AI assistance across Office apps, you'll want a custom agent when:
+While Microsoft 365 Copilot provides general AI assistance across Office apps, you’ll want a custom agent when:
 
 ### You need to mix and match knowledge from multiple sources
 
-- M365 Copilot is great at retrieving context from M365 (SharePoint, Outlook, etc.), but an agent is a good choice when you need to search across more knowledge sources.
+- M365 Copilot is great at retrieving context from M365 (SharePoint, Outlook, etc) but you might run into situations where you want your agent to be able to search through more knowledge sources which is a good use case for an agent.
 
 ### You want to automate multi-step workflows
 
-- For example: “When someone submits an expense, send it for approval, update the finance tracker, and notify the manager.” A custom agent can handle every step, triggered by a single command or event.
+- For example: "When someone submits an expense, send it for approval, update the finance tracker, and notify the manager." A custom agent can handle every step, triggered by a single command or event.
 
 ### You need a contextual, in-tool experience
 
@@ -103,11 +101,11 @@ While Microsoft 365 Copilot provides general AI assistance across Office apps, y
 For the standard harness agent in this course, focus on four building blocks:
 
 1. **Knowledge**
-2. **Tools (Actions)**
-3. **Topics**
-4. **Instructions**
+1. **Tools (Actions)**
+1. **Topics**
+1. **Instructions**
 
-Below, we'll define each building block and show how they work together to make an effective agent.
+Below, we’ll define each building block and show how they work together to make an effective agent.
 
 ### 1. Knowledge
 
@@ -115,23 +113,23 @@ Below, we'll define each building block and show how they work together to make 
 
 #### Custom Instructions & Context
 
-- You write a brief description of the agent's purpose and tone. For example:
+- You write a brief description of the agent’s purpose and tone. For example:
 
   ```text
   You are an IT support agent. You help employees troubleshoot common software issues, provide troubleshooting steps, and escalate urgent tickets.
   ```
 
-- During a conversation, the agent remembers previous turns so it can refer back to what was already discussed (for instance, if the user first says, “My printer is offline,” then later asks, “Did you check the ink level?”, the agent recalls the printer context).
+- During a conversation, the agent remembers previous turns so it can refer back to what was already discussed (for instance, if the user first says, "My printer is offline," then later asks, "Did you check the ink level?" the agent recalls the printer context).
 
 #### Knowledge Sources (Grounding Data)
 
-- You connect your agent to multiple data sources—SharePoint libraries, documentation sites, wikis, or other databases.
-- When a user asks a question, the agent pulls relevant excerpts from those sources so answers are **grounded** in your organization's actual policies, product manuals, or proprietary information.
-- You can even force the agent to only respond with information from those sources, preventing it from guessing or “hallucinating” answers.
+- You connect your agent to up to multiple data sources—SharePoint libraries, documentation sites, wikis, or other databases.
+- When a user asks a question, the agent pulls relevant excerpts from those sources so answers are **grounded** in your organization’s actual policies, product manuals, or any proprietary information.
+- You can even force the agent to only respond with information from those sources, preventing it from guessing or "hallucinating" answers.
 
 <div class="info-box note" markdown="1">
 **Example**
-A “Policy Assistant” agent might connect to your HR SharePoint site. If a user asks, “What is our PTO accrual rate?”, the agent retrieves the exact text from the HR policy document rather than relying on a generic AI response.
+A "Policy Assistant" agent might connect to your HR SharePoint site. If a user asks, "What is our PTO accrual rate?" the agent retrieves the exact text from the HR policy document rather than relying on a generic AI response.
 </div>
 
 ### 2. Tools (Actions)
@@ -163,12 +161,12 @@ A “Policy Assistant” agent might connect to your HR SharePoint site. If a us
   - Copilot Studio can integrate with the Power Platform or any HTTP-based endpoint.
 
 <div class="info-box note" markdown="1">
-**An “Expense Helper” agent could:**
+**An "Expense Helper" agent could:**
 
-1. Listen for a “Submit Expense” request.
-2. Grab the user's expense details from a form.
-3. Use an “Add to SharePoint List” action to store the data.
-4. Trigger a “Send Email” action to notify the approver.
+1. Listen for a "Submit Expense" request.
+1. Grab the user’s expense details from a form.
+1. Use an "Add to SharePoint List" action to store the data.
+1. Trigger a "Send Email" action to notify the approver.
 </div>
 
 ### 3. Topics
@@ -177,7 +175,7 @@ A “Policy Assistant” agent might connect to your HR SharePoint site. If a us
 
 #### Conversational Triggers
 
-- A topic might be “Submit IT Ticket,” “Check Vacation Balance,” or “Create Sales Report.”
+- A topic might be "Submit IT Ticket," "Check Vacation Balance," or "Create Sales Report."
 - Under the hood, Copilot Studio uses **generative orchestration**: rather than relying on exact keywords, the AI interprets user intent and picks the right topic based on a short description you provide.
 
 #### Topic Descriptions
@@ -185,60 +183,60 @@ A “Policy Assistant” agent might connect to your HR SharePoint site. If a us
 - In each topic, you write a clear, concise description of what that topic covers.
 
 <div class="info-box note" markdown="1">
-**Example of a topic description**
+**Example of topic description**
 This topic helps users submit an IT support ticket by collecting the issue details, priority, and contact information.
 </div>
 
-- The AI uses that description to decide when to activate this topic, even if the user's phrasing doesn't exactly match.
+- The AI uses that description to decide when to activate this topic, even if the user’s phrasing doesn’t exactly match.
 
 #### Mapping Topics to Actions
 
-- Each topic is connected to one or more actions or data-retrieval steps.
+- Each topic is connected to one or more actions or data retrieval steps.
 - When the AI chooses a topic, it guides the conversation through the sequence you defined (ask follow-up questions, call actions, return results).
 
 <div class="info-box note" markdown="1">
 **Example**
-If a user says, “I need help setting up my new laptop,” the AI might match that intent to the “Submit IT Ticket” topic. The agent then asks for the laptop model and user details, and pushes a ticket into the help desk system automatically.
+If a user says, "I need help setting up my new laptop," the AI might match that intent to the "Submit IT Ticket" topic. The agent then asks for laptop model, user details, and pushes a ticket into the helpdesk system automatically
 </div>
 
 ### 4. Instructions
 
-**Instructions** (sometimes called “Prompts” or “System Messages”) guide the LLM's tone, style, and boundaries. They shape how the agent responds in any situation.
+**Instructions** (sometimes called "Prompts" or "System Messages") guide the LLM’s tone, style, and boundaries. They shape how the agent responds in any situation.
 
 #### Role & Persona
 
-- You tell the AI who it is (e.g., “You are a customer service agent for Contoso Retail”).
+- You tell the AI who it is (e.g., "You are a customer service agent for Contoso Retail").
 - This sets the tone—friendly, concise, formal, or casual—depending on your use case.
 
 #### Response Guidelines
 
 - Specify any rules the agent must follow, such as:
-  - “Always summarize policy information in bullet points.”
-  - “If you don't know the answer, say ‘I'm sorry, I don't have that information.’”
-  - “Never include confidential data outside of context.”
+      - "Always summarize policy information in bullet points."
+      - "If you don’t know the answer, say ‘I’m sorry, I don’t have that information.’"
+      - "Never include confidential data outside of context."
 
 #### Memory & Context Rules
 
 - You can instruct the agent how many turns of conversation to remember.
-- For example: “Remember details from this user's requests for up to three follow-up questions.”
+- For example: "Remember details from this user’s requests for up to three follow-up questions."
 
 <div class="info-box note" markdown="1">
-**In a “Benefits Advisor” agent, you might include:**
-“Always reference the latest HR handbook when answering questions. If asked about enrollment deadlines, provide the specific dates from the policy. Keep answers under 150 words.”
+**In a "Benefits Advisor" agent, you might include:**
+"Always reference the latest HR handbook when answering questions. If asked about enrollment deadlines, provide the specific dates from the policy. Keep answers under 150 words."
 </div>
 
 ## How the Four Building Blocks Work Together
 
-When you assemble **Knowledge**, **Tools**, **Topics**, and **Instructions**, Copilot Studio's AI orchestrator creates an agent that:
+When you assemble **Knowledge**, **Tools**, **Topics**, and **Instructions**, Copilot Studio’s AI orchestrator creates an agent that:
 
 1. **Listens for a relevant Topic** (guided by your topic descriptions).
-2. **Applies Instructions** to set its tone, decide when to ask follow-up questions, and enforce rules.
-3. **Leverages Knowledge Sources** to ground its answers in your organization's data.
-4. **Calls Tools (Actions)** as needed to perform tasks—sending messages, updating records, or invoking APIs.
+1. **Applies Instructions** to set its tone, decide when to ask follow-up questions, and enforce rules.
+1. **Leverages Knowledge Sources** to ground its answers in your organization’s data.
+1. **Calls Tools (Actions)** as needed to perform tasks—sending messages, updating records, or invoking APIs.
 
-Under the hood, the orchestrator uses a **generative planning** approach: it decides which steps to take, in what order, to fulfill a user request. If an action fails (for example, an email can't be sent), the agent follows your exception-handling guidelines (ask a clarifying question or report the error). Because the LLM adapts to conversation context, the agent can maintain memory over multiple turns and incorporate new information as the conversation unfolds.
+Under the hood, the orchestrator uses a **generative planning** approach: it decides which steps to take, in what order, to fulfill a user request. If an action fails (for example, an email can’t be sent), the agent follows your exception-handling guidelines (ask a clarifying question or report the error). Because the LLM adapts to conversation context, the agent can maintain memory over multiple turns and incorporate new information as the conversation unfolds.
 
-**Visual Flow Example**
+**Visual Flow Example:**
 
 ```mermaid
 sequenceDiagram
@@ -257,9 +255,9 @@ sequenceDiagram
     Agent-->>User: "Your current PTO balance is 12 days."
 ```
 
-## Mission Complete
+## ✅ Mission Complete
 
-You've successfully:
+You’ve successfully:
 
 - **Knowledge**: Identified where an agent finds factual information
 - **Tools**: Explained how an agent performs tasks and connects to other systems
@@ -268,9 +266,7 @@ You've successfully:
 
 Next, continue to [Mission 03: Deploy a Declarative Agent for Microsoft 365 Copilot](https://microsoft.github.io/agent-academy/recruit/03-create-a-declarative-agent-for-M365Copilot/).
 
-## Tactical Resources
+## 📚 Tactical Resources
 
-- [Microsoft Copilot Studio overview](https://learn.microsoft.com/en-us/microsoft-copilot-studio/fundamentals-what-is-copilot-studio)
-- [Harness comparison](https://learn.microsoft.com/en-us/microsoft-copilot-studio/harnesses-overview)
-- [Apps overview](https://learn.microsoft.com/en-us/microsoft-copilot-studio/apps-experience/apps-overview)
-- [Create an agent in Copilot Studio](https://learn.microsoft.com/en-us/microsoft-copilot-studio/authoring-first-bot)
+- [Microsoft Copilot Studio overview](https://learn.microsoft.com/microsoft-copilot-studio/fundamentals-what-is-copilot-studio)
+- [Create an agent in Copilot Studio](https://learn.microsoft.com/microsoft-copilot-studio/authoring-first-bot)
