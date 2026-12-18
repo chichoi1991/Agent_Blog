@@ -192,7 +192,7 @@ Lab 1.6의 사용 사례:
 #### Microsoft
 
 - Copilot Studio 라이선스
-- Copilot Studio 개발자 환경 접근
+- **GitHub Copilot harness**가 활성화된 Copilot Studio 개발자 환경 접근
 - 솔루션과 에이전트를 만들 수 있는 관리자 권한
 - Documents 라이브러리에 새 폴더를 만들 수 있는 권한이 있는 SharePoint 사이트
 
@@ -206,6 +206,10 @@ Lab 1.6의 사용 사례:
 
 - 직원으로 사용할 이메일 주소
 - 채용 관리자로 사용할 이메일 주소
+
+<div class="info-box note" markdown="1">
+**GitHub Copilot harness 사용 요금**: 이 미션은 Microsoft Copilot Studio의 **GitHub Copilot harness**를 사용하며, 사용량 기반으로 요금이 청구됩니다. 에이전트 빌드, Preview 테스트, 평가 및 사용 시 **Copilot Credits**가 소비될 수 있습니다. 시작하기 전에 [Copilot Credits 요금 개요](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/billing-credit-overview)를 확인하세요.
+</div>
 
 ## 🧪 1.1 Docusign Web Form 생성
 
@@ -507,7 +511,7 @@ Workflow Builder 내에서 Web Forms는 계약을 생성하거나 전송하기 �
 1. 고용 계약서
 1. 직원 제안서
 
-두 샘플 파일을 다운로드하세요. 이 두 문서 템플릿은 다음 랩 연습에서 Workflow Builder에 워크플로우를 만들 때 사용됩니다.
+두 샘플 파일을 [다운로드](https://github.com/microsoft/agent-academy/tree/main/docs/special-ops/docusign-mcp/assets/sample-documents)하세요. 이 두 문서 템플릿은 다음 랩 연습에서 Workflow Builder에 워크플로우를 만들 때 사용됩니다.
 
 시작해 봅시다. ⤵️
 
@@ -1602,7 +1606,11 @@ Microsoft Copilot Studio에서 에이전트를 빌드하기 전에 워크플로�
 
 에이전트는 Docusign Workflow Builder 워크플로우가 성공한 후 HR 온보딩 사전 체크리스트를 검토하기 위한 Outlook 미팅을 자동으로 캘린더에 생성하도록 업데이트됩니다.
 
-`sample-skill.zip`을 다운로드하고 압축 해제한 후, `sample-skill-outlook-pre-onboarding-checklist-meeting.zip` 파일을 에이전트에 업로드합니다.
+<div class="info-box note" markdown="1">
+**팁**: 테넌트에서 Frontier를 활성화하기 위한 요구 사항과 세부 정보는 [IT Admin Guide](https://www.microsoft.com/microsoft-365-copilot/frontier-it-admins)를 참고하세요.
+</div>
+
+[sample-skill-outlook-pre-onboarding-checklist-meeting.zip](https://github.com/microsoft/agent-academy/blob/main/docs/special-ops/docusign-mcp/assets/sample-skill/sample-skill-outlook-pre-onboarding-checklist-meeting.zip)을 다운로드해 압축을 풀지 말고 에이전트에 업로드하세요. 패키지에 이미 `SKILL.md`가 포함되어 있습니다.
 
 1. Workflow Builder 워크플로우가 성공적으로 트리거된 후 Outlook 미팅을 생성하는 세부 정보를 포함하도록 에이전트 지침을 업데이트합니다. 지침의 두 번째 단락에 새 줄로 다음을 입력합니다:
 
@@ -1637,7 +1645,7 @@ Microsoft Copilot Studio에서 에이전트를 빌드하기 전에 워크플로�
 
     <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-docusign-mcp/1.6_04_ClickToUploadSkill.png' | relative_url }}" alt="파일 업로드" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>파일 업로드</figcaption></figure>
 
-1. `sample-skill.zip`을 다운로드하고 압축 해제한 후 `sample-skill-outlook-pre-onboarding-checklist-meeting.zip` 파일을 에이전트에 업로드합니다.
+1. [sample-skill-outlook-pre-onboarding-checklist-meeting.zip](https://github.com/microsoft/agent-academy/blob/main/docs/special-ops/docusign-mcp/assets/sample-skill/sample-skill-outlook-pre-onboarding-checklist-meeting.zip)을 다운로드해 압축을 풀지 말고 에이전트에 업로드합니다. 패키지에 이미 `SKILL.md`가 포함되어 있습니다.
 
     <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-docusign-mcp/1.6_05_SelectSkillFile.png' | relative_url }}" alt="기술 파일 선택" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>기술 파일 선택</figcaption></figure>
 
@@ -1646,6 +1654,21 @@ Microsoft Copilot Studio에서 에이전트를 빌드하기 전에 워크플로�
     <div class="info-box note" markdown="1">
 
     **팁**: 이 기술은 Docusign Workflow Builder 워크플로우가 성공한 후 Outlook 온보딩 사전 회의를 예약하는 에이전트의 자동화 레시피입니다.
+
+    에이전트는 이 기술을 통해 다음을 수행합니다:
+
+    - Docusign 워크플로우 트리거 성공이 확인될 때까지 기다립니다.
+    - 워크플로우 컨텍스트에서 직원의 전체 이름과 유효 날짜를 사용합니다.
+    - Work IQ Calendar (Preview)를 통해 1시간 Outlook 회의를 만듭니다.
+    - 유효 날짜보다 정확히 2 영업일 앞서 예약합니다.
+    - 사용자의 근무 시간을 사용하고 시간대를 UTC+12(오클랜드/웰링턴)로 고정합니다.
+    - 제목을 `Review pre-onboarding checklist for [Employee Full Name]`로 설정합니다.
+    - 성공을 확인하거나, 회의 생성 실패 시 오류 세부 정보를 반환합니다.
+    - 사용자에게 추가 회의 정보를 요청하지 않습니다.
+
+    따라서 에이전트는 수동으로 다시 묻지 않고도 매번 동일한 후속 일정 예약 로직을 일관되게 실행할 수 있습니다.
+
+    필요에 따라 시간대 세부 정보와 같은 기술 내용을 업데이트할 수 있습니다.
 
     </div>
 

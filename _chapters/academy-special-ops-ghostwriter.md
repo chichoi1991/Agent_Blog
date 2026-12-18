@@ -24,7 +24,7 @@ canonical_url: "https://microsoft.github.io/agent-academy/special-ops/ghostwrite
 에이전트 여러분, 이번 미션 **Operation Ghostwriter**의 목표는 방대한 지시 블록 없이도 마케팅 콘텐츠 에이전트를 만드는 것입니다. 네 가지 별도의 **Skills**를 작성하고, 오케스트레이터가 필요할 때 적합한 것을 꺼내 쓰도록 만듭니다. 하나의 에이전트. 일련의 Skills. 불필요한 군더더기 없음. ✍️🎯
 
 <div class="info-box note" markdown="1">
-**참고**: 이 미션에는 새 Copilot Studio 환경의 **GitHub Copilot harness** 기반 에이전트가 필요합니다. Skills는 standard harness나 Copilot Chat harness 기반 에이전트에서는 사용할 수 없습니다. 시작하기 전에 홈 페이지 왼쪽 위 토글에서 **새 환경(New experience)** 을 켜세요.
+**참고**: 이 미션에는 새 Copilot Studio 환경의 **GitHub Copilot harness** 기반 에이전트가 필요합니다. Skills는 standard harness 기반 에이전트에서는 사용할 수 없습니다. 시작하기 전에 홈 페이지 왼쪽 위 토글에서 **새 환경(New experience)** 을 켜세요.
 </div>
 
 ## 🎯 미션 목표
