@@ -93,7 +93,6 @@ button, select, summary { cursor: pointer; }
 .popular a:hover, .popular b { color: var(--accent); }
 .popular b { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .popular span { min-width: 0; }
-.popular small { display: block; font-weight: 400; color: var(--text-secondary); }
 .stats-notice { max-width: 680px; margin-inline: auto; font-size: 14px; line-height: 1.65; color: var(--text-secondary); }
 .stats-notice summary { min-height: 44px; }
 .stats-notice p { margin-block: 8px; text-align: left; }

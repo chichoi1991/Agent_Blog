@@ -78,6 +78,15 @@ test('pageviews merge editions across pages, never add a previous snapshot or co
     {as_of:'2026-10-02', counts:{one:9, two:7}, ranking:['one','two']});
 });
 
+test('ranking retains candidates beyond the top five so excluded labs cannot displace eligible posts', async () => {
+  const hits = ['lab','one','two','three','four','five','six','empty'].map((id, i) => ({
+    path_id:i + 1, path:`/blog/ko/${id}`, count:7 - i,
+  }));
+  const data = await snapshot(async () => ({hits, more:false}), {counts:{}}, '2026-12-23');
+  assert.deepEqual(data.ranking, ['lab','one','two','three','four','five','six']);
+  assert.equal(data.counts.six, 1);
+});
+
 test('pageview import rejects partial pages, regressions and repeated IDs without mutating the last snapshot', async () => {
   const previous = {counts:{one:9}};
   const hit = {path_id:1, path:'/blog/ko/one', count:8};

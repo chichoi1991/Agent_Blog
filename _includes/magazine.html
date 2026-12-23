@@ -70,10 +70,10 @@
           {% if space == 'workshop' %}{% continue %}{% endif %}
           {% assign count = count | plus: 1 %}
           <a href="{{ resolved.url | relative_url }}">
-            <b>0{{ count }}</b>
-            <span>{{ resolved.title | escape }}<small>{{ t.views }} · {{ site.data.pageviews.counts[key] }}</small></span>
+            <b>{{ count }}</b>
+            <span>{{ resolved.title | escape }}</span>
           </a>
-          {% if count == 3 %}{% break %}{% endif %}
+          {% if count == 5 %}{% break %}{% endif %}
         {% endfor %}
       {% endif %}
       {% if count == 0 %}<p>{{ t.pending_views }}</p>
