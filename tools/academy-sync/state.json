@@ -15,11 +15,11 @@
     "operative/course-completion-badges-operative": "23f401f30838f0233307b4d86d2b86fc60ee758e",
     "recruit/00-course-setup": "a7dcdd170a67eb660f5285ae33737f2702bde8a9",
     "recruit/01-introduction-to-agents": "4cbc98eb488355887adca45c969a4395455f8274",
-    "recruit/02-copilot-studio-fundamentals": "fd07eea1e7a200d7aa55cfc0d8323807a57b3b31",
+    "recruit/02-copilot-studio-fundamentals": "667f6ce0208aea2be75ae72cdc401bf6beb01ac0",
     "recruit/03-create-a-declarative-agent-for-M365Copilot": "95bf966a1f2f4aa47fcb3d6e5d0d1fe7eb5d593e",
     "recruit/04-creating-a-solution": "4e3a8d2fb80409fe30dadcc5834d09f26f563d49",
     "recruit/05-using-prebuilt-agents": "5128359486f189a0bf2d67fa296a53814cca32aa",
-    "recruit/06-create-agent-from-conversation": "2e9cfcf3ae38326af18e95ee2357c5873c4c631a",
+    "recruit/06-create-agent-from-conversation": "af07faddd47010568736a8cd1f8f16e208555853",
     "recruit/07-add-new-topic-with-trigger": "dca50fcf6f6fc637e90469f59a9186f4ad2720fc",
     "recruit/08-add-adaptive-card": "b7215635f474e05adf38d07b591f601aa4b4688b",
     "recruit/09-add-an-agent-flow": "ffa5f11be27648e4af5600ddadb5c91fcf2c3c8e",
@@ -36,7 +36,7 @@
     "special-ops/azure-ai-search-rag": "93e7fb8e16b5b08faf2c295c0376dfaeb5b891d3",
     "special-ops/mcp-oauth": "cc129647abaa7b256d3be3e7eebf26d104fa6f66",
     "special-ops/ghostwriter": "1639345e43e91d497364638b0e3832e0b2517680",
-    "recruit/choose": "a8334d5f7c0a8f2b64640f33834f7687f9879b59",
+    "recruit/choose": "b98e5e420b09841a55d9e14ecc404d8d02df6e79",
     "operative/choose": "1b6c38562d0dbd702342edfe5c4561faea8058ee"
   }
 }
