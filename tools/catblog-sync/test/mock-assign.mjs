@@ -5,7 +5,9 @@
 //   published  ko/en 게시본이 이미 있는 slug 목록
 //   issues     이미 있는 마커 이슈 [{ number, slug, state, ageH, user?, assoc? }] (user 생략 = 소유자 "o")
 //   comments   { "<이슈 번호>": [{ body, user?, assoc?, ageH? }] } — 이슈별 댓글
-//   recentFixes / strangerFixes  최근 24시간 봇·타인의 수정 요청 댓글 수 · flood  타인의 스팸 댓글 수(저장소 전체 댓글 목록)
+//   recentFixes / strangerFixes  최근 24시간 봇·타인의 수정 요청 댓글 수 · flood  타인의 스팸 댓글 수(저장소 전체 댓글 목록 — 신뢰 작성자 본인의 댓글만 읽는 1차 경로에는 나타나지 않는다)
+//   ownFlood  신뢰 작성자 본인이 다른 저장소에 남긴 최근 댓글 수(1차 경로의 상한·저장소 필터 확인용) · ownCommentsFail  본인 댓글 조회(GraphQL)를 실패시켜 2차(저장소 전체 목록)로 넘어가게 함
+//   botFixes  CATBLOG_ISSUE_AUTHOR=bot 일 때 계정 `bot`(저장소 소유자 `o` 와 다른 신뢰 계정)이 남긴 최근 24시간 수정 요청 댓글 수 — 1차(로그인별 GraphQL)와 2차(저장소 전체 목록) 모두에 나타난다
 //   repoLabels 저장소에 있는 라벨 · assignFail  Copilot 할당 mutation 을 실패시킴 · noBot  할당 가능한 액터에 copilot-swe-agent 가 없음
 //   statusIssue  열린 상태 이슈가 있음(기본 true)
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
@@ -13,7 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const D = {
-  items: [{ slug: "post-a" }], published: [], issues: [], comments: {}, recentFixes: 0, strangerFixes: 0, flood: 0, assignFail: false, noBot: false, statusIssue: true,
+  items: [{ slug: "post-a" }], published: [], issues: [], comments: {}, recentFixes: 0, strangerFixes: 0, flood: 0, ownFlood: 0, botFixes: 0, ownCommentsFail: false, assignFail: false, noBot: false, statusIssue: true,
   repoLabels: ["catblog-sync", "automated", "catblog-status", "catblog-failed", "hold"],
 };
 const cfg = { ...D, ...(process.env.MOCK_CONFIG ? JSON.parse(process.env.MOCK_CONFIG) : {}) };
@@ -34,6 +36,7 @@ const commentObj = (c, k) => { const login = c.user ?? "o"; return { id: 5000 + 
 const repoComments = [
   ...Array.from({ length: cfg.recentFixes }, () => ({ body: "<!-- catblog-fix-round -->", ageH: 1 })),
   ...Array.from({ length: cfg.strangerFixes }, () => ({ body: "<!-- catblog-fix-round -->", ageH: 1, user: "mallory", assoc: "NONE" })),
+  ...Array.from({ length: cfg.botFixes }, () => ({ body: "<!-- catblog-fix-round -->", ageH: 1, user: "bot", assoc: "NONE" })),
   ...Array.from({ length: cfg.flood }, (_, i) => ({ body: `spam ${i}`, ageH: 1 + i / 100000, user: "mallory", assoc: "NONE" })),
 ];
 const calls = [], created = [], json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json" } });
@@ -46,6 +49,16 @@ globalThis.fetch = async (u, init = {}) => {
   const page = (arr) => { const per = Number(q.get("per_page") || 30), pg = Number(q.get("page") || 1); return arr.slice((pg - 1) * per, pg * per); };
   if (path === "/graphql") {
     const query = JSON.parse(body).query;
+    if (/issueComments/.test(query)) { // 신뢰 작성자 본인의 댓글(GraphQL User.issueComments) — 로그인별(o = 저장소 소유자, bot = 다른 신뢰 계정), 전 저장소, 최근 수정 순
+      if (cfg.ownCommentsFail) return json({ errors: [{ message: "injected own-comments failure" }] });
+      const vars = JSON.parse(body).variables || {}, after = Number(vars.after ?? 0), who = String(vars.login || "").toLowerCase();
+      const mk = (h, repo) => ({ createdAt: ago(h), updatedAt: ago(h), body: "<!-- catblog-fix-round -->", repository: { nameWithOwner: repo } });
+      const mine = who === "o" ? [...Array.from({ length: cfg.recentFixes }, () => mk(1, "o/r")), ...Array.from({ length: cfg.ownFlood }, (_, i) => mk(1.5 + i / 100000, "o/elsewhere"))]
+        : who === "bot" ? Array.from({ length: cfg.botFixes }, () => mk(1, "o/r")) : null;
+      if (!mine) return json({ errors: [{ type: "NOT_FOUND", message: `Could not resolve to a User with the login of '${who}'.` }], data: { user: null } });
+      const own = mine.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      return json({ data: { user: { issueComments: { pageInfo: { hasNextPage: after + 100 < own.length, endCursor: String(after + 100) }, nodes: own.slice(after, after + 100) } } } });
+    }
     if (/suggestedActors/.test(query)) return json({ data: { repository: { suggestedActors: { nodes: cfg.noBot ? [] : [{ login: "copilot-swe-agent", id: "BOT_1", __typename: "Bot" }] } } } });
     if (/replaceActorsForAssignable/.test(query)) return cfg.assignFail ? json({ errors: [{ message: "injected assignment failure" }] }) : json({ data: { replaceActorsForAssignable: { assignable: { number: 1 } } } });
     if (/repository\(owner/.test(query)) return json({ data: { repository: { id: "R_1" } } });

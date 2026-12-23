@@ -1,7 +1,7 @@
 // catblog-sync/lib/gh.mjs — 최소 GitHub REST/GraphQL 클라이언트(의존성 없음). 토큰을 로그에 남기지 않는다.
 import { appendFileSync } from "node:fs";
-import { trustedLogin, isTrusted, trustedMarked } from "./trust.mjs";
-import { defangMarkup } from "./util.mjs";
+import { trustedLogin, isTrusted, trustedMarked, hasMarker } from "./trust.mjs";
+import { defangMarkup, safeText } from "./util.mjs";
 
 const API = "https://api.github.com";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -63,9 +63,41 @@ export async function sessionsUsed(gh, hours = 24, login = gh.trusted) {
   const since = new Date(Date.now() - hours * 3600e3).toISOString();
   const issues = await gh.paginate(`${gh.base}/issues?labels=catblog-sync&state=all&since=${since}`, 3, { strict: true });
   const created = issues.filter((r) => !r.pull_request && isTrusted(r, login) && /catblog-sync:slug=/.test(r.body || "") && r.created_at >= since).length;
-  const comments = await gh.paginate(`${gh.base}/issues/comments?since=${since}`, 5, { strict: true });
-  const fixes = trustedMarked(comments.filter((c) => c.created_at >= since), "<!-- catblog-fix-round -->", login).length;
+  let fixes;
+  try { fixes = await ownFixRequests(gh, login, since); }
+  catch (e) {
+    console.warn(`::warning::신뢰 작성자 본인의 댓글 조회에 실패해 저장소 전체 댓글 목록으로 대신함: ${safeText(e.message, 160)}`);
+    fixes = await repoFixRequests(gh, login, since);
+  }
   return { issues: created, fixes, total: created + fixes };
+}
+const MARK_FIX = "<!-- catblog-fix-round -->";
+// 수정 요청 댓글 수(1차): GraphQL User.issueComments 는 그 사용자 '본인'의 댓글만(전 저장소, 최근 수정 순) 돌려주므로 타인이 스팸으로 부풀리거나 목록을 잘리게 할 수 없다.
+// 신뢰 작성자는 지정한 로그인과 저장소 소유자다(2차 경로가 `author_association === "OWNER"` 로 인정하는 범위와 같게) — PAT 사용자가 둘 중 누구여도 봇의 댓글을 빠뜨리지 않는다(빠뜨리면 예산을 적게 세 한도를 넘긴다).
+// 이 저장소의 댓글 중 마커가 한 줄 전체인 것만 센다. 사용자 조회 실패·권한 문제·본인 댓글이 상한(maxPages×100)을 넘는 경우(조직 소유 저장소는 소유자가 사용자가 아니라 조회 실패)는 던지고, 호출처가 2차로 대신한다.
+async function ownFixRequests(gh, login, since, maxPages = 10) {
+  let total = 0;
+  for (const who of new Set([login, gh.owner].map((s) => String(s).toLowerCase()))) total += await countOwnFixRequests(gh, who, since, maxPages);
+  return total;
+}
+async function countOwnFixRequests(gh, who, since, maxPages) {
+  const sinceMs = Date.parse(since), repo = String(gh.repo).toLowerCase();
+  let after = null, count = 0;
+  for (let page = 0; page < maxPages; page++) {
+    const d = await gh.graphql(`query ($login: String!, $after: String) { user(login: $login) { issueComments(first: 100, after: $after, orderBy: {field: UPDATED_AT, direction: DESC}) { pageInfo { hasNextPage endCursor } nodes { createdAt updatedAt body repository { nameWithOwner } } } } }`, { login: who, after });
+    const c = d.user?.issueComments;
+    if (!c) throw new Error(`GraphQL 사용자 ${who} 를 찾지 못함 — CATBLOG_ISSUE_AUTHOR 가 PAT 사용자 로그인인지 확인`);
+    for (const n of c.nodes) if (Date.parse(n.createdAt) >= sinceMs && String(n.repository?.nameWithOwner).toLowerCase() === repo && hasMarker(n.body, MARK_FIX)) count++;
+    const last = c.nodes[c.nodes.length - 1];
+    if (!c.pageInfo.hasNextPage || !last || Date.parse(last.updatedAt) < sinceMs) return count; // 최근 수정 순이라 이 페이지 끝이 창 밖이면 더 읽지 않는다
+    after = c.pageInfo.endCursor;
+  }
+  const e = new Error(`${who} 의 최근 댓글이 ${maxPages * 100}건을 넘어 끝까지 읽지 못함`); e.code = "TRUNCATED"; throw e;
+}
+// 2차(이전 방식): 저장소 전체 댓글 목록. 누구나 댓글을 달 수 있어 24시간 500건이 넘으면 끝까지 읽지 못해 던진다(스팸 방어 — 판단 보류).
+async function repoFixRequests(gh, login, since) {
+  const comments = await gh.paginate(`${gh.base}/issues/comments?since=${since}`, 5, { strict: true });
+  return trustedMarked(comments.filter((c) => c.created_at >= since), MARK_FIX, login).length;
 }
 // 병합 전 조건: 기본 브랜치의 최신 Pages 배포 실행이 completed/success 이고 진행 중인 실행이 없다(트리거 종류 무관 — 수동·롤백 배포 포함).
 // 배포가 실패한 채로 다음 글을 병합하거나, 진행 중인 배포 앞에 병합이 쌓이는 것을 막는다.

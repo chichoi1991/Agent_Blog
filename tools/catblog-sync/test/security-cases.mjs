@@ -161,6 +161,9 @@ export const REJECT = [
   ["L8", "필터 체인", body(`<img src="{{ '/assets/catblog/demo-post/a.png' | relative_url | append: 'x' }}" alt="x">`), "Liquid"],
   ["L9", "// 경로", body(`<img src="{{ '/assets/catblog/demo-post//a.png' | relative_url }}" alt="x">`), "Liquid"],
   ["L10", "{% include %}", body("{% include header.html %}"), "Liquid"],
+  ["L11", "raw 가 변수 토큰에서 끝남 — 뒤의 {{ … }} 가 실제로 실행됨(url_decode 로 HTML 생성)", body("{% raw %}{{ x {% endraw %}{{ '%3Cscript%3Ealert(1)%3C%2Fscript%3E' | url_decode }}{% raw %}{% endraw %}"), "Liquid"],
+  ["L12", "유니코드 공백으로 쓴 raw 태그(Ruby \\s 는 ASCII 만 — Liquid 는 태그로 읽지 않아 빌드가 깨짐)", body("{%\u00a0raw%}x{% endraw %}"), "Liquid"],
+  ["L13", "`{%` 뒤 공백이 80자를 넘는 endraw — Liquid 는 거기서 raw 를 끝내고 뒤의 {{ … }} 를 실행함", body(`{% raw %}\n{%${" ".repeat(100)}endraw%}\n{{ '%3Cscript%3Ealert(1)%3C%2Fscript%3E' | url_decode }}\n{% raw %}\n{% endraw %}`), "Liquid"],
   // ---- front matter ----
   ["F1", "title 에 HTML", both({ title: '"<img src=x onerror=alert(1)>"' }), "HTML 문자"],
   ["F2", "short_title 에 <script>", both({ short_title: '"<script>alert(1)</script>"' }), "HTML 문자"],

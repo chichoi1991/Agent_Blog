@@ -66,7 +66,9 @@ export function styleIssue(raw) {
 
 // 에셋 파일명: 영숫자로 시작하고 `..` 를 포함하지 않는 [A-Za-z0-9._-] (경로 탈출 차단)
 export const ASSET_FILE = "[A-Za-z0-9](?:(?!\\.\\.)[A-Za-z0-9._-])*";
-export const liquidAssetSource = (slug) => `\\{\\{\\s*'/assets/catblog/${esc(slug)}/(${ASSET_FILE})'\\s*\\|\\s*relative_url\\s*\\}\\}`;
+// Liquid 는 Ruby 정규식(`\s` = ASCII 공백만)으로 파싱한다. JS 의 `\s` 는 NBSP·U+2003 등도 공백으로 봐서 Liquid 가 거부·다르게 읽는 입력을 통과시키므로, Liquid 구문을 다루는 정규식은 이 클래스를 쓴다.
+export const LIQUID_WS = "[ \\t\\r\\n\\f\\v]";
+export const liquidAssetSource = (slug) => `\\{\\{${LIQUID_WS}*'/assets/catblog/${esc(slug)}/(${ASSET_FILE})'${LIQUID_WS}*\\|${LIQUID_WS}*relative_url${LIQUID_WS}*\\}\\}`;
 export const DEFAULT_BASEURL = "/Agent_Blog";
 // 로컬 에셋 참조인지: Liquid 형식({{ '/assets/catblog/<slug>/<파일>' | relative_url }})이거나, Liquid 가 그것을 펼친 결과(<baseurl>/assets/catblog/<slug>/<파일>).
 // 검증기는 Liquid 처리 뒤의 텍스트(kramdown 이 실제로 보는 것)를 스캔하므로 태그 속성값은 펼쳐진 형태로 들어온다.

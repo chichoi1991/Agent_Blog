@@ -9,7 +9,8 @@
 //   failOn: ["PATCH /repos/o/r/pulls/12", "GET /repos/o/r/pulls/12=404", …] — 해당 호출에 500(또는 =뒤의 상태 코드)을 돌려준다(부분 실패 주입).
 //   koRaw: base64 — 주 시나리오 ko 파일의 contents 응답 바이트를 바꾼다(잘못된 UTF-8 등) · sizeDelta: 응답 size 를 실제 바이트 수와 어긋나게 한다.
 //   otherPrs: 시나리오 없이 PR 목록에만 있는 원시 PR 객체(+ files) — 이슈 연결이 없는 Copilot PR·catblog 와 무관한 PR 등.
-//   flood: { prComments: N, repoComments: N } — 타인의 스팸 댓글 N 개를 더한다(페이지네이션·잘림 방어 확인용).
+//   flood: { prComments: N, repoComments: N } — 타인의 스팸 댓글 N 개를 더한다(페이지네이션·잘림 방어 확인용). repoComments 는 저장소 전체 댓글 목록(2차 경로)에만 나타난다.
+//   ownFlood: N — 신뢰 작성자 본인이 다른 저장소에 남긴 최근 댓글 N 개(본인 댓글 조회 1차 경로의 저장소 필터·상한 확인용) · ownCommentsFail: true — 그 조회(GraphQL)를 실패시켜 2차로 넘어가게 한다.
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -22,7 +23,7 @@ if (mockCmd) {
     issue: { number: 7, state: "open", labels: ["catblog-sync"], marker: true, ageH: 5 },
     timeline: "normal", comments: [], files: "exact", content: "good", source: true, manifest: true, noPr: false, published: false,
     site: true, report: null, renderReport: null, runs: "ok", mergeStatuses: [200], extra: [], otherPrs: [],
-    recentIssues: 0, recentFixes: 0, strangerIssues: 0, strangerFixes: 0, repoLabels: ["catblog-sync", "automated", "catblog-status", "catblog-failed", "hold"],
+    recentIssues: 0, recentFixes: 0, strangerIssues: 0, strangerFixes: 0, ownFlood: 0, ownCommentsFail: false, repoLabels: ["catblog-sync", "automated", "catblog-status", "catblog-failed", "hold"],
     statusIssue: true, statusIssueUser: "o", statusComments: [], failOn: [], flood: {},
   };
   const C = process.env.MOCK_CONFIG ? JSON.parse(process.env.MOCK_CONFIG) : {};
@@ -100,7 +101,16 @@ if (mockCmd) {
     const page = (arr) => { const per = Number(q.get("per_page") || 30), pg = Number(q.get("page") || 1); return arr.slice((pg - 1) * per, pg * per); };
     const fail = cfg.failOn.map((f) => f.match(/^(\S+ \S+?)(?:=(\d+))?$/)).find((x) => x && x[1] === `${m} ${path}`);
     if (fail) return json({ message: "injected failure" }, Number(fail[2] ?? 500));
-    if (path === "/graphql") return json({ data: { markPullRequestReadyForReview: { pullRequest: { isDraft: false } } } });
+    if (path === "/graphql") {
+      const gq = JSON.parse(init.body || "{}");
+      if (/issueComments/.test(gq.query || "")) { // 신뢰 작성자 본인의 댓글(GraphQL User.issueComments) — 전 저장소, 최근 수정 순
+        if (cfg.ownCommentsFail) return json({ errors: [{ message: "injected own-comments failure" }] });
+        const after = Number(gq.variables?.after ?? 0), mkc = (h, repo) => ({ createdAt: ago(h), updatedAt: ago(h), body: "<!-- catblog-fix-round -->", repository: { nameWithOwner: repo } });
+        const own = [...Array.from({ length: cfg.recentFixes }, () => mkc(1, "o/r")), ...Array.from({ length: cfg.ownFlood }, (_, i) => mkc(1.5 + i / 100000, "o/elsewhere"))].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+        return json({ data: { user: { issueComments: { pageInfo: { hasNextPage: after + 100 < own.length, endCursor: String(after + 100) }, nodes: own.slice(after, after + 100) } } } });
+      }
+      return json({ data: { markPullRequestReadyForReview: { pullRequest: { isDraft: false } } } });
+    }
     if (m === "GET") {
       if (path === "/repos/o/r") return json({ default_branch: "master" });
       if (path === "/repos/o/r/pulls") return json(page([...scenarios.filter((s) => !s.noPr && s.pr.state === (q.get("state") || "open")).map((s) => prObj(s, s.pr.headSha)), ...cfg.otherPrs]));

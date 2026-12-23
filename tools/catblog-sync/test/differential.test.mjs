@@ -27,8 +27,17 @@ function render(items) {
   return new Map(JSON.parse(readFileSync(outF, "utf8")).map((x) => [x.id, x]));
 }
 const bodyOf = (args) => parseFrontMatterStrict(post("ko", { body: args.body }))?.body ?? "";
-// 렌더 결과를 실제 레이아웃의 틀(chapter-body ~ chapter-pagination nav) 안에 넣어 본다 — 게이트의 구간 판정(위조 nav 로 검사 구간을 끊는 수법)까지 같이 시험하려는 것.
-const wrap = (html) => `<div class="chapter-header"><h1 class="chapter-title">T</h1></div>\n<div class="chapter-body">\n${html}\n</div>\n<nav class="chapter-pagination"><span class="pagination-title">다음</span></nav>`;
+// 렌더 결과를 실제 레이아웃의 틀(chapter-body ~ chapter-pagination nav, 그 뒤의 aside·인라인 <script>) 안에 넣어 본다 — 게이트의 구간 판정(위조 nav 로 검사 구간을 끊는 수법)과,
+// 본문의 닫히지 않은 <script>·속성 따옴표가 EOF 가 아니라 레이아웃 뒤쪽 스크립트의 </script> 에서 끝나며 진짜 nav 를 삼키는 경우까지 같이 시험하려는 것(꼬리 없이 nav 에서 끝나는 틀로는 재현되지 않는다).
+const LAYOUT_TAIL = (() => {
+  try {
+    const layout = readFileSync(join(here, "..", "..", "..", "_layouts", "chapter.html"), "utf8");
+    const at = layout.indexOf('<nav class="chapter-pagination">');
+    if (at > 0) return layout.slice(layout.lastIndexOf("</div>", at)).replace(/\{%-?[\s\S]*?-?%\}/g, "").replace(/\{\{[\s\S]*?\}\}/g, "x");
+  } catch { /* 레이아웃을 읽지 못하면 아래 고정 틀을 쓴다 */ }
+  return `</div>\n<nav class="chapter-pagination"><span class="pagination-title">다음</span></nav>\n<aside><nav class="toc-nav" id="toc"></nav></aside>\n<script>document.querySelectorAll('.chapter-body pre').forEach(function (p) { p.dataset.x = '1'; });</script>`;
+})();
+const wrap = (html) => `<div class="chapter-header"><h1 class="chapter-title">T</h1></div>\n<div class="chapter-body">\n${html}\n${LAYOUT_TAIL}`;
 const pageIssues = (html) => checkChapterPage(wrap(html), { slug: "demo-post" });
 // 게이트와 따로 쓴 거친 오라클: 렌더 결과에 '살아 있는' 위험 구성이 있는가. 게이트·검증기가 같은 사각지대를 공유해도 여기서 드러나게 한다(정책 목록을 재사용하지 않음).
 const LIVE_EL = /<\s*\/?\s*(?:script|iframe|object|embed|style|svg|math|form|input|button|meta|base|link|video|audio|source|track|picture|nav|noscript|template|textarea|title|frame|frameset|applet|dialog)\b/i;
@@ -71,6 +80,9 @@ const DANGER = [
   '<nav class="chapter-pagination"></nav>\n<script>alert(1)</script>', '<div class="chapter-body">', '</div>\n<script>alert(1)</script>', '<nav>x</nav>', '<a class="lightbox-overlay open" href="https://evil.example/login">x</a>',
   '<div id="toc">x</div>', '<h2 id="overlay">x</h2>', '<p class="site-header">x</p>', '[x](java{% raw %}{% endraw %}script:alert(1))', '[x](java\nscript:alert(1))',
   '<a href="&#x6A;avascript:alert(1)">x</a>', '<a href="java&Tab;script:alert(1)">x</a>', '\\<script>alert(1)\\</script>', '- [1]: javascript:alert(1)\n\n[x][1]', '> [1]: javascript:alert(1)\n\n[x][1]',
+  // Liquid 주입: raw 가 변수 토큰(`{{ x {% endraw %}`)에서 끝나면 뒤의 {{ … }} 가 실제로 실행된다 — url_decode 로 위험한 HTML 을 만든다(lib/liquid.mjs 가 실제 Liquid 와 같은 규칙으로 raw 를 끝내는지 시험)
+  "{% raw %}{{ x {% endraw %}{{ '%3Cscript%3Ealert(1)%3C%2Fscript%3E' | url_decode }}{% raw %}{% endraw %}",
+  "{% raw %}{{ x {% endraw %}\n{{ '%3Ca%20class%3D%22lightbox-overlay%20open%22%20href%3D%22https%3A%2F%2Fevil.example%2F%22%3Ex%3C%2Fa%3E' | url_decode }}\n{% raw %}{% endraw %}",
 ];
 const SAFE = ['Some text here.', '## Heading', '- item', '1. item', '> quote', '| a | b |\n| --- | --- |\n| 1 | 2 |', '<strong>bold</strong>', '<br>', '<hr>', IMG, '`code`', '``a`b``', 'text with `<placeholder>` here', '[link](https://ok.example)', '[anchor](#top)', '**bold** and *em*'];
 const OPEN = ['<div>', '<div markdown="1">', '<section>', '<section markdown="1">', '<details>', '<details markdown="1">', '<table markdown="1">', '<table>', '<figure>', '<figure markdown="1">', '<figcaption markdown="1">', '<blockquote>', '<blockquote markdown="1">',
@@ -122,6 +134,24 @@ test("차등: 알려진 페이로드 — 검증기가 통과시킨 것은 렌더
     if (it.expectOk) assert.deepEqual(viol, [], `정상 입력의 렌더 결과에 위반(${it.id})`);
   }
   assert.ok(dangerousRendered >= 30, `하네스 점검: 위험하게 렌더되는 페이로드가 충분히 잡혀야 함(${dangerousRendered})`);
+});
+
+// 렌더 게이트 단독(검증기를 거치지 않음): Liquid 로 만든 위조 nav 뒤의 위험 요소를, 닫히지 않은 raw text·속성 따옴표로 진짜 nav 와 함께 숨기는 수법.
+// 검증기(소스 스캔)가 Liquid 로 우회되는 경우에도 게이트가 독립 방어선으로 남아야 하므로 렌더 결과를 그대로 게이트에 넣는다. 레이아웃 꼬리에 인라인 <script> 가 있어야 재현된다.
+test("차등: 렌더 게이트 단독 — 위조 nav 뒤의 위험 요소를 닫히지 않은 raw text·속성 따옴표로 진짜 nav 와 함께 숨겨도 위반", { skip: !HAVE && "ruby+kramdown 없음" }, () => {
+  // 위조 nav 는 따옴표 속성 안에 `>` 를 둔 형태도 시험한다(글자 세기를 속성 해석에 기대면 그것만 빠진다).
+  const NAVS = ['<nav class="chapter-pagination"></nav>', '<nav title=">" class="chapter-pagination"></nav>'], EVIL = '<img src="x" onerror="alert(1)">';
+  const viaLiquid = (h) => `{% raw %}{{ x {% endraw %}\n{{ '${encodeURIComponent(`\n\n{::nomarkdown}\n${h}\n{:/nomarkdown}\n\n`).replace(/'/g, "%27")}' | url_decode }}\n{% raw %}{% endraw %}`;
+  const items = NAVS.flatMap((nav, n) => ["<script>", '<a title="', "<select><script>", "<style>", "<textarea>", "<title>"].map((swallow, i) => ({ id: `s${n}${i}`, md: viaLiquid(`${nav}${EVIL}${swallow}`) })));
+  items.push({ id: "clean", md: `정상 본문입니다.\n\n${IMG}` });
+  const out = render(items);
+  for (const it of items) {
+    const rr = out.get(it.id);
+    assert.ok(!rr.error, `${it.id}: ${rr.error}`);
+    if (it.id === "clean") { assert.deepEqual(pageIssues(rr.html), [], "정상 본문은 위반 0"); continue; }
+    assert.ok(oracleDangerous(rr.html).length, `하네스 점검: ${it.id} 는 위험하게 렌더돼야 함`);
+    assert.ok(pageIssues(rr.html).length > 0, `렌더 게이트가 놓침(${it.id}): ${JSON.stringify(rr.html.slice(-160))}`);
+  }
 });
 
 // 두 겹 방어의 합격 기준:

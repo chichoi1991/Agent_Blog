@@ -42,11 +42,20 @@ jobs:
         id: detect
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IN_CATEGORY: ${{ github.event.inputs.category }}
+          IN_SECTION: ${{ github.event.inputs.section }}
         run: |
-          ARGS=""
-          if [ -n "${{ github.event.inputs.category }}" ]; then ARGS="$ARGS --category ${{ github.event.inputs.category }}"; fi
-          if [ -n "${{ github.event.inputs.section }}" ]; then ARGS="$ARGS --section ${{ github.event.inputs.section }}"; fi
-          node tools/academy-sync/fetch.mjs $ARGS
+          # 수동 실행 입력은 GitHub 표현식을 셸 스크립트에 직접 끼워 넣지 않고 환경 변수(IN_*)로만 받는다(끼워 넣으면 입력이 셸 명령으로 실행될 수 있음). 형식을 검사한 뒤 인자 배열로 넘긴다.
+          ARGS=()
+          if [ -n "$IN_CATEGORY" ]; then
+            [[ "$IN_CATEGORY" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "::error::category 형식 오류(영문·숫자·_-)"; exit 1; }
+            ARGS+=(--category "$IN_CATEGORY")
+          fi
+          if [ -n "$IN_SECTION" ]; then
+            [[ "$IN_SECTION" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "::error::section 형식 오류(영문·숫자·_-)"; exit 1; }
+            ARGS+=(--section "$IN_SECTION")
+          fi
+          node tools/academy-sync/fetch.mjs "${ARGS[@]}"
           if git status --porcelain tools/academy-sync/incoming assets/academy | grep -q .; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else

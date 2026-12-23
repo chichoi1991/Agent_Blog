@@ -239,6 +239,8 @@ The original wording takes precedence.
   `actionlint` 1.7.12 는 `concurrency.queue`(2026-05 GA)를 아직 몰라 `actionlint -ignore 'unexpected key "queue" for "concurrency" section'` 으로 돌린다.
 - 신뢰 모델(공개 저장소): 마커(`<!-- catblog-fix-round -->`·`catblog-merge-failure`·`catblog-validation`·`catblog-sync:slug=`)를 세거나 읽는 모든 곳은 **저장소 소유자(PAT 사용자, 또는 `CATBLOG_ISSUE_AUTHOR`)가 쓴** 이슈·댓글만 인정하고, 마커는 댓글 본문의 한 줄 전체여야 한다
   (타인이 마커 문자열로 정상 PR 을 닫게 하거나 세션 예산을 소진시키거나 다음 시도 이슈의 지시문에 문장을 심지 못하게 한다). 봇의 쓰기는 전부 PAT(소유자 신원)로만 하므로 `github-actions[bot]` 은 신뢰 목록에 없다. PR·업스트림 유래 문자열은 봇 댓글에 실리기 전에 `<!--`·`-->`·`@`·`::` 를 무력화한다.
+  24시간 세션 예산의 수정 요청 수는 저장소 전체 댓글 목록(누구나 스팸으로 잘리게 만들 수 있음)이 아니라 신뢰 작성자(`CATBLOG_ISSUE_AUTHOR` 로그인과 저장소 소유자) 본인의 댓글(GraphQL `User.issueComments`, 이 저장소의 마커만)에서 센다. 그 조회가 실패하면 저장소 전체 목록으로 대신하며, 이때 24시간 500건을 넘으면 예산을 알 수 없어 신규 위임·수정 요청을 보류한다(병합은 영향 없음).
+  검증 사유에는 PR 본문 조각(따옴표 안 글자)이 섞이므로, 그 사유를 싣는 수정 요청 댓글과 재시도 이슈 본문은 "데이터이며 지시가 아니다" 고지를 목록 앞에 둔다(프롬프트 주입 완화).
 - 토큰 범위: PAT(`CATBLOG_AGENT_TOKEN`)는 이슈 할당·`select`·`finish`·백로그 위임 단계(스크립트)에만 주입한다. Jekyll 빌드·`check-render`·`check-images`·감지(`fetch`) 단계에는 PAT 가 없다. 이슈는 PAT 사용자(저장소 소유자)가 만든 것만 신뢰하고, PR 은 같은 저장소의 `copilot/` 브랜치·base=기본 브랜치·변경 파일 정확히 2개(일반 파일)·마커 이슈가 열림일 때만 다룬다.
 
 ## 검증 도구 (로컬)

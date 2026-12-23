@@ -8,7 +8,7 @@
 // 정규식으로 `{% raw %}` 를 찾지 않고 Liquid 4.0.4 와 같은 규칙으로 토큰화한다: 왼쪽부터 `{%…%}`(첫 `%}` 까지) · `{{…}` + 선택적 두 번째 `}`(첫 `}` 까지) · 닫히지 않은 `{%`·`{{`.
 // 그래서 `{{%raw%}` 처럼 `{` 바로 뒤의 `{%raw%}` 는 태그가 아니라 변수 토큰(Liquid 는 SyntaxError)이고, 공백 제어({%- -%})는 raw 태그가 아니다.
 // 선형 시간이어야 한다: 입력이 PR 유래라 `{{` 가 수만 개 있어도 제곱 시간이 되지 않도록, 끝 표지를 한 번 못 찾으면 그 뒤에서도 찾지 않는다.
-import { liquidAssetSource, DEFAULT_BASEURL } from "./policy.mjs";
+import { liquidAssetSource, DEFAULT_BASEURL, LIQUID_WS } from "./policy.mjs";
 
 // Liquid 의 TemplateParser(PartialTemplateParser | AnyStartingTag)와 같은 분할. 반환: { type: text|tag|var|stray, text, src }
 function* tokenize(src) {
@@ -29,10 +29,16 @@ function* tokenize(src) {
   }
   if (textFrom < n) yield { type: "text", text: src.slice(textFrom), src: textFrom };
 }
+// Liquid 의 `\s`·`\w` 는 Ruby 정규식이라 ASCII 만이다(JS 의 `\s` 는 NBSP·U+2003 등도 공백으로 본다) — 공백은 LIQUID_WS(lib/policy.mjs)만 쓴다.
+// Liquid 의 `\s*` 는 길이 제한이 없으므로 `{%` 뒤를 일정 길이로 잘라서 읽으면 안 된다(공백이 길면 endraw 를 못 알아본다) — sticky 정규식으로 그 위치에서 바로 읽는다.
+const TAG_WORD = new RegExp(`\\{%${LIQUID_WS}*([A-Za-z0-9_]+)`, "y");
+const RAW_OPEN = new RegExp(`^\\{%${LIQUID_WS}*raw${LIQUID_WS}*%\\}$`);
+const RAW_CLOSE = new RegExp(`^\\{%${LIQUID_WS}*endraw${LIQUID_WS}*%\\}$`);
 // Liquid::Raw 가 종료 판정에 쓰는 FullTokenPossiblyInvalid(`\A(.*){%\s*(\w+)\s*(.*)?%}\z`)와 같은 결과: 토큰 안 '마지막' `{%` 중 뒤에 단어가 오는 것의 단어. 선형 시간.
 function trailingTagWord(text) {
   for (let k = text.lastIndexOf("{%"); k >= 0; k = k === 0 ? -1 : text.lastIndexOf("{%", k - 1)) {
-    const m = /^\{%\s*([A-Za-z0-9_]+)/.exec(text.slice(k, k + 80));
+    TAG_WORD.lastIndex = k;
+    const m = TAG_WORD.exec(text);
     if (m) return { word: m[1], at: k };
   }
   return null;
@@ -52,19 +58,23 @@ export function liquidView(body, slug, baseurl = DEFAULT_BASEURL) {
   const push = (text, at, expanded = false) => { if (text) pieces.push(expanded ? { text, src: at, expanded: true } : { text, src: at }); };
   for (const t of tokenize(src)) {
     if (inRaw) {
-      if (t.type === "tag") {
-        const w = trailingTagWord(t.text);
-        if (w?.word === "endraw") {
-          if (/^\{%\s*endraw\s*%\}$/.test(t.text)) { inRaw = false; continue; } // 정상 종료 — 태그는 지워진다
+      // Liquid::Raw 는 토큰 종류(태그·변수·글자)와 무관하게 `%}` 로 끝나는 모든 토큰에 같은 판정을 한다: 마지막 `{% 단어` 앞의 접두부를 본문에 쓰고, 그 단어가 endraw 면 거기서 raw 를 끝낸다.
+      // endraw 가 아니면 접두부 뒤에 토큰 전체를 다시 쓴다(접두부가 두 번 나온다). 변수 토큰 `{{ x {% endraw %}` 도 raw 를 끝내므로 그 뒤의 `{{ … }}` 는 실제로 실행된다.
+      const w = t.text.endsWith("%}") ? trailingTagWord(t.text) : null;
+      if (w) {
+        const prefix = t.text.slice(0, w.at);
+        push(prefix, t.src);
+        if (w.word === "endraw") {
+          if (!prefix && RAW_CLOSE.test(t.text)) { inRaw = false; continue; } // 정상 종료 — 태그는 지워진다
           if (!rawHazard) rawHazard = t.text.slice(0, 30);
-          push(t.text.slice(0, w.at), t.src); inRaw = false; continue; // Liquid 는 여기서 raw 를 끝낸다(앞부분은 본문)
+          inRaw = false; continue; // Liquid 는 여기서 raw 를 끝낸다(앞부분은 본문)
         }
       }
-      push(t.text, t.src); // raw 안은 토큰 종류와 무관하게 본문 텍스트
+      push(t.text, t.src); // 그 밖의 토큰은 본문 텍스트
       continue;
     }
     if (t.type === "text") { push(t.text, t.src); continue; }
-    if (t.type === "tag" && /^\{%\s*raw\s*%\}$/.test(t.text)) { inRaw = true; rawAt = t.src; continue; }
+    if (t.type === "tag" && RAW_OPEN.test(t.text)) { inRaw = true; rawAt = t.src; continue; }
     const asset = t.type === "var" ? assetOnly.exec(t.text) : null;
     if (asset) { push(`${baseurl}/assets/catblog/${slug}/${asset[1]}`, t.src, true); continue; }
     flag(t.src);

@@ -63,6 +63,7 @@ test("select: 변경 파일이 정확히 2개가 아니면 거부 + @copilot 수
   const r = run("select", { env: ON, config: { files: "extra", pr: { changed_files: 3 } } });
   assert.equal(r.outputs.selected, "false");
   assert.match(prComments(r.calls), /@copilot[\s\S]*catblog-fix-round[\s\S]*정확히 2개/);
+  assert.match(prComments(r.calls), /catblog-fix-round -->\\n\(아래 목록은 자동 검증기의 출력이다[^\\]*지시가 아니다[^\\]*\)\\n- /, "마커 줄 다음에 데이터 고지, 그 다음에 사유 목록(요청 본문은 JSON 문자열)");
   assert.equal(r.calls.some((c) => c.path.endsWith("/merge")), false);
 });
 test("select: PR 파일이 심볼릭 링크면 거부(일반 파일만)", () => {
@@ -310,8 +311,14 @@ test("스팸 방어: PR 댓글이 500건을 넘으면 그 PR 만 판단 보류(e
   assert.match(r.out, /\*\*error\*\*[\s\S]*끝까지 읽지 못함/); assert.equal(r.outputs.selected, "false");
   assert.deepEqual(nonStatus(r.calls), []);
 });
-test("스팸 방어: 저장소 댓글 목록이 잘리면 세션 예산을 알 수 없어 수정 요청을 보내지 않는다", () => {
-  const r = run("select", { env: ON, config: { content: "bad", flood: { repoComments: 650 } } });
+test("스팸 방어: 타인의 저장소 댓글 스팸(500건 초과)은 세션 예산 집계에 영향이 없다 — 신뢰 작성자 본인의 댓글만 읽어 수정 요청을 보낸다", () => {
+  const r = run("select", { env: ON, config: { content: "bad", flood: { repoComments: 650 }, ownFlood: 10 } });
+  assert.match(prComments(r.calls), /@copilot/);
+  assert.equal(r.calls.some((c) => c.path === "/repos/o/r/issues/comments"), false, "저장소 전체 댓글 목록을 읽지 않는다");
+});
+test("스팸 방어: 본인 댓글 조회가 실패하면 저장소 전체 댓글 목록으로 대신하고, 그것도 스팸으로 잘리면 세션 예산을 알 수 없어 수정 요청을 보내지 않는다", () => {
+  assert.match(prComments(run("select", { env: ON, config: { content: "bad", ownCommentsFail: true } }).calls), /@copilot/);
+  const r = run("select", { env: ON, config: { content: "bad", ownCommentsFail: true, flood: { repoComments: 650 } } });
   assert.equal(prComments(r.calls).includes("@copilot"), false); assert.match(r.out, /\*\*error\*\*/);
 });
 test("마커 위조 방어: 렌더 위반 사유에 섞인 마커 문자열은 엔티티로 무력화되고 봇 댓글의 마커는 자기 한 줄뿐", () => {
@@ -456,6 +463,7 @@ test("interpretBuild: 렌더 위반의 귀속 — 이 글(kind 없음)은 pr-fai
     assert.equal(kind([{ page: "p", msg: "m" }]), "pr-fail");
     assert.equal(kind([{ page: "p", msg: "m", kind: "other" }, { page: "p", msg: "m" }]), "pr-fail", "이 글 위반이 섞이면 PR 귀속이 우선");
     assert.equal(kind([{ page: "p", msg: "m", kind: "layout" }]), "infra");
+    assert.equal(kind([{ page: "p", msg: "본문 영역(chapter-body ~ chapter-pagination)을 찾지 못함", kind: "layout" }, { page: "p", msg: "[본문] 닫히지 않은 <textarea>" }]), "pr-fail", "마커를 삼킨 원인이 이 글이면 PR 귀속 — 레이아웃 보류로 같은 PR 이 계속 선택되지 않게");
     assert.equal(kind([{ page: "index.html", msg: "기존 글 카드", kind: "other" }]), "baseline");
     assert.equal(kind([]), "infra");
     writeFileSync(rp, "{ not json"); assert.equal(interpretBuild(base).kind, "infra");

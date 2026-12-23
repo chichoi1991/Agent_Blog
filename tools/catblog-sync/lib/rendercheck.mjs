@@ -32,7 +32,7 @@ export function* tokenize(html) {
     if (t.kind === "start" && RAWTEXT.has(t.name)) {
       const m = s.slice(i).match(new RegExp(`</${t.name}(?=[\\t\\n\\f\\r />])`, "i"));
       const stop = m ? i + m.index : s.length;
-      yield { t: "rawtext", of: t.name, text: s.slice(i, stop), pos: i, end: stop };
+      yield { t: "rawtext", of: t.name, text: s.slice(i, stop), pos: i, end: stop, unterminated: !m };
       i = stop;
     }
   }
@@ -87,7 +87,7 @@ export function renderIssues(html, { allowVideo = false, legacy = allowVideo, sl
       if (/^on/.test(an)) { if (!(an === "onerror" && name === "img" && ONERROR_OK.has(a.value))) out.push(`<${name}> 이벤트 핸들러 ${an}`); continue; }
       if (BAD_ATTRS.has(an)) { out.push(`<${name}> 위험한 속성 ${an}`); continue; }
       if (an === "style") { const why = styleIssue(v); if (why) out.push(`<${name}> style 거부(${why})`); if (allowed && !allowed.has(an)) out.push(`<${name}> 허용되지 않은 속성 ${an}`); continue; }
-      if (an === "srcset") { for (const c of v.split(",")) { const u = c.trim().split(/\s+/)[0]; if (u && linkUrlIssue(u)) out.push(`<${name}> srcset URL 거부(${u.slice(0, 40)})`); } continue; }
+      if (an === "srcset") { out.push(`<${name}> 허용되지 않은 속성 srcset(허용목록에 없고 외부 이미지를 불러올 수 있음)`); continue; } // 로컬 srcset 도 쓰지 않는다 — 어떤 요소의 허용 속성에도 없음
       if (URL_ATTRS.has(an)) {
         const why = linkUrlIssue(v);
         if (why) out.push(`<${name} ${an}> ${why}: ${v.slice(0, 50)}`);
@@ -198,10 +198,25 @@ export function valueIssues(html, expect) {
 }
 
 // 새 글 페이지(챕터) 검사: 본문 영역 불변식 + 텍스트 전용 컨테이너 + (expect 가 있으면) 템플릿 슬롯 값 일치. 반환: 위반 문자열 배열
-// 본문에 위조한 컨테이너·nav 가 있으면(개수가 1 을 넘으면) 위반이다. 개수가 0 이면 레이아웃이 바뀐 것이라 아래 '본문 영역(' 메시지(check-render 가 layout 종류로 분류)만 낸다.
+// 본문에 위조한 컨테이너·nav 가 있으면(개수가 1 을 넘으면) 위반이다. 개수가 0 이면 레이아웃이 바뀐 것이라 아래 '본문 영역(' 메시지(check-render 가 layout 종류로 분류)만 낸다 —
+// 다만 글자로 센 `<nav` 여는 모양과 파서가 읽은 nav 시작 태그 수가 어긋나면(본문이 레이아웃을 삼킨 것) 그 원인은 이 글이라 PR 귀속 위반을 함께 낸다.
 export function checkChapterPage(html, { legacy = false, expect = null, slug = expect?.slug ?? null } = {}) {
   const issues = [];
+  // 본문의 닫히지 않은 raw text 요소(<textarea>·<title>·<script> 등)나 닫히지 않은 속성 따옴표는 뒤따르는 레이아웃을 삼켜, 파서가 레이아웃의 chapter-pagination nav 를 못 보게 만든다.
+  // 레이아웃 뒤쪽에는 인라인 <script> 가 있어 본문의 닫히지 않은 <script> 는 그 `</script>` 에서 '닫혀' 페이지 끝까지 이어지지도 않는다 — 그러면 검사 구간이 위조 nav 에서 끊기거나 아예 없어도
+  // (아래 '본문 영역(' 메시지는 레이아웃 문제로 분류돼 보류되고, 위조 nav 뒤의 내용은 검사 밖이다) 글 탓인 것이 가려진다. 그래서 글자로 센 `<nav` 여는 모양과 파서가 읽은 nav 시작 태그 수를 대조한다.
+  // 글자 쪽은 속성을 해석하지 않는다: 속성을 읽는 정규식(`<nav[^>]*chapter-pagination`)은 위조 nav 의 따옴표 안 `>`(`<nav title=">" class="chapter-pagination">`)로 속일 수 있다.
+  // 토크나이저가 nav 로 읽는 것은 모두 이 글자열(태그 이름은 공백·`/`·`>` 에서 끝남)이므로 글자 수가 많으면 어딘가의 nav 가 태그 밖(주석·속성 값·raw text)에 있다는 뜻이다.
+  // 정상 페이지는 둘이 같고(레이아웃·include 의 nav 는 모두 태그), 어긋나면 본문이 레이아웃을 삼킨 것이니 PR 귀속 위반이다(수정 요청·실패 처리로 이어져 같은 PR 이 계속 선택되며 다음 글을 막지 않는다).
+  // 레이아웃·include 가 `<nav` 를 태그가 아닌 곳(스크립트 문자열·주석)에 쓰면 모든 글이 걸리므로 그렇게 쓰지 말 것(rendercheck.test.mjs 가 레이아웃 파일로 시험한다).
+  let navStarts = 0;
+  for (const tk of tokenize(html)) {
+    if (tk.t === "rawtext" && tk.unterminated) issues.push(`[본문] 닫히지 않은 <${tk.of}> — raw text 요소가 페이지 끝까지 이어져 레이아웃 마커를 삼킴`);
+    else if (tk.t === "start" && tk.name === "nav") navStarts++;
+  }
   const { bodies, navs } = chapterFrame(html);
+  const navOpeners = (String(html).match(/<nav(?=[ \t\n\f\r/>])/gi) || []).length;
+  if (navOpeners !== navStarts) issues.push(`[본문] 레이아웃의 nav 가 파서에 보이지 않음(<nav 글자 ${navOpeners}개, 파서가 읽은 nav 요소 ${navStarts}개) — 본문의 닫히지 않은 raw text 요소·속성 따옴표가 레이아웃을 삼켰거나 <nav 가 주석·속성 값 안에 있음`);
   if (bodies.length > 1) issues.push(`[본문] chapter-body 컨테이너가 ${bodies.length}개 — 본문에 위조한 컨테이너가 있음(레이아웃에는 1개)`);
   if (navs.length > 1) issues.push(`[본문] chapter-pagination nav 가 ${navs.length}개 — 본문에 위조한 nav 가 있음(레이아웃에는 1개)`);
   const body = chapterBody(html);

@@ -1,13 +1,16 @@
 // tools/catblog-sync/test/rendercheck.test.mjs — 렌더 결과(빌드 산출 HTML) 불변식 검사 테스트. 합성 페이지로 실제 레이아웃의 마커(chapter-body·chapter-pagination·텍스트 컨테이너 클래스)를 흉내 낸다.
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, readdirSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { renderIssues, checkChapterPage, checkListPage, checkListPageScoped, chapterBody, chapterFrame, textOnlyIssues, valueIssues } from "../lib/rendercheck.mjs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { renderIssues, checkChapterPage, checkListPage, checkListPageScoped, chapterBody, chapterFrame, textOnlyIssues, valueIssues, tokenize } from "../lib/rendercheck.mjs";
 import { checkSite } from "../check-render.mjs";
 
-const page = ({ body = "<p>안전한 본문</p>", title = "T", desc = "D", meta = "Published 2026-12-16 · someone", sidebar = "S", extraHead = "" } = {}) => `<!DOCTYPE html>
+const here = dirname(fileURLToPath(import.meta.url));
+
+const page = ({ body = "<p>안전한 본문</p>", title = "T", desc = "D", meta = "Published 2026-12-16 · someone", sidebar = "S", extraHead = "", tail = "" } = {}) => `<!DOCTYPE html>
 <html><head><title>${title} | Site</title>${extraHead}</head><body>
 <aside><nav><a class="sidebar-link" href="/Agent_Blog/chapters/x/"><span class="sidebar-label">${sidebar}</span></a></nav>
 <script>const I18N = { close: "닫기" }; document.querySelectorAll('.chapter-body pre').forEach(function (p) { p.dataset.x = '<b>'; });</script></aside>
@@ -15,7 +18,7 @@ const page = ({ body = "<p>안전한 본문</p>", title = "T", desc = "D", meta 
 <div class="chapter-body">
 ${body}
 </div>
-<nav class="chapter-pagination"><span class="pagination-title">다음</span></nav></main></body></html>`;
+<nav class="chapter-pagination"><span class="pagination-title">다음</span></nav>${tail}</main></body></html>`;
 
 test("정상 페이지(레이아웃의 인라인 스크립트 포함)는 위반 0", () => {
   assert.deepEqual(checkChapterPage(page({ body: '<h2 id="a">제목</h2><p>본문 <a href="https://ok.example">링크</a></p><figure class="screenshot"><img src="/Agent_Blog/assets/catblog/x/a.png" alt="x" loading="lazy" onerror="this.style.display=\'none\';this.parentNode.classList.add(\'pending\')"><figcaption>c</figcaption></figure><div class="highlight"><pre><code>if (a < b) { x() }</code></pre></div>' })), []);
@@ -35,6 +38,8 @@ test("본문 영역: 위험 요소·핸들러·URL·style 거부", () => {
   bad('<a href="x" srcdoc="y">x</a>', "위험한 속성 srcdoc");
   bad("<!-- x -->", "HTML 주석");
   bad('<img src="/x.png" srcset="javascript:alert(1) 1x">', "srcset");
+  bad('<img src="/x.png" srcset="https://tracker.example/p.gif 1x">', "허용되지 않은 속성 srcset"); // 외부 이미지 로드(추적·IP 노출)
+  bad('<img src="/x.png" srcset="/x.png 2x">', "허용되지 않은 속성 srcset"); // 로컬이어도 허용목록에 없음
 });
 test("본문 영역: 컨테이너 탈출(균형이 깨진 닫는 태그)과 닫히지 않은 요소 거부", () => {
   assert.ok(checkChapterPage(page({ body: "<p>x</p></div></div><nav class=\"x\"></nav>" })).some((m) => m.includes("짝이 맞지 않음")));
@@ -83,6 +88,45 @@ test("renderIssues: raw text 요소의 내용은 태그로 읽지 않는다(레�
 test("chapterBody: 영역을 못 찾으면 null → 레이아웃이 바뀐 것으로 보고 실패", () => {
   assert.equal(chapterBody("<div class=\"other\"></div>"), null);
   assert.ok(checkChapterPage("<div class=\"other\"></div>").some((m) => m.includes("본문 영역")));
+});
+test("닫히지 않은 raw text 요소가 레이아웃 마커를 삼키면 이 글 탓(kind 없음)으로 보고한다 — 레이아웃 보류로만 분류하면 같은 PR 이 계속 선택된다", () => {
+  const r = checkChapterPage(page({ body: "<textarea>x" }));
+  assert.ok(r.some((m) => m.includes("닫히지 않은 <textarea>")), r.join(" | "));
+  assert.ok(r.some((m) => m.startsWith("본문 영역(")), "nav 가 삼켜져 레이아웃 마커도 못 찾음");
+  assert.ok(checkChapterPage(page({ body: "<title>x" })).some((m) => m.includes("닫히지 않은 <title>")));
+  assert.deepEqual(checkChapterPage(page()), [], "레이아웃의 닫힌 인라인 스크립트는 영향 없음");
+  const dir = mkdtempSync(join(tmpdir(), "catblog-site-raw-"));
+  try {
+    for (const rel of ["chapters/catblog-demo", "en/chapters/catblog-demo"]) { mkdirSync(join(dir, rel), { recursive: true }); writeFileSync(join(dir, rel, "index.html"), page({ body: "<textarea>x" })); }
+    const issues = checkSite({ site: dir, slug: "demo" }).issues;
+    assert.ok(issues.some((i) => /닫히지 않은 <textarea>/.test(i.msg) && !i.kind), "이 글 탓 메시지에는 kind 가 없다");
+    assert.ok(issues.some((i) => i.kind === "layout"), "레이아웃 마커 메시지에만 layout 이 붙는다");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+// 실제 레이아웃은 nav 뒤에 인라인 <script> 가 있다 — 본문의 닫히지 않은 <script> 는 그 `</script>` 에서 닫히므로 '페이지 끝까지 이어지는 요소'로는 안 잡히지만 사이의 nav 를 삼킨다.
+// 닫히지 않은 속성 따옴표도 같다. 위조 nav 로 검사 구간을 끊은 뒤 그 뒤에 이런 것을 두면 검사 구간 밖이라 통과해 버린다(위조 nav 를 센 수 규칙은 진짜 nav 가 삼켜져 1 개로 보이는 경우를 못 본다).
+const LAYOUT_TAIL = `<aside class="site-aside"><nav class="toc-nav" id="toc"></nav></aside><script>const I18N = { close: "닫기" }; document.querySelectorAll('.chapter-body pre').forEach(function (p) { p.dataset.x = '1'; });</script>`;
+test("본문이 레이아웃의 nav 를 삼키는 경우(닫히지 않은 raw text·속성 따옴표·위조 nav 뒤의 닫히지 않은 <script>)는 레이아웃 뒤쪽 스크립트가 있어도 이 글 탓으로 보고한다", () => {
+  const swallow = (body) => { const r = checkChapterPage(page({ body, tail: LAYOUT_TAIL })); assert.ok(r.some((m) => m.startsWith("[본문]") && (m.includes("닫히지 않은 <") || m.includes("파서에 보이지 않음"))), `${body} → ${r.join(" | ")}`); };
+  for (const b of ["<script>alert(1)", "<script src=x>", '<a href="x', "<a href='x", '<img alt="x', '<div class="x', "<textarea>x", "<style>x",
+    '<nav class="chapter-pagination"></nav><script>alert(1)', '<nav class="chapter-pagination"></nav><a href="x',
+    // 위조 nav 의 따옴표 속성 안에 `>` 를 두어 속성을 읽는 정규식의 글자 세기만 속이는 형태(독립 보안 검토가 찾음): 글자 쪽이 속성을 해석하지 않아야 잡힌다
+    '<nav title=">" class="chapter-pagination"></nav><img src="x" onerror="alert(1)"><script>', "<nav data-x='>' class='chapter-pagination'></nav><img src=x onerror=alert(1)><a title=\"",
+    '<nav class="chapter-pagination" title=">"></nav><script>alert(1)', '<NAV\nTITLE=">"\nCLASS="chapter-pagination"/><img src=x onerror=alert(1)><textarea>']) swallow(b);
+  assert.deepEqual(checkChapterPage(page({ tail: LAYOUT_TAIL })), [], "정상 페이지(뒤쪽 인라인 스크립트 포함)는 위반 0");
+  assert.deepEqual(checkChapterPage(page({ tail: "<script>const m = document.querySelector('.chapter-pagination'); const n = '.chapter-body pre';</script>" })), [], "스크립트가 마커를 문자열로 언급해도 태그가 아니므로 위반 아님");
+});
+// 글자 수 대조 규칙은 레이아웃·include 의 `<nav` 가 전부 태그라는 전제 위에 있다 — 스크립트 문자열·주석에 `<nav` 글자를 쓰면 모든 글이 렌더 게이트에 걸린다. 그 전제를 실제 파일로 확인한다.
+test("실제 레이아웃·include 의 `<nav` 는 전부 파서가 태그로 읽는다(글자 수 대조 규칙이 정상 글을 막지 않는 전제)", () => {
+  const root = join(here, "..", "..", "..");
+  const files = ["_layouts", "_includes"].flatMap((d) => (existsSync(join(root, d)) ? readdirSync(join(root, d)).filter((f) => f.endsWith(".html")).map((f) => join(root, d, f)) : []));
+  for (const f of files) {
+    const src = readFileSync(f, "utf8").replace(/\{%-?[\s\S]*?-?%\}/g, "").replace(/\{\{[\s\S]*?\}\}/g, "x");
+    const openers = (src.match(/<nav(?=[ \t\n\f\r/>])/gi) || []).length;
+    let starts = 0;
+    for (const tk of tokenize(src)) if (tk.t === "start" && tk.name === "nav") starts++;
+    assert.equal(starts, openers, `${f}: <nav 글자 ${openers}개 중 태그로 읽힌 것 ${starts}개 — 스크립트·주석 안에 <nav 를 쓰면 모든 글이 렌더 게이트에 걸림`);
+  }
 });
 
 let site;
