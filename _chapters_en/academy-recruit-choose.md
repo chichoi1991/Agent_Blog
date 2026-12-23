@@ -8,6 +8,7 @@ description: "Guidance for choosing between the Standard harness and Microsoft C
 order: 999
 category: "academy-courses"
 parent: "arecruit"
+source_sha: "b98e5e420b09841a55d9e14ecc404d8d02df6e79"
 source_url: "https://microsoft.github.io/agent-academy/recruit/choose/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"

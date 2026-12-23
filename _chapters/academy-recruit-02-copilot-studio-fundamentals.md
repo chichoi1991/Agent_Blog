@@ -7,6 +7,7 @@ description: "Copilot Studio 제품 구성과 표준 에이전트 빌딩 블록�
 order: 2
 category: "academy-courses"
 parent: "arecruit"
+source_sha: "667f6ce0208aea2be75ae72cdc401bf6beb01ac0"
 source_url: "https://microsoft.github.io/agent-academy/recruit/02-copilot-studio-fundamentals/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"

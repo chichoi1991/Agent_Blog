@@ -8,6 +8,7 @@ description: "Understand the Copilot Studio product map and standard agent build
 order: 2
 category: "academy-courses"
 parent: "arecruit"
+source_sha: "667f6ce0208aea2be75ae72cdc401bf6beb01ac0"
 source_url: "https://microsoft.github.io/agent-academy/recruit/02-copilot-studio-fundamentals/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"
