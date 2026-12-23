@@ -1,4 +1,9 @@
 {
-  "as_of": null,
-  "counts": {}
+  "as_of": "2026-12-23",
+  "counts": {
+    "newcs2-build": 1
+  },
+  "ranking": [
+    "newcs2-build"
+  ]
 }
