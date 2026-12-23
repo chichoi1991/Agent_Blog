@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+{% include routes.html %}
+{% include recent-posts.html limit=20 %}
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>{{ site.title | xml_escape }} · {{ t.latest | xml_escape }}</title>
+    <link>{{ home.url | absolute_url | xml_escape }}</link>
+    <atom:link href="{{ page.url | absolute_url | xml_escape }}" rel="self" type="application/rss+xml"/>
+    <language>{{ lang }}</language>
+    <description>{{ t.site_desc | xml_escape }}</description>
+    {% for doc in recent %}
+    {% assign url = doc.url | absolute_url | xml_escape %}
+    <item>
+      <title>{{ doc.title | xml_escape }}</title>
+      <link>{{ url }}</link>
+      <guid isPermaLink="true">{{ url }}</guid>
+      <pubDate>{{ doc.date | date_to_rfc822 }}</pubDate>
+      <description>{{ doc.description | default: doc.title | strip_html | normalize_whitespace | xml_escape }}</description>
+    </item>
+    {% endfor %}
+  </channel>
+</rss>

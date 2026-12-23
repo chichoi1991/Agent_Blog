@@ -1,4 +1,5 @@
 {% include hreflang.html %}
+<link rel="alternate" type="application/rss+xml" title="{{ site.title | escape }} · {{ t.latest }}" href="{{ feed.url | absolute_url | escape }}">
 {% if lang == 'ko' and page.url == '/' %}
 <meta name="msvalidate.01" content="1011C9A15DDB0449FE8E0C1D7BFA0088" />
 {% endif %}

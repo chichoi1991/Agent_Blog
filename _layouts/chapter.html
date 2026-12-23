@@ -200,7 +200,10 @@
               {% endfor %}
             {% endif %}
           </nav>
-          <section class="related" hidden><h2>{{ t.related }}</h2></section>
+          <section class="related" aria-label="{{ t.related }}" data-latest="{{ t.latest }}" hidden>
+            <h2>{{ t.related }}</h2>
+            <ul></ul>
+          </section>
         </article>
       </div>
     </main>

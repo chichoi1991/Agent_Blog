@@ -6,6 +6,7 @@
 {%- endif -%}
 {%- assign local_pages = site.pages | where: 'lang', lang -%}
 {%- assign home = local_pages | where: 'content_id', 'home' | first -%}
+{%- assign feed = local_pages | where: 'content_id', 'feed' | first -%}
 {%- assign archive = local_pages | where: 'content_id', 'posts' | first -%}
 {%- assign workshops = local_pages | where: 'content_id', 'workshops' | first -%}
 {%- if lang == 'en' -%}

@@ -1,0 +1,9 @@
+{%- assign recent = '' | split: ',' -%}
+{%- assign by_date = chapters | sort: 'date' | reverse -%}
+{%- for post in by_date -%}
+  {%- if post.parent and post.is_parent != true -%}{%- continue -%}{%- endif -%}
+  {%- include classify.html doc=post -%}
+  {%- if space == 'workshop' or topics.size == 0 -%}{%- continue -%}{%- endif -%}
+  {%- assign recent = recent | push: post -%}
+  {%- if recent.size == include.limit -%}{%- break -%}{%- endif -%}
+{%- endfor -%}

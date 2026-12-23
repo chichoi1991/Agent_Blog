@@ -65,6 +65,15 @@ PR 에서는 `.github/workflows/i18n-parity.yml` 이 자동으로 돈다.
 같은 축의 여러 값은 OR, 서로 다른 축은 AND로 적용한다. `release_url`에는 공개 GitHub Releases 링크를 사용한다.
 Word·Markdown 원고 준비와 Copilot 영문 사전 번역은 [blog-publish Skill](.github/skills/blog-publish/SKILL.md)을 따른다.
 
+### RSS와 관련 글
+
+`feed.xml`과 `en/feed.xml`은 홈과 같은 기준으로 최신 글 20개를 RSS 2.0으로 제공한다. CAT 번역은 포함하고
+워크샵·시리즈 하위 장·미분류 글은 제외한다. 각 언어의 페이지에 자동 발견 링크와 푸터 구독 링크가 있다.
+시각이 없는 게시일은 Scout처럼 `YYYY-MM-DD`로 기록해 UTC 빌드에서도 날짜가 바뀌지 않게 한다.
+
+관련 글은 현재 언어와 같은 영역(글/워크샵)에서 과정·태그·제품·주제·제목의 특징적인 단어를 비교한다.
+동점이면 최신순으로 정렬하고 현재 글과 중복 ID·URL을 빼고 최대 3개까지 표시한다. 관련 후보가 없으면 최신 글로 구분한다.
+
 ### 검색 엔진과 공유 카드
 
 `_config.yml`의 `url`은 공개 호스트, `baseurl`은 프로젝트 경로다. `_includes/metadata.html`은 게시 언어별

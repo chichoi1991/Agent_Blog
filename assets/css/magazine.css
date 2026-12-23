@@ -218,7 +218,9 @@ summary { font-weight: 700; padding: 10px 0; }
 .trail, .related { margin-bottom: 18px; }
 .reader-link { font-weight: 600; }
 .related { margin-top: 32px; }
-.related a { display: flex; }
+.related ul { padding: 0; list-style: none; }
+.related li + li { border-top: 1px solid var(--border); }
+.related a { display: flex; padding-block: 8px; overflow-wrap: anywhere; }
 .chapter-body table { display: block; max-width: 100%; overflow-x: auto; margin-block: 12px 18px; }
 @media (min-width: 801px) {
   .chapter-body table:not(:has(pre)) { display: table; }

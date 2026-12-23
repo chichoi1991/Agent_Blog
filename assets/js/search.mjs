@@ -1,6 +1,42 @@
 const fold = text => (text || '').normalize('NFC').toLowerCase();
 const newest = (a, b) => (b.date || '').localeCompare(a.date || '') || a.id.localeCompare(b.id);
 
+const commonWords = new Set(['the', 'and', 'of', 'to', 'in', 'on', 'an', 'is', 'with', 'for', 'your', 'how', 'from', 'using', '하는', '위한', '방법']);
+const titleTerms = doc => new Set((fold(doc.title).match(/[\p{L}][\p{L}\p{N}]+/gu) || []).filter(term => !commonWords.has(term)));
+
+export function relatedPosts(docs, current) {
+  const ids = new Set([current.id]);
+  const urls = new Set([current.url]);
+  const pool = docs.filter(d => {
+    if (d.lang !== current.lang || d.space !== current.space || (d.landing && d.category === 'academy-labs') ||
+        ids.has(d.id) || urls.has(d.url)) return false;
+    ids.add(d.id);
+    urls.add(d.url);
+    return true;
+  });
+  const terms = titleTerms(current);
+  const frequency = new Map();
+  const candidates = pool.map(doc => {
+    const common = [...titleTerms(doc)].filter(term => terms.has(term));
+    for (const term of common) frequency.set(term, (frequency.get(term) || 0) + 1);
+    return {doc, common};
+  });
+  // Common title words offer little evidence; rare product and feature names carry more weight.
+  const tags = new Set(current.tags.map(fold));
+  for (const item of candidates) {
+    const {doc, common} = item;
+    const sameCourse = current.parent && current.category !== 'academy-labs' && current.parent === doc.parent;
+    const titleScore = common.reduce((sum, term) => sum + Math.log2(pool.length / frequency.get(term)), 0);
+    item.score = (sameCourse ? 10 : 0) + Math.min(6, titleScore)
+      + 5 * doc.tags.filter(tag => tags.has(fold(tag))).length
+      + 3 * doc.products.filter(id => current.products.includes(id)).length
+      + 2 * doc.topics.filter(id => id !== 'workshop' && current.topics.includes(id)).length
+      + Number(Boolean(current.category) && doc.category === current.category);
+  }
+  candidates.sort((a, b) => b.score - a.score || newest(a.doc, b.doc));
+  return candidates.slice(0, 3).filter(item => item.score > 0 || candidates[0].score === 0);
+}
+
 export function workshopParams(input, available) {
   const result = new URLSearchParams();
   const q = input.get('q')?.trim();

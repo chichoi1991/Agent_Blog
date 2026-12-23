@@ -1,6 +1,6 @@
 ---
 layout: chapter
-date: 2026-07-28 00:00:00 +0900
+date: 2026-07-28
 title: "Scout 기반 AI 비서(Executive Assistant) 온보딩 가이드"
 short_title: "Scout EA 온보딩 가이드"
 description: "Microsoft Scout Desktop을 개인 비서(Executive Assistant)처럼 세팅하는 방법 — 메일·일정·회의실·승인·경비를 대신 처리하고 매일 아침 브리핑까지 해 주는 '액션 폴더 + 자동화' 시스템을 한국어로 정리했습니다."

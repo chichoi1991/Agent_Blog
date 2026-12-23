@@ -1,0 +1,7 @@
+---
+layout: null
+lang: ko
+content_id: feed
+sitemap: false
+---
+{% include rss.xml %}

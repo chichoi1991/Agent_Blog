@@ -1,4 +1,4 @@
-import {pairDocuments, search, groupHits, workshopParams} from './search.mjs';
+import {pairDocuments, relatedPosts, search, groupHits, workshopParams} from './search.mjs';
 
 const mast = document.querySelector('.mast');
 const lang = document.documentElement.lang;
@@ -130,17 +130,22 @@ function reader(docs) {
     if (target) link.pathname = target.url;
   }
   const related = document.querySelector('.related');
-  const score = doc => Number(Boolean(current.parent) && doc.parent === current.parent) * 4
-    + Number(current.category === doc.category) * 2 + doc.products.filter(id => current.products.includes(id)).length
-    + doc.topics.filter(id => current.topics.includes(id)).length;
-  const candidates = docs.filter(d => d.id !== page && d.lang === lang && d.space === current.space && score(d) > 0)
-    .sort((a, b) => score(b) - score(a) || (b.date || '').localeCompare(a.date || ''));
-  for (const doc of candidates.slice(0, 3)) {
+  if (!current || current.lang !== lang) return;
+  const candidates = relatedPosts(docs, current);
+  if (!candidates.length) return;
+  if (!candidates[0].score) {
+    related.querySelector('h2').textContent = related.dataset.latest;
+    related.setAttribute('aria-label', related.dataset.latest);
+  }
+  const list = related.querySelector('ul');
+  for (const {doc} of candidates) {
     const a = element('a', doc.title);
     a.href = doc.url;
-    related.append(a);
-    related.hidden = false;
+    const item = element('li');
+    item.append(a);
+    list.append(item);
   }
+  related.hidden = false;
 }
 
 async function loadBodies(versions, language) {

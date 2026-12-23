@@ -1,7 +1,7 @@
 ---
 layout: chapter
 lang: en
-date: 2026-07-28 00:00:00 +0900
+date: 2026-07-28
 title: "Onboarding Guide for a Scout-based AI Executive Assistant"
 short_title: "Scout EA Onboarding Guide"
 description: "How to set up Microsoft Scout Desktop like a personal Executive Assistant — an 'action folder + automation' system that handles email, calendars, meeting rooms, approvals, and expenses on your behalf, and even delivers a daily morning briefing."

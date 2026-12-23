@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {pairDocuments, search, groupHits, workshopParams} from '../../assets/js/search.mjs';
+import {pairDocuments, relatedPosts, search, groupHits, workshopParams} from '../../assets/js/search.mjs';
 import {snapshot} from './pageviews.mjs';
 import {popularPosts, validSnapshot} from '../../assets/js/pageviews.mjs';
 
@@ -11,6 +11,27 @@ const original = {...post, id:'essay', url:'/ko/c/', origin:'author', tags:[], t
   products:[], author:'chichoi', body:'Hooks', date:'2026-10-01'};
 const docs = pairDocuments([post, english, original], 'ko');
 const find = (q, page='posts') => search(docs, new URLSearchParams(q), page, new Map());
+
+test('related posts prioritize shared tags and products, exclude other languages, spaces and duplicates', () => {
+  const current = {...post, tags:['Power BI']};
+  const match = {...original, title:'리포트', tags:['power bi'], products:['studio']};
+  const topic = {...original, id:'topic', url:'/topic', title:'활용법', topics:['tips']};
+  const other = {...topic, id:'other', url:'/other', title:'기타', topics:[]};
+  const rows = [current, match, topic, other, {...match, id:'alias'}, {...match, url:'/alias'},
+    {...current, id:'lab', space:'workshop', url:'/lab'}, {...current, id:'other-lang', lang:'en', url:'/en'}];
+  assert.deepEqual(relatedPosts(rows,current).map(r => r.doc.id), ['essay','topic']);
+});
+
+test('title specificity separates otherwise similar posts; fallback is newest in the same language', () => {
+  const current = {...post, title:'Copilot OAuth'};
+  const rows = ['OAuth 설정','Copilot','Copilot','Copilot'].map((title,i) => ({
+    ...post, title, id:String(i), url:`/${i}`, date:`2026-01-0${i+1}`}));
+  assert.deepEqual(relatedPosts([current,...rows],current).map(r => r.doc.id), ['0','3','2']);
+  const fallback = relatedPosts(rows, {...original, title:'칼럼'});
+  assert.deepEqual(fallback.map(r => r.doc.id), ['3','2','1']);
+  assert.equal(fallback[0].score, 0);
+  assert.deepEqual(relatedPosts([current,english],current), []);
+});
 
 test('workshops retain only a query and one available product, never hidden article filters', () => {
   const available = new Set(['studio', 'azure']);

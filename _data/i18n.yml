@@ -3,6 +3,7 @@
 
 ko:
   directory: 사이트맵
+  subscribe: RSS 구독
   skip: 본문 바로가기
   hero: 어떤 주제를 찾고 계세요?
   lead: Microsoft 365와 AI 에이전트를 실무에 적용한 경험을 공유합니다.
@@ -170,6 +171,7 @@ ko:
 
 en:
   directory: Site map
+  subscribe: Subscribe via RSS
   skip: Skip to content
   hero: What are you looking for?
   lead: Field notes on using Microsoft 365 and AI agents at work.
