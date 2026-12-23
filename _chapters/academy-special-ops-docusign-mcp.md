@@ -7,6 +7,7 @@ description: "Docusign MCP Demo 서버를 Copilot Studio 에이전트에 연결�
 order: 999
 category: "academy-labs"
 parent: "aspecialops"
+source_sha: "ed80399c4857eede2a28a12b5f84099ea6704e83"
 source_url: "https://microsoft.github.io/agent-academy/special-ops/docusign-mcp/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"

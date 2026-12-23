@@ -6,6 +6,7 @@ description: "OAuth 2.0 인증으로 보호된 MCP 서버를 Microsoft Copilot S
 order: 999
 category: "academy-labs"
 parent: "aspecialops"
+source_sha: "aa81deadb092e66b31f65f74506cba5c2218d12e"
 source_url: "https://microsoft.github.io/agent-academy/special-ops/mcp-oauth/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"
@@ -392,6 +393,8 @@ dev tunnel URL은 계속 Copilot Studio가 호출하는 주소입니다. 서버�
 ## 🏅 완료 배지 획득
 
 <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-mcp-oauth/mc-oauth-badge.png' | relative_url }}" alt="Operation Clearance 완료 배지" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Operation Clearance 완료 배지</figcaption></figure>
+
+[배지 신청서](https://aka.ms/agent-academy-special-ops/mcp-oauth/form)의 필수 문항에 모두 답해 제출하세요. 검토가 끝나면 Global AI Community에서 배지를 받는 방법을 이메일로 안내합니다.
 
 ## 📚 참고 자료
 

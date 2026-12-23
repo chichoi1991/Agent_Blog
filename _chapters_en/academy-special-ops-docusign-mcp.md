@@ -8,6 +8,7 @@ description: "A hands-on lab for connecting the Docusign MCP Demo server to a Co
 order: 999
 category: "academy-labs"
 parent: "aspecialops"
+source_sha: "ed80399c4857eede2a28a12b5f84099ea6704e83"
 source_url: "https://microsoft.github.io/agent-academy/special-ops/docusign-mcp/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"
@@ -385,6 +386,7 @@ The captured data can:
     **Note**: The table below shows a generic address format. You can adjust it, but keep track of any changes because you will need them in a later step. To avoid issues in later steps, use the following address format.
 
     </div>
+
     | Field name       | Field description | Required field | API reference name      |
     |------------------|-------------------|----------------|-------------------------|
     | `Address Line 1` | `Street Address`  | Yes            | `TextBox_AddressLine1`  |

@@ -7,6 +7,7 @@ description: "Microsoft Learn Docs MCP Server를 Copilot Studio 에이전트에 
 order: 999
 category: "academy-labs"
 parent: "aspecialops"
+source_sha: "b3f359e87e0a1393d8668562c83077edb5096476"
 source_url: "https://microsoft.github.io/agent-academy/special-ops/ms-learn-mcp/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"

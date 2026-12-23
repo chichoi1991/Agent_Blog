@@ -8,6 +8,7 @@ description: "A hands-on lab for deploying an MCP server and connecting it to Mi
 order: 999
 category: "academy-labs"
 parent: "aspecialops"
+source_sha: "2e6ceb51281ddbb35bf618f8f579f78692136bb0"
 source_url: "https://microsoft.github.io/agent-academy/special-ops/mcs-mcp/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"

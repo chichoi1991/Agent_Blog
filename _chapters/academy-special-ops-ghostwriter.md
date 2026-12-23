@@ -6,6 +6,7 @@ description: "하나의 거대한 지시 블록 대신 Skills를 활용해 마�
 order: 999
 category: "academy-labs"
 parent: "aspecialops"
+source_sha: "8df8a040d2f02318816628c5c689d8cd7ea234f3"
 source_url: "https://microsoft.github.io/agent-academy/special-ops/ghostwriter/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"

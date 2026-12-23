@@ -1,12 +1,14 @@
 ---
 layout: "chapter"
 lang: en
+date: 2026-03-17
 title: "📚 Microsoft Learn MCP Server"
 short_title: "MS Learn MCP"
 description: "Connect the Microsoft Learn Docs MCP Server to a Copilot Studio agent for real-time documentation search and Skill-guided learning."
 order: 999
 category: "academy-labs"
 parent: "aspecialops"
+source_sha: "b3f359e87e0a1393d8668562c83077edb5096476"
 source_url: "https://microsoft.github.io/agent-academy/special-ops/ms-learn-mcp/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"

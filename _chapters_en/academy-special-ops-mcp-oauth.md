@@ -7,6 +7,7 @@ description: "Practice connecting an MCP server protected with OAuth 2.0 authent
 order: 999
 category: "academy-labs"
 parent: "aspecialops"
+source_sha: "aa81deadb092e66b31f65f74506cba5c2218d12e"
 source_url: "https://microsoft.github.io/agent-academy/special-ops/mcp-oauth/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"

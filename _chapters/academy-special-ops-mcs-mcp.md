@@ -7,6 +7,7 @@ description: "MCP 서버를 배포하고 Microsoft Copilot Studio에 연결하�
 order: 999
 category: "academy-labs"
 parent: "aspecialops"
+source_sha: "2e6ceb51281ddbb35bf618f8f579f78692136bb0"
 source_url: "https://microsoft.github.io/agent-academy/special-ops/mcs-mcp/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"
