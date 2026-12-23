@@ -49,9 +49,9 @@ PR 에서는 `.github/workflows/i18n-parity.yml` 이 자동으로 돈다.
 기존 글은 `_data/classification.yml`에서 ID·시리즈·카테고리 순으로 조회하며 새 글의
 `topics: [tips, architecture]`, `products: [studio, azure]`를 우선한다. 단, 출처와 공간은 다음 기준을 적용한다.
 
-- `category: catblog`는 기존·신규 모두 `catblog` 주제만 사용한다. 제품 검색과 원문 출처는 유지한다.
+- `category: catblog`는 `catblog` 주제만 사용하되, 홈 최신 글에는 일반 글과 함께 게시일 역순으로 최대 4건을 표시한다. 제품 검색과 원문 출처는 유지한다.
 - `workshop`은 일반 피드에서 제외하고 `parent`, `is_parent`, `order`로 묶는다. Academy 과정·랩은 항상 워크샵이다.
-- 일반 주제와 홈 최신 글에는 `category: article`, `author: chichoi`, `origin: author`를 갖춘 직접 작성 글과
+- 일반 주제에는 `category: article`, `author: chichoi`, `origin: author`를 갖춘 직접 작성 글과
   관리 근거를 확인한 `origin: managed` 매핑, 편집자가 ID별로 승인한 `editorial: true` 항목만 포함한다.
   편집 승인으로 저자를 추정하지 않는다. `column`은 직접 작성 글만 허용하고 제품은 생략 가능하다.
 - 출처가 비어 있다고 직접 작성으로 간주하지 않는다. 미확정 글의 기존 원고와 분류는 유지하되

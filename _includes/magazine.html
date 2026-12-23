@@ -42,7 +42,7 @@
         {% if doc.parent and doc.is_parent != true %}{% continue %}{% endif %}
         {% include classify.html doc=doc %}
         {% if space == 'workshop' %}{% continue %}{% endif %}
-        {% if origin == 'cat' or topics.size == 0 %}{% continue %}{% endif %}
+        {% if topics.size == 0 %}{% continue %}{% endif %}
         {% include thumbnail.html doc=doc %}
         <a class="digest-post post-card-link" href="{{ doc.url | relative_url }}">
           {% if thumbnail %}<img class="story-image" alt="" loading="lazy" src="{{ thumbnail | escape }}" width="184" height="104">{% endif %}
