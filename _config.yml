@@ -1,4 +1,4 @@
-title: "Microsoft Copilot Agentic Blog"
+title: "chichoi Tech Blog"
 description: "Microsoft Copilot 에이전트 생태계 — 실무 가이드, 핸즈온 워크샵, 기술 업데이트를 한곳에서"
 baseurl: "/Agent_Blog"
 url: ""
@@ -11,12 +11,15 @@ plugins:
 # 기본 언어. 프론트매터에 lang 이 없으면 이 값으로 간주한다.
 default_lang: ko
 
+# 공개 사이트 코드만 입력. 빈 값에서는 방문 집계와 통계 갱신 모두 비활성.
+goatcounter_code: ""
+
 collections:
   # 한국어 본문(기본). URL: /chapters/:name/
   chapters:
     output: true
     permalink: /:collection/:name/
-  # 영어 본문. 파일명(slug)은 한국어와 동일하게 유지해야 언어 토글이 짝을 찾는다.
+  # 파일명이 다르면 양쪽에 동일한 content_id 지정. 기본값은 slug.
   # URL: /en/chapters/:name/
   chapters_en:
     output: true
@@ -48,12 +51,12 @@ defaults:
       lang: "en"
 
 # Sidebar navigation sections (그룹 지원: {group, sections:[...]} 또는 {key, title})
-# title_en / group_en 은 영문판 사이드바에서 사용한다. listing 은 영문판에서 /en 접두사가 붙는다.
+# 기존 문서 트리. listing은 해당 언어 페이지의 파일명으로 조회.
 nav_sections:
   - key: agent-resources
     title: "Microsoft Agent 통합 리소스"
     title_en: "Microsoft Agent Resources"
-    listing: /agent-resources/
+    listing: agent-resources.html
   - key: newcs
     title: "New Copilot Studio (CLI Agent)"
     title_en: "New Copilot Studio (CLI Agent)"
@@ -63,11 +66,11 @@ nav_sections:
   - key: updates
     title: "기술 업데이트"
     title_en: "Tech Updates"
-    listing: /updates/
+    listing: updates.html
   - key: catblog
     title: "CAT 블로그 업데이트"
     title_en: "CAT Blog Updates"
-    listing: /catblog/
+    listing: catblog.html
   - key: academy-courses
     title: "Agent Academy · 코스"
     title_en: "Agent Academy · Courses"
@@ -77,14 +80,10 @@ nav_sections:
   - key: cowork
     title: "Copilot Cowork"
     title_en: "Copilot Cowork"
-  - key: scout
-    title: "Microsoft Scout"
-    title_en: "Microsoft Scout"
-    listing: /scout/
   - key: m365
     title: "Microsoft 365"
     title_en: "Microsoft 365"
-    listing: /m365/
+    listing: m365.html
   - group: "Copilot Studio Classic"
     group_en: "Copilot Studio Classic"
     sections:
@@ -100,7 +99,7 @@ nav_sections:
   - key: resources
     title: "추천 사이트"
     title_en: "Recommended Sites"
-    listing: /resources/
+    listing: resources.html
 
 # Exclude dev/handoff docs from the built site
 exclude:

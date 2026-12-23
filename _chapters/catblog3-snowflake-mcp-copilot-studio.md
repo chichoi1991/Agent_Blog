@@ -316,7 +316,7 @@ DESCRIBE INTEGRATION external_oauth_azure_1;
 
 <figure class="screenshot">
   <img src="{{ '/assets/catblog/snowflake-mcp-copilot-studio/11-cs-create-mcp-form.png' | relative_url }}" alt="필드가 채워지고 OAuth 2.0이 선택된 Copilot Studio '새 MCP 추가' 폼" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">
-  <figcaption>서버 URL 필드가 대부분의 사람이 실수하는 부분입니다. 위 표의 정확한 패턴을 사용하세요. `/api/v2/databases/.../mcp-servers/<MCP_SERVER_NAME>` 접미사를 포함해서요.</figcaption>
+  <figcaption>서버 URL 필드가 대부분의 사람이 실수하는 부분입니다. 위 표의 정확한 패턴을 사용하세요. <code>/api/v2/databases/.../mcp-servers/&lt;MCP_SERVER_NAME&gt;</code> 접미사를 포함해서요.</figcaption>
 </figure>
 
 한 가지 특이점: 서버 URL 필드가 URL이 올바른데도 *"계속하려면 완전한 서버 경로를 입력하세요"*를 계속 표시하고 **만들기** 버튼이 비활성화된 것처럼 보일 수 있습니다. 보통 실제로는 활성화되어 있습니다. 일반 클릭에 반응하지 않으면 필드의 오래된 유효성 검사로 인해 포커스를 잃은 것입니다. 필드 외부를 클릭한 후 다시 **만들기**를 클릭하세요.
@@ -347,7 +347,7 @@ https://global.consent.azure-apim.net/redirect/<connector-slug>
 
 리디렉션 URL은 Power Platform이 커스텀 커넥터를 생성한 후에야 존재하므로, 이전에 Azure 앱에 추가할 수 없었습니다. 없이 연결을 시도하면 OAuth 왕복이 `AADSTS50011: redirect URI mismatch`로 실패합니다.
 
-**클라이언트 앱** 등록을 열고, **인증**으로 이동한 후 **플랫폼 추가 > 웹**을 선택하고, 이전 단계의 리디렉션 URL을 붙여넣은 후 **구성**을 클릭합니다. *"<클라이언트 앱 이름>이 성공적으로 업데이트되었습니다"*가 표시되어야 합니다.
+**클라이언트 앱** 등록을 열고, **인증**으로 이동한 후 **플랫폼 추가 > 웹**을 선택하고, 이전 단계의 리디렉션 URL을 붙여넣은 후 **구성**을 클릭합니다. *"&lt;클라이언트 앱 이름&gt;이 성공적으로 업데이트되었습니다"*가 표시되어야 합니다.
 
 <figure class="screenshot">
   <img src="{{ '/assets/catblog/snowflake-mcp-copilot-studio/16-azure-add-redirect-uri.png' | relative_url }}" alt="웹 플랫폼 아래에 Power Platform 리디렉션 URI가 추가된 클라이언트 앱 등록 인증 블레이드" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">

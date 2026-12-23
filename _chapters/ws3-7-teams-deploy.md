@@ -13,7 +13,7 @@ parent: "ws3"
 
 # 7. Teams 채널 배포 및 테스트
 
-> **이전 단계:** [6. Excel 데이터 필터링 (심화)](./6.%20Excel%20데이터%20필터링.md) | **처음으로:** [README](./README.md)
+> **이전 단계:** [6. Excel 데이터 필터링 (심화)]({% include content-url.html key="ws3-6-excel-filter" %}) | **처음으로:** [README]({% include content-url.html key="ws3-0-overview" %})
 
 ---
 
@@ -198,7 +198,7 @@ Copilot Studio → 해당 에이전트 선택 → 좌측 메뉴 **모니터링**
 
 ---
 
-> [← README로 돌아가기](./README.md)
+> [← README로 돌아가기]({% include content-url.html key="ws3-0-overview" %})
 
 ---
 

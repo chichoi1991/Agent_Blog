@@ -1,0 +1,56 @@
+import {readFile, rename, writeFile} from 'node:fs/promises';
+import {setTimeout as delay} from 'node:timers/promises';
+import {pathToFileURL} from 'node:url';
+
+// The same content ID has one path per language regardless of its public slug.
+export async function snapshot(getPage, previous, asOf) {
+  const seen = new Set();
+  const counts = new Map();
+  for (;;) {
+    const {hits, more} = await getPage([...seen]);
+    if (!Array.isArray(hits) || typeof more !== 'boolean' || (more && !hits.length)) {
+      throw Error('Incomplete GoatCounter result');
+    }
+    for (const hit of hits) {
+      if (!Number.isSafeInteger(hit.path_id) || seen.has(hit.path_id) || typeof hit.path !== 'string' ||
+          !Number.isSafeInteger(hit.count) || hit.count < 0) throw Error('Invalid or repeated GoatCounter row');
+      seen.add(hit.path_id);
+      const id = /^\/blog\/(?:ko|en)\/([A-Za-z0-9][A-Za-z0-9_.-]*)\/?$/.exec(hit.path)?.[1];
+      if (!hit.event && id && hit.count) counts.set(id, (counts.get(id) || 0) + hit.count);
+    }
+    if (!more) break;
+  }
+  for (const [id, count] of Object.entries(previous.counts)) {
+    if (!(counts.get(id) >= count)) throw Error(`Incomplete cumulative views for ${id}; keeping previous data`);
+  }
+  if (!counts.size) return previous;
+  const ranking = [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a) || a.localeCompare(b));
+  return {as_of: asOf, counts: Object.fromEntries(ranking.map(id => [id, counts.get(id)])), ranking};
+}
+
+async function refresh() {
+  const {GOATCOUNTER_TOKEN: token, GITHUB_ACTIONS: actions} = process.env;
+  const config = await readFile('_config.yml', 'utf8');
+  const code = config.match(/^goatcounter_code: *"([a-z0-9-]+)" *\r?$/m)?.[1];
+  if (!code) throw Error('Set goatcounter_code in _config.yml before enabling the job');
+  if (actions !== 'true' || !token) throw Error('Requires the GoatCounter stats secret in GitHub Actions');
+  const file = '_data/pageviews.json';
+  const previous = JSON.parse(await readFile(file, 'utf8'));
+  const end = new Date();
+  end.setUTCMinutes(0, 0, 0);
+  const result = await snapshot(async excluded => {
+    if (excluded.length) await delay(350);
+    const url = new URL(`https://${code}.goatcounter.com/api/v0/stats/hits`);
+    url.search = new URLSearchParams({start: '2026-01-01T00:00:00Z', end: end.toISOString(), limit: '100'});
+    if (excluded.length) url.searchParams.set('exclude_paths', excluded.join(','));
+    const response = await fetch(url, {redirect: 'error', signal: AbortSignal.timeout(30000),
+      headers: {'Content-Type': 'application/json', Authorization: `Bearer ${token}`}});
+    if (!response.ok) throw Error(`GoatCounter returned HTTP ${response.status}`);
+    return response.json();
+  }, previous, end.toISOString().slice(0, 10));
+  if (result === previous) return;
+  await writeFile(`${file}.tmp`, JSON.stringify(result, null, 2) + '\n');
+  await rename(`${file}.tmp`, file);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await refresh();

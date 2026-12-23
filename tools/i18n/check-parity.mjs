@@ -2,9 +2,7 @@
 /**
  * check-parity.mjs — 한국어(_chapters) / 영어(_chapters_en) 챕터 짝 검사기
  *
- * 이 블로그의 언어 토글은 "두 컬렉션에 같은 파일명이 존재한다"는 규약에 기대고 있다.
- * 파일명이 어긋나면 토글이 반대 언어 홈으로 폴백하고, order/parent 가 어긋나면
- * 사이드바 계층·정렬이 언어별로 달라진다. 이 스크립트가 그 두 가지를 잡는다.
+ * content_id(기본 slug)로 언어별 짝과 계층·분류 일치를 검사한다.
  *
  * 사용법:
  *   node tools/i18n/check-parity.mjs                 # 전체 리포트, 항상 exit 0
@@ -27,7 +25,7 @@ const EN_DIR = join(REPO, '_chapters_en');
 const IGNORE = new Set(['cowork-lab-0-setup-chichoi.md']);
 
 /** 한/영이 반드시 같은 값이어야 하는 프론트매터 키. 다르면 사이드바가 어긋난다. */
-const MUST_MATCH = ['order', 'category', 'parent', 'is_parent'];
+const MUST_MATCH = ['order', 'category', 'parent', 'is_parent', 'origin', 'topics', 'products'];
 
 const argv = process.argv.slice(2);
 const strict = argv.includes('--strict');
@@ -62,37 +60,44 @@ function frontMatter(path) {
   return out;
 }
 
-const ko = listChapters(KO_DIR);
-const en = listChapters(EN_DIR);
-const koSet = new Set(ko);
-const enSet = new Set(en);
-
-const missingEn = ko.filter((f) => !enSet.has(f));
-const orphanEn = en.filter((f) => !koSet.has(f));
-
 const mismatches = [];
-for (const f of ko) {
-  if (!enSet.has(f)) continue;
-  const a = frontMatter(join(KO_DIR, f));
-  const b = frontMatter(join(EN_DIR, f));
-  if (!a || !b) {
-    mismatches.push({ file: f, problem: 'front matter를 파싱할 수 없음' });
-    continue;
+function byId(dir) {
+  const map = new Map();
+  for (const file of listChapters(dir)) {
+    const fm = frontMatter(join(dir, file));
+    const id = fm?.content_id ?? fm?.slug ?? basename(file, '.md');
+    if (!fm || !id) {
+      mismatches.push({file, problem: 'front matter 또는 content_id 오류'});
+    } else if (map.has(id)) {
+      mismatches.push({file, other: map.get(id).file, problem: `content_id 중복: ${id} (${map.get(id).file})`});
+    } else {
+      map.set(id, {file, fm});
+    }
   }
+  return map;
+}
+const ko = byId(KO_DIR);
+const en = byId(EN_DIR);
+const unmatched = (a, b) => [...a].filter(([id]) => !b.has(id)).map(([, row]) => row.file);
+const missingEn = unmatched(ko, en);
+const orphanEn = unmatched(en, ko);
+for (const [id, {file, fm: a}] of ko) {
+  if (!en.has(id)) continue;
+  const {file: other, fm: b} = en.get(id);
   if (b.lang !== 'en') {
-    mismatches.push({ file: f, problem: `영문판에 lang: en 이 없음 (현재: ${b.lang ?? '없음'})` });
+    mismatches.push({file: other, other: file, problem: `영문판에 lang: en 이 없음 (현재: ${b.lang ?? '없음'})`});
   }
   for (const key of MUST_MATCH) {
     const av = a[key] ?? '';
     const bv = b[key] ?? '';
     if (av !== bv) {
-      mismatches.push({ file: f, problem: `${key} 불일치 — ko="${av}" / en="${bv}"` });
+      mismatches.push({file, other, problem: `${key} 불일치 — ko="${av}" / en="${bv}"`});
     }
   }
 }
 
 const lines = [];
-lines.push(`한국어 챕터 ${ko.length}개 · 영문 챕터 ${en.length}개`);
+lines.push(`한국어 챕터 ${ko.size}개 · 영문 챕터 ${en.size}개`);
 if (missingEn.length) {
   lines.push('', `### 영문판 누락 (${missingEn.length})`, ...missingEn.map((f) => `- \`_chapters_en/${f}\` 가 없습니다`));
 }
@@ -120,7 +125,7 @@ const relevant = (f) => (added ? added.has(f) : true);
 const blocking = [
   ...missingEn.filter(relevant).map((f) => `영문판 누락: ${f}`),
   ...orphanEn.filter(relevant).map((f) => `한국어판 누락: ${f}`),
-  ...mismatches.filter((m) => relevant(m.file)).map((m) => `${m.file}: ${m.problem}`),
+  ...mismatches.filter((m) => relevant(m.file) || relevant(m.other)).map((m) => `${m.file}: ${m.problem}`),
 ];
 
 if (blocking.length) {

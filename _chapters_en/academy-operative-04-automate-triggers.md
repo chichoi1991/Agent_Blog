@@ -775,7 +775,7 @@ Let's begin!
       <img src="{{ '/assets/academy/operative-04-automate-triggers/3.2_09_ResumeNumberInput.png' | relative_url }}" alt="ResumeNumber input" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">
     </figure>
 
-1. Remember how in [Recruit]({{ '/en/chapters/academy-recruit-08-add-adaptive-card/#create-a-new-topic-with-an-adaptive-card-for-user-to-submit-their-request' | relative_url }}) we added an adaptive card within a Topic for our agent? This time round, we're going to add an adaptive card in an agent flow. We're now going to add another action to our agent flow that will post an adaptive card to a Teams channel.
+1. Remember how in [Recruit]({{ '/en/chapters/academy-recruit-08-add-adaptive-card/#81-create-a-new-topic-with-an-adaptive-card-for-user-to-submit-their-request' | relative_url }}) we added an adaptive card within a Topic for our agent? This time round, we're going to add an adaptive card in an agent flow. We're now going to add another action to our agent flow that will post an adaptive card to a Teams channel.
 
     Select the **+ icon** below the trigger.
 
@@ -826,7 +826,7 @@ Let's begin!
       <img src="{{ '/assets/academy/operative-04-automate-triggers/3.2_16_JSON.png' | relative_url }}" alt="Copy and paste JSON" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">
     </figure>
 
-1. Similar to what we did in [Recruit]({{ '/en/chapters/academy-recruit-08-add-adaptive-card/#create-a-new-topic-with-an-adaptive-card-for-user-to-submit-their-request' | relative_url }}), we're going to replace existing values in the JSON payload with actual values or dynamic content.
+1. Similar to what we did in [Recruit]({{ '/en/chapters/academy-recruit-08-add-adaptive-card/#81-create-a-new-topic-with-an-adaptive-card-for-user-to-submit-their-request' | relative_url }}), we're going to replace existing values in the JSON payload with actual values or dynamic content.
 
     First, let's update the URL for the `url` property within the `selectAction` property. This URL will be replaced with the URL of the Resumes system view in the **Hiring Hub** model-driven app. This will allow the Recruiter to select the action and be directed to the Resumes system view in the model-driven app.
 

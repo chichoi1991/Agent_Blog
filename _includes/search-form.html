@@ -1,0 +1,5 @@
+<form class="query" role="search" action="{{ archive.url | relative_url }}">
+  {% include magnifier.html %}
+  <input type="search" id="blog-search" name="q" placeholder="{{ t.browse.query }}" aria-label="{{ t.search_aria }}" maxlength="200">
+  <button aria-label="{{ t.browse.search }}">→</button>
+</form>

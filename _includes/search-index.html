@@ -1,0 +1,12 @@
+[
+{% for doc in include.docs %}
+  {
+    "id":{{ doc.content_id | default: doc.slug | jsonify }},
+    "title":{{ doc.title | jsonify }}, "short":{{ doc.short_title | default: doc.title | jsonify }},
+    "desc":{{ doc.description | default: '' | jsonify }}, "cat":{{ doc.category | jsonify }},
+    "date":{{ doc.date | date: '%Y-%m-%d' | jsonify }}, "tags":{{ doc.tags | jsonify }},
+    "url":{{ doc.url | relative_url | jsonify }},
+    "body":{{ doc.content | strip_html | normalize_whitespace | jsonify }}
+  }{% unless forloop.last %},{% endunless %}
+{% endfor %}
+]

@@ -14,7 +14,7 @@ parent: "ws3"
 
 # 3. Add an external MCP tool: overseas news lookup MCP
 
-> **Previous step:** [3. Add the Work IQ MCP tool](./3.%20Work%20IQ%20MCP%20도구%20추가.md) | **Next step:** [5. Add an AI Prompt tool](./5.%20AI%20Prompt%20도구%20추가.md)
+> **Previous step:** [3. Add the Work IQ MCP tool]({% include content-url.html key="ws3-3-workiq-mcp" %}) | **Next step:** [5. Add an AI Prompt tool]({% include content-url.html key="ws3-5-ai-prompt" %})
 
 ---
 
@@ -168,7 +168,7 @@ If the agent calls the ThinQ MCP tool and responds with product information, Ste
 
 ---
 
-> **Next step:** [5. Add an AI Prompt tool](./5.%20AI%20Prompt%20도구%20추가.md)
+> **Next step:** [5. Add an AI Prompt tool]({% include content-url.html key="ws3-5-ai-prompt" %})
 
 
 ---

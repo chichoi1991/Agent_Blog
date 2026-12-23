@@ -1,0 +1,15 @@
+<section class="frame browser training" data-labels="{{ t.browse | jsonify | escape }}">
+  <h1>{{ t.workshops }}</h1>
+  <p>{{ t.workshop_intro }}</p>
+  <nav class="product-picker" aria-label="{{ t.products }}">
+    <a href="{{ workshops.url | relative_url }}" data-product="">{{ t.all_products }}</a>
+    {% for product in site.data.navigation.products %}
+      {% unless product.hidden %}
+        <a href="{{ workshops.url | relative_url }}?products={{ product.id | url_encode }}" data-product="{{ product.id }}" hidden>{{ product[lang].name | escape }}</a>
+      {% endunless %}
+    {% endfor %}
+  </nav>
+  <p class="status" role="status">{{ t.browse.loading }}</p>
+  <section class="courses" hidden><h2>{{ t.courses }}</h2><div class="training-list"></div></section>
+  <section class="labs" hidden><h2>{{ t.browse.labs }}</h2><div class="training-list"></div></section>
+</section>

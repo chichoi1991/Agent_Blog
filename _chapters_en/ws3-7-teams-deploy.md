@@ -14,7 +14,7 @@ parent: "ws3"
 
 # 7. Deploy and test in a Teams channel
 
-> **Previous step:** [6. Excel data filtering (advanced)](./6.%20Excel%20데이터%20필터링.md) | **Start over:** [README](./README.md)
+> **Previous step:** [6. Excel data filtering (advanced)]({% include content-url.html key="ws3-6-excel-filter" %}) | **Start over:** [README]({% include content-url.html key="ws3-0-overview" %})
 
 ---
 
@@ -199,7 +199,7 @@ Here is a summary of what you implemented in this lab.
 
 ---
 
-> [← Back to README](./README.md)
+> [← Back to README]({% include content-url.html key="ws3-0-overview" %})
 
 ---
 

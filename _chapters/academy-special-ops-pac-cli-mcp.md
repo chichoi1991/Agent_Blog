@@ -188,7 +188,7 @@ Visual Studio Code에서 Power Platform CLI MCP 서버를 연결하려면:
 
 #### 필수 장비
 
-- **Power Platform CLI (버전 1.44+)** - 위의 [Power Platform CLI 설치](#lab-1-1-install-the-power-platform-cli) 섹션의 배포 단계를 따르세요.
+- **Power Platform CLI (버전 1.44+)** - 위의 [Power Platform CLI 설치](#-lab-11---power-platform-cli-설치) 섹션의 배포 단계를 따르세요.
 - **Visual Studio Code** - [code.visualstudio.com](https://code.visualstudio.com/)에서 다운로드
 - **GitHub Copilot 확장** - VS Code 확장 마켓플레이스에서 설치
 
@@ -199,7 +199,7 @@ Visual Studio Code에서 Power Platform CLI MCP 서버를 연결하려면:
 
 #### MCP 구성
 
-- **Power Platform CLI MCP 서버** - 위의 [⚙️ PAC CLI MCP 설정](#setting-up-pac-cli-mcp) 섹션의 전체 설치 안내를 따르세요.
+- **Power Platform CLI MCP 서버** - 위의 [⚙️ PAC CLI MCP 설정](#️-pac-cli-mcp-설정) 섹션의 전체 설치 안내를 따르세요.
 
 #### 검증 단계
 

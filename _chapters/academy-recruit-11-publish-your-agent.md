@@ -55,7 +55,7 @@ agent 사용자에게 업데이트를 전달하려면 항상 publish 버튼을 �
 <div class="info-box note" markdown="1">
 **중요**
 
-❗ Copilot Studio 평가판 환경에서는 기본적으로 publish가 허용되지 않습니다. [과정 준비의 4단계]({{ '/chapters/academy-recruit-00-course-setup/' | relative_url }}#step-4-enable-ability-to-publish-with-the-copilot-studio-trial)에서 다룬 **Copilot Studio authors** 테넌트 설정에 자신을 추가하면 다시 켤 수 있습니다. 이 단계에는 테넌트 관리자 권한이 필요하므로 직접 설정을 바꿀 수 없다면 같은 실습의 1단계를 참고해 별도의 평가판 테넌트를 만드세요. 배지를 받기 위해 publish가 필수인 것은 아닙니다.
+❗ Copilot Studio 평가판 환경에서는 기본적으로 publish가 허용되지 않습니다. [과정 준비의 4단계]({{ '/chapters/academy-recruit-00-course-setup/' | relative_url }}#4단계-copilot-studio-체험판에서-게시-권한-활성화)에서 다룬 **Copilot Studio authors** 테넌트 설정에 자신을 추가하면 다시 켤 수 있습니다. 이 단계에는 테넌트 관리자 권한이 필요하므로 직접 설정을 바꿀 수 없다면 같은 실습의 1단계를 참고해 별도의 평가판 테넌트를 만드세요. 배지를 받기 위해 publish가 필수인 것은 아닙니다.
 </div>
 
 ## ⚙️ 채널 구성하기

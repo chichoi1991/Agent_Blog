@@ -13,7 +13,7 @@ parent: "ws3"
 
 # 3. 외부 MCP 도구 추가: 해외 뉴스 조회 MCP
 
-> **이전 단계:** [3. Work IQ MCP 도구 추가](./3.%20Work%20IQ%20MCP%20도구%20추가.md) | **다음 단계:** [5. AI Prompt 도구 추가](./5.%20AI%20Prompt%20도구%20추가.md)
+> **이전 단계:** [3. Work IQ MCP 도구 추가]({% include content-url.html key="ws3-3-workiq-mcp" %}) | **다음 단계:** [5. AI Prompt 도구 추가]({% include content-url.html key="ws3-5-ai-prompt" %})
 
 ---
 
@@ -167,7 +167,7 @@ MCP동작을 위해 먼저 우측 상단의 **설정** → **연결 설정** 탭
 
 ---
 
-> **다음 단계:** [5. AI Prompt 도구 추가](./5.%20AI%20Prompt%20도구%20추가.md)
+> **다음 단계:** [5. AI Prompt 도구 추가]({% include content-url.html key="ws3-5-ai-prompt" %})
 
 
 ---

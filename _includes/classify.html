@@ -1,0 +1,25 @@
+{%- assign cid = include.doc.content_id | default: include.doc.slug -%}
+{%- assign rules = site.data.classification -%}
+{%- assign entry = rules.posts[cid] -%}
+{%- assign series = rules.series[include.doc.parent] -%}
+{%- assign group = rules.categories[include.doc.category] -%}
+{%- assign topics = include.doc.topics | default: entry.topics | default: series.topics | default: group.topics -%}
+{%- assign products = entry.products | default: series.products | default: group.products -%}
+{%- if include.doc.products -%}{%- assign products = include.doc.products -%}{%- endif -%}
+{%- unless products -%}{%- assign products = '' | split: ',' -%}{%- endunless -%}
+{%- unless topics -%}{%- assign topics = '' | split: ',' -%}{%- endunless -%}
+{%- assign origin = include.doc.origin | default: 'author' -%}
+{%- if include.doc.category == 'catblog' -%}
+  {%- assign origin = 'cat' -%}
+{%- elsif include.doc.category == 'academy-courses' or include.doc.category == 'academy-labs' -%}
+  {%- assign origin = 'academy' -%}
+{%- elsif include.doc.source_url or include.doc.source_blog -%}
+  {%- assign origin = 'external' -%}
+{%- endif -%}
+{%- if topics contains 'column' -%}
+  {%- unless origin == 'author' and include.doc.author == 'chichoi' and include.doc.category == 'article' -%}
+    {%- assign topics = topics | where_exp: 'topic', "topic != 'column'" -%}
+  {%- endunless -%}
+{%- endif -%}
+{%- assign space = 'article' -%}
+{%- if topics contains 'workshop' -%}{%- assign space = 'workshop' -%}{%- endif -%}

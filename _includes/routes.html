@@ -1,0 +1,15 @@
+{%- assign lang = page.lang | default: site.default_lang -%}
+{%- assign t = site.data.i18n[lang] -%}
+{%- assign local_pages = site.pages | where: 'lang', lang -%}
+{%- assign home = local_pages | where: 'content_id', 'home' | first -%}
+{%- assign archive = local_pages | where: 'content_id', 'posts' | first -%}
+{%- assign workshops = local_pages | where: 'content_id', 'workshops' | first -%}
+{%- if lang == 'en' -%}
+  {%- assign chapters = site.chapters_en -%}
+  {%- assign other_lang = 'ko' -%}
+  {%- assign other_chapters = site.chapters -%}
+{%- else -%}
+  {%- assign chapters = site.chapters -%}
+  {%- assign other_lang = 'en' -%}
+  {%- assign other_chapters = site.chapters_en -%}
+{%- endif -%}

@@ -1,0 +1,29 @@
+<nav class="course-nav" aria-label="{{ t.course_steps }}">
+  {% if page.is_parent %}
+    <a class="start" href="{{ siblings.first.url | relative_url }}">{{ t.begin }} →</a>
+  {% else %}
+    <a class="course-name" href="{{ parent_page.url | relative_url }}">{{ parent_page.short_title | default: parent_page.title | escape }}</a>
+    {% for step in siblings %}
+      {% if step.url == page.url %}
+        {% assign before = forloop.index0 | minus: 1 %}
+        {% assign after = forloop.index %}
+        <div class="step-track">
+          {% if forloop.first %}<a href="{{ parent_page.url | relative_url }}">{{ t.overview }}</a>
+          {% else %}<a href="{{ siblings[before].url | relative_url }}">{{ t.prev }}</a>{% endif %}
+          <strong aria-label="{{ t.progress }}">{{ forloop.index }} / {{ siblings.size }}</strong>
+          {% if forloop.last %}<a href="{{ parent_page.url | relative_url }}">{{ t.browse.overview }} →</a>
+          {% else %}<a href="{{ siblings[after].url | relative_url }}">{{ t.next }}</a>{% endif %}
+        </div>
+        {% break %}
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+  <details class="step-picker">
+    <summary>{% if page.is_parent %}{{ t.course_steps }} · {{ siblings.size }}{% if lang == 'en' %} {% endif %}{{ t.browse.steps }}{% else %}{{ t.jump }}{% endif %}</summary>
+    <ol>
+      {% for step in siblings %}
+        <li><a href="{{ step.url | relative_url }}"{% if step.url == page.url %} aria-current="step"{% endif %}>{{ step.short_title | default: step.title | escape }}</a></li>
+      {% endfor %}
+    </ol>
+  </details>
+</nav>

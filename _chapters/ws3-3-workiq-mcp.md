@@ -13,7 +13,7 @@ parent: "ws3"
 
 # 3. Work IQ MCP 추가
 
-> **이전 단계:** [2. 지식 소스 연결](./2.%20지식%20소스%20연결.md)  | **다음 단계:** [4. ThinQ MCP 도구 추가](./4.%20ThinQ%20MCP%20도구%20추가.md)
+> **이전 단계:** [2. 지식 소스 연결]({% include content-url.html key="ws3-2-knowledge" %})  | **다음 단계:** [4. ThinQ MCP 도구 추가]({% include content-url.html key="ws3-4-External-mcp" %})
 
 ---
 
@@ -183,7 +183,7 @@ Power Automate 플로우 없이 **에이전트 지침만으로** 다단계 워�
 
 ---
 
-> **다음 단계:** [4. ThinQ MCP 도구 추가](./4.%20ThinQ%20MCP%20도구%20추가.md)
+> **다음 단계:** [4. ThinQ MCP 도구 추가]({% include content-url.html key="ws3-4-External-mcp" %})
 
 ---
 

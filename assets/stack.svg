@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 264" fill="none">
+  <defs>
+    <pattern id="dots" width="26" height="24" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="1.1" fill="#bbb5fb"/></pattern>
+    <path id="spark" d="M0-32Q4-5 32 0Q5 4 0 32Q-5 5-32 0Q-5-4 0-32"/>
+    <g id="layer" stroke="#171735" stroke-linejoin="round" stroke-width="1.3">
+      <path d="M106 66L240 129L373 66V83L240 146L106 83Z" fill="currentColor"/>
+      <path d="M106 66L240 129V146L106 83Z" fill="#fff" fill-opacity=".48"/>
+      <path d="M106 66L240 3L373 66L240 129Z"/>
+      <path d="M335 92l24-11" stroke-dasharray="0 11" stroke-linecap="round" stroke-width="4"/>
+    </g>
+  </defs>
+  <rect width="480" height="264" fill="url(#dots)"/>
+  <g stroke="#9283ef" stroke-width="1.3">
+    <ellipse cx="240" cy="121" rx="214" ry="51" transform="rotate(17 240 121)"/>
+    <ellipse cx="240" cy="121" rx="214" ry="51" transform="rotate(-17 240 121)"/>
+  </g>
+  <use href="#layer" y="111" fill="#a8efda" color="#37ae9a"/>
+  <use href="#layer" y="57" fill="#baaffb" color="#553ac6"/>
+  <use href="#layer" y="3" fill="white" color="#9586fa"/>
+  <use href="#spark" transform="translate(237 70) scale(1.35)" fill="#6043db"/>
+  <use href="#spark" transform="translate(277 54) scale(.38)" fill="#171735"/>
+  <use href="#spark" transform="translate(74 39) scale(.68)" fill="#171735"/>
+  <g fill="#6043db">
+    <use href="#spark" transform="translate(106 18) scale(.26)"/>
+    <use href="#spark" transform="translate(405 22) scale(.5)"/>
+    <use href="#spark" transform="translate(427 196) scale(.79)"/>
+    <use href="#spark" transform="translate(60 210) scale(.49)"/>
+  </g>
+  <g stroke="#171735" fill="#b7f4e1"><circle cx="42" cy="55" r="5"/><circle cx="39" cy="178" r="5"/><circle cx="440" cy="80" r="5"/></g>
+</svg>

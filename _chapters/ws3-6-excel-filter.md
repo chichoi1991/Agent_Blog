@@ -13,7 +13,7 @@ parent: "ws3"
 
 # 6. Excel 데이터 필터링 + AI Prompt 연동 (심화)
 
-> **이전 단계:** [5. AI Prompt 도구 추가](./5.%20AI%20Prompt%20도구%20추가.md) | **다음 단계:** [7. Teams 채널 배포](./7.%20Teams%20배포.md)
+> **이전 단계:** [5. AI Prompt 도구 추가]({% include content-url.html key="ws3-5-ai-prompt" %}) | **다음 단계:** [7. Teams 채널 배포]({% include content-url.html key="ws3-7-teams-deploy" %})
 
 > ⚠️ **심화 실습입니다.** 기본 실습(1~5단계)을 모두 완료한 후 진행하세요.
 
@@ -1055,7 +1055,7 @@ JSON 포멧으로 답변합니다.
 
 ---
 
-> **다음 단계:** [7. Teams 채널 배포 및 테스트](./7.%20Teams%20배포.md)
+> **다음 단계:** [7. Teams 채널 배포 및 테스트]({% include content-url.html key="ws3-7-teams-deploy" %})
 
 
 ---

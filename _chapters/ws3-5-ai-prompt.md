@@ -13,7 +13,7 @@ parent: "ws3"
 
 # 5. AI Prompt 도구 추가 및 HTML 응답 설계
 
-> **이전 단계:** [4. ThinQ MCP 도구 추가](./4.%20ThinQ%20MCP%20도구%20추가.md) | **다음 단계:** [6. Excel 데이터 필터링 (심화)](./6.%20Excel%20데이터%20필터링.md)
+> **이전 단계:** [4. ThinQ MCP 도구 추가]({% include content-url.html key="ws3-4-External-mcp" %}) | **다음 단계:** [6. Excel 데이터 필터링 (심화)]({% include content-url.html key="ws3-6-excel-filter" %})
 
 ---
 
@@ -376,7 +376,7 @@ HTML 결과물 생성을 위해 /HTML_Response_Generator 를 호출하여 반환
 
 ---
 
-> **다음 단계:** [6. Excel 데이터 필터링 (심화)](./6.%20Excel%20데이터%20필터링.md)
+> **다음 단계:** [6. Excel 데이터 필터링 (심화)]({% include content-url.html key="ws3-6-excel-filter" %})
 
 
 ---

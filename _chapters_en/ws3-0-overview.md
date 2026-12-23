@@ -139,7 +139,7 @@ Before the workshop, check the following items.
 ---
 
 > Previous workshop materials:
-> [Custom Agent Fundamentals #1](../커스텀%20에이전트%20만들기-기초%231/README.md) · [Custom Agent Fundamentals #2](../커스텀%20에이전트%20만들기-기초%232/readme.md)
+> [Custom Agent Fundamentals #1]({% include content-url.html key="ws1-0-overview" %}) · [Custom Agent Fundamentals #2]({% include content-url.html key="ws2-0-overview" %})
 
 
 ---

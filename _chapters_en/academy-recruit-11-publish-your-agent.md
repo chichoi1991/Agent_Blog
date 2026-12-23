@@ -56,7 +56,7 @@ To deliver updates to your agent users, always select the publish button. If cha
 <div class="info-box note" markdown="1">
 **Important**
 
-❗ Publishing is not allowed by default in Copilot Studio trial environments. You can turn it back on by adding yourself to the **Copilot Studio authors** tenant setting covered in [step 4 of course setup]({{ '/en/chapters/academy-recruit-00-course-setup/' | relative_url }}#step-4-enable-ability-to-publish-with-the-copilot-studio-trial). This step requires tenant admin permissions, so if you cannot change the setting yourself, see step 1 of that same lab to create a separate trial tenant. Publishing is not required to earn the badge.
+❗ Publishing is not allowed by default in Copilot Studio trial environments. You can turn it back on by adding yourself to the **Copilot Studio authors** tenant setting covered in [step 4 of course setup]({{ '/en/chapters/academy-recruit-00-course-setup/' | relative_url }}#step-4-enable-publishing-permissions-in-the-copilot-studio-trial). This step requires tenant admin permissions, so if you cannot change the setting yourself, see step 1 of that same lab to create a separate trial tenant. Publishing is not required to earn the badge.
 </div>
 
 ## ⚙️ Configure channels

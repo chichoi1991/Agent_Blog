@@ -14,7 +14,7 @@ parent: "ws3"
 
 # 6. Excel data filtering + AI Prompt integration (advanced)
 
-> **Previous step:** [5. Add an AI Prompt tool](./5.%20AI%20Prompt%20도구%20추가.md) | **Next step:** [7. Deploy to Teams channels](./7.%20Teams%20배포.md)
+> **Previous step:** [5. Add an AI Prompt tool]({% include content-url.html key="ws3-5-ai-prompt" %}) | **Next step:** [7. Deploy to Teams channels]({% include content-url.html key="ws3-7-teams-deploy" %})
 
 > ⚠️ **This is an advanced lab.** Proceed after completing the basic labs (Steps 1-5).
 
@@ -1057,7 +1057,7 @@ If needed, you can also implement sending the generated HTML directly by email t
 
 ---
 
-> **Next step:** [7. Deploy and test Teams channels](./7.%20Teams%20배포.md)
+> **Next step:** [7. Deploy and test Teams channels]({% include content-url.html key="ws3-7-teams-deploy" %})
 
 
 ---

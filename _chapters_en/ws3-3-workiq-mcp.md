@@ -14,7 +14,7 @@ parent: "ws3"
 
 # 3. Add Work IQ MCP
 
-> **Previous step:** [2. Connect knowledge sources](./2.%20지식%20소스%20연결.md)  | **Next step:** [4. Add ThinQ MCP tools](./4.%20ThinQ%20MCP%20도구%20추가.md)
+> **Previous step:** [2. Connect knowledge sources]({% include content-url.html key="ws3-2-knowledge" %})  | **Next step:** [4. Add ThinQ MCP tools]({% include content-url.html key="ws3-4-External-mcp" %})
 
 ---
 
@@ -185,7 +185,7 @@ Report this week's work status by email to my team leader (manager@company.com)
 
 ---
 
-> **Next step:** [4. Add ThinQ MCP tools](./4.%20ThinQ%20MCP%20도구%20추가.md)
+> **Next step:** [4. Add ThinQ MCP tools]({% include content-url.html key="ws3-4-External-mcp" %})
 
 ---
 

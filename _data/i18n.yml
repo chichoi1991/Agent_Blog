@@ -2,11 +2,70 @@
 # lang 은 page.lang(기본 'ko')로 결정된다. 새 문자열을 추가할 때는 ko/en 양쪽에 모두 넣을 것.
 
 ko:
+  skip: 본문 바로가기
+  hero: 어떤 주제를 찾고 계세요?
+  lead: Microsoft 365와 AI 에이전트를 실무에 적용한 경험을 공유합니다.
+  all: 전체 글
+  workshops: 핸즈온 워크샵
+  workshop_intro: 시리즈를 골라 단계별로 실습해 보세요.
+  all_products: 전체
+  courses: 실습 과정
+  begin: 실습 시작
+  course_steps: 단계 목차
+  jump: 단계 이동
+  progress: 진행 단계
+  column: chichoi의 시선
+  column_intro: 기술 행사와 뉴스, 새로운 기능과 시장의 변화를 보며 느낀 점을 기록합니다. 앞으로 무엇을 준비해야 할지에 대한 지극히 개인적인 생각을 담습니다.
+  latest: 최신 글
+  popular: 인기 게시물
+  pending_views: 조회수가 집계되면 인기 게시물이 표시됩니다.
+  views: 누적 조회수
+  as_of: 집계일
+  topics: 주제별 탐색
+  products: 제품별 탐색
+  original: 원문 보기
+  download: "실습 자료 다운로드 · GitHub Releases"
+  related: 관련 글
+  suggest: View this page in English
+  untranslated: 아직 영어 번역이 없어 한국어 원문을 표시합니다.
+  dismiss: 닫기
+  copy_failed: 복사 실패
+  updated: 수정일
+  browse:
+    search: 통합 검색
+    query: 글 제목이나 키워드로 검색
+    topics: 주제
+    products: 제품
+    origin: 출처
+    origins: {cat: CAT 번역, academy: Agent Academy, author: 직접 작성, external: 외부 원문}
+    language: 언어
+    tag: 태그
+    from: 시작일
+    to: 종료일
+    sort: 정렬
+    newest: 최신순
+    relevance: 관련도순
+    space: 공간
+    article: 글
+    workshop: 워크샵
+    labs: 독립 랩
+    steps: 단계
+    filters: 필터
+    clear: 초기화
+    count: "검색 결과"
+    loading: 글을 불러오는 중입니다.
+    error: 글 목록을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.
+    empty: 조건에 맞는 글이 없습니다.
+    no_column: 아직 게시된 칼럼이 없습니다.
+    more: 더 보기
+    fallback: 번역 준비 중 · 원문
+    match: 일치하는 내용
+    overview: 개요
   html_lang: "ko"
   site_desc: "Microsoft Copilot 에이전트 생태계 — 기술 업데이트·번역·핸즈온을 한곳에서"
 
   # 헤더
-  home: "Home"
+  home: "홈"
   search_placeholder: "검색…"
   search_aria: "블로그 검색"
   search_empty: "결과 없음"
@@ -85,6 +144,65 @@ ko:
     scout: "Microsoft Scout"
 
 en:
+  skip: Skip to content
+  hero: What are you looking for?
+  lead: Field notes on using Microsoft 365 and AI agents at work.
+  all: All posts
+  workshops: Hands-on workshops
+  workshop_intro: Choose a series and follow the steps at your own pace.
+  all_products: All
+  courses: Courses
+  begin: Start course
+  course_steps: Course steps
+  jump: Jump to step
+  progress: Course progress
+  column: chichoi’s perspective
+  column_intro: Personal reflections on tech events, news, new capabilities and market shifts, and what we might need to prepare for next.
+  latest: Latest posts
+  popular: Popular posts
+  pending_views: Popular posts will appear once views have been recorded.
+  views: Total views
+  as_of: As of
+  topics: Browse by topic
+  products: Browse by product
+  original: Read original
+  download: "Download materials · GitHub Releases"
+  related: Related posts
+  suggest: 한국어로 이 페이지 보기
+  untranslated: No Korean translation is available. Showing the original English page.
+  dismiss: Dismiss
+  copy_failed: Copy failed
+  updated: Updated
+  browse:
+    search: Search all content
+    query: Search by title or keyword
+    topics: Topic
+    products: Product
+    origin: Source
+    origins: {cat: CAT translation, academy: Agent Academy, author: Original posts, external: External sources}
+    language: Language
+    tag: Tag
+    from: From
+    to: To
+    sort: Sort
+    newest: Newest
+    relevance: Relevance
+    space: Section
+    article: Articles
+    workshop: Workshops
+    labs: Standalone labs
+    steps: steps
+    filters: Filters
+    clear: Reset
+    count: Results
+    loading: Loading posts…
+    error: Could not load posts. Refresh the page to try again.
+    empty: No results match your search.
+    no_column: No columns published yet.
+    more: Show more
+    fallback: Not translated · Original
+    match: Matched text
+    overview: Overview
   html_lang: "en"
   site_desc: "The Microsoft Copilot agent ecosystem — technical updates, translations, and hands-on labs in one place"
 

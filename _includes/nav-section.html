@@ -1,7 +1,7 @@
 {%- comment -%}
   하나의 사이드바 섹션을 렌더한다. 파라미터: include.section = {key, title, title_en, listing}
   계층 여부는 하위 챕터에 is_parent 가 하나라도 있으면 자동 감지한다.
-  영문판(page.lang == 'en')에서는 chapters_en 컬렉션과 title_en, /en 접두사 listing 을 쓴다.
+  영문판에서는 chapters_en 컬렉션과 title_en, 해당 언어의 실제 listing URL을 쓴다.
 {%- endcomment -%}
 {% assign lang = page.lang | default: site.default_lang | default: 'ko' %}
 {% assign t = site.data.i18n[lang] %}
@@ -22,7 +22,8 @@
 
 {% if section.listing %}
   {%- comment -%} 목록 페이지로 이동하는 단일 링크(드롭다운 없음) {%- endcomment -%}
-  {% if lang == 'en' %}{% assign listing_path = '/en' | append: section.listing %}{% else %}{% assign listing_path = section.listing %}{% endif %}
+  {% assign listing = local_pages | where: 'name', section.listing | first %}
+  {% assign listing_path = listing.url %}
   {% assign listing_url = listing_path | relative_url %}
   <div class="sidebar-section">
     <a href="{{ listing_url }}" class="sidebar-section-toggle sidebar-section-link {% if page.url == listing_path %}active{% endif %}">

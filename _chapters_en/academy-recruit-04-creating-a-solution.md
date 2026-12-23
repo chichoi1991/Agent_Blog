@@ -212,7 +212,7 @@ The following security roles allow users to create solutions in their environmen
 
 <div class="info-box note" markdown="1">
 **Caution: environment switching**
-Make sure you switch to your dedicated developer environment. For details, see [Lesson 00 - Course Setup - Step 3: Create new developer environment]({{ '/en/chapters/academy-recruit-00-course-setup/' | relative_url }}#step-3-create-new-developer-environment).
+Make sure you switch to your dedicated developer environment. For details, see [Lesson 00 - Course Setup - Step 3: Create new developer environment]({{ '/en/chapters/academy-recruit-00-course-setup/' | relative_url }}#step-3-create-a-new-developer-environment).
 </div>
 
 1. In the Copilot Studio header, select **Environment** and switch from the default environment to your own environment, such as **Adele Vance's environment**.

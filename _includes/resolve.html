@@ -1,0 +1,8 @@
+{%- assign resolved = nil -%}
+{%- for candidate in include.pool -%}
+  {%- assign candidate_key = candidate.content_id | default: candidate.slug | default: candidate.name -%}
+  {%- if candidate_key == include.key -%}
+    {%- assign resolved = candidate -%}
+    {%- break -%}
+  {%- endif -%}
+{%- endfor -%}

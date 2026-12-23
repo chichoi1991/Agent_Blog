@@ -1,0 +1,87 @@
+<section class="welcome">
+  <div class="frame">
+    <div>
+      <h1>{{ t.hero }}</h1>
+      <p>{{ t.lead }}</p>
+      {% include search-form.html %}
+    </div>
+    <img src="{{ '/assets/stack.svg' | relative_url }}" alt="" width="480" height="264">
+  </div>
+</section>
+<div class="frame">
+  <div class="switches">
+    <button data-tab="topics" aria-pressed="true">{{ t.topics }}</button>
+    <button data-tab="products" aria-pressed="false">{{ t.products }}</button>
+  </div>
+  {% assign axes = 'topics,products' | split: ',' %}
+  {% for axis in axes %}
+    <div class="tile-grid {{ axis }}" data-panel="{{ axis }}" {% unless forloop.first %}hidden{% endunless %}>
+      {% for item in site.data.navigation[axis] %}
+        {% if item.hidden %}{% continue %}{% endif %}
+        {% assign label = item[lang] %}
+        {% if item.target %}
+          {% assign dest = local_pages | where: 'content_id', item.target | first %}
+          {% assign href = dest.url | relative_url %}
+        {% else %}
+          {% capture href %}{{ archive.url | relative_url }}?{{ axis }}={{ item.id | url_encode }}{% if axis == 'products' %}&amp;space=all{% endif %}{% endcapture %}
+        {% endif %}
+        <a class="tile {{ item.color }} {{ item.target }}" href="{{ href }}" title="{{ label.description | escape }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6" aria-hidden="true"><path d="{{ item.icon | escape }}"/></svg>
+          <strong>{{ label.name | escape }}</strong>
+          {% if axis == 'topics' %}<span>{{ label.description | escape }}</span>{% endif %}
+        </a>
+      {% endfor %}
+    </div>
+  {% endfor %}
+  <div class="digest">
+    <section>
+      <div class="digest-title"><h2>{{ t.latest }}</h2><a href="{{ archive.url | relative_url }}">{{ t.all }}　→</a></div>
+      {% assign recent = chapters | sort: 'date' | reverse %}
+      {% assign shown = 0 %}
+      {% for doc in recent %}
+        {% if doc.parent and doc.is_parent != true %}{% continue %}{% endif %}
+        {% include classify.html doc=doc %}
+        {% if space == 'workshop' %}{% continue %}{% endif %}
+        {% include thumbnail.html doc=doc %}
+        <a class="digest-post post-card-link" href="{{ doc.url | relative_url }}">
+          {% if thumbnail %}<img class="story-image" alt="" loading="lazy" src="{{ thumbnail | escape }}" width="184" height="104">{% endif %}
+          <div class="byline">
+            {% for product in site.data.navigation.products %}{% if products contains product.id and product.hidden != true %}<b>{{ product[lang].name | escape }}</b>{% break %}{% endif %}{% endfor %}
+            {% for topic in site.data.navigation.topics %}{% if topics contains topic.id and topic.hidden != true %}<span>{{ topic[lang].name | escape }}</span>{% break %}{% endif %}{% endfor %}
+            {% if origin == 'cat' %}<small>{{ t.browse.origins.cat }}</small>{% endif %}
+            <time>{{ doc.date | date: '%Y.%m.%d' }}</time>
+          </div>
+          <h3 class="post-card-title">{{ doc.title | escape }}</h3>
+        </a>
+        {% assign shown = shown | plus: 1 %}
+        {% if shown == 4 %}{% break %}{% endif %}
+      {% endfor %}
+    </section>
+    <aside class="popular">
+      <h2>{{ t.popular }}</h2>
+      {% assign count = 0 %}
+      {% if site.data.pageviews.as_of %}
+        {% assign ranked = site.data.pageviews.ranking | uniq %}
+        {% for key in ranked %}
+          {% unless site.data.pageviews.counts[key] > 0 %}{% continue %}{% endunless %}
+          {% include resolve.html pool=chapters key=key %}
+          {% unless resolved %}{% continue %}{% endunless %}
+          {% include classify.html doc=resolved %}
+          {% if space == 'workshop' %}{% continue %}{% endif %}
+          {% assign count = count | plus: 1 %}
+          <a href="{{ resolved.url | relative_url }}">
+            <b>0{{ count }}</b>
+            <span>{{ resolved.title | escape }}<small>{{ t.views }} · {{ site.data.pageviews.counts[key] }}</small></span>
+          </a>
+          {% if count == 3 %}{% break %}{% endif %}
+        {% endfor %}
+      {% endif %}
+      {% if count == 0 %}<p>{{ t.pending_views }}</p>
+      {% else %}<p>{{ t.as_of }} · {{ site.data.pageviews.as_of }} UTC</p>{% endif %}
+    </aside>
+  </div>
+  <footer class="site-footer">
+    {% assign links = 'catblog.html,agent-resources.html,resources.html' | split: ',' %}
+    {% for name in links %}{% assign link = local_pages | where: 'name', name | first %}<a href="{{ link.url | relative_url }}">{{ link.title | escape }}</a>{% endfor %}
+  </footer>
+</div>

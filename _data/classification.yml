@@ -1,0 +1,62 @@
+# 기존 자동 게시 원고를 수정하지 않고 분류. front matter > ID > 시리즈 > 카테고리.
+categories:
+  catblog: {topics: [tips], products: [studio]}
+  updates: {topics: [features], products: [studio]}
+  guide: {topics: [tips], products: [studio]}
+  m365: {topics: [workshop], products: [m365]}
+  scout: {topics: [tips], products: []}
+  newcs: {topics: [features], products: [studio]}
+  newcslab: {topics: [workshop], products: [studio]}
+  workshop: {topics: [workshop], products: [studio]}
+  special: {topics: [workshop, architecture], products: [studio, m365-copilot]}
+  cowork: {topics: [workshop], products: [cowork, m365-copilot]}
+  academy-courses: {topics: [workshop], products: [studio]}
+  academy-labs: {topics: [workshop], products: [studio]}
+series:
+  arecruit: {rank: 1}
+  aoperative: {rank: 2}
+  ws1: {rank: 3}
+  ws2: {rank: 4}
+  ws3: {rank: 5}
+  ws4: {rank: 6, products: [m365-copilot]}
+  ws5: {rank: 7}
+  ncs2: {topics: [tips]}
+  ncs3: {rank: 8, topics: [workshop]}
+  sp1: {rank: 9}
+  cowork: {rank: 10}
+  cowork-lab: {rank: 11}
+  cowork-devcamp: {rank: 12}
+  ncslab3: {products: [studio, azure]}
+posts:
+  ch4-external-integration: {topics: [architecture]}
+  ch5-selection-guide: {topics: [architecture, tips]}
+  up1-a365-cli-enterprise-mcp: {topics: [tips, architecture], products: [agent365, m365-copilot]}
+  m365-1-spfx-overview: {topics: [architecture]}
+  m365-3-work-iq-overview: {topics: [features], products: [m365, m365-copilot]}
+  academy-recruit-03-create-a-declarative-agent-for-M365Copilot: {products: [m365-copilot, studio]}
+  academy-operative-08-dataverse-grounding: {products: [studio, power-platform]}
+  academy-special-ops-azure-ai-search-rag: {products: [studio, azure]}
+  academy-special-ops-pac-cli-mcp: {products: [studio, power-platform]}
+  academy-special-ops-pac-cli-mcp-power-platform-plan: {products: [studio, power-platform]}
+  catblog1-modern-mcs-agent-skills: {topics: [features]}
+  catblog4-alm-copilot-studio-agents-foundation: {topics: [architecture, tips], products: [studio, power-platform]}
+  catblog6-e3-users-build-agents-turn-it-off: {topics: [features, tips], products: [studio, m365]}
+  catblog7-new-orchestrator-resources: {topics: [features]}
+  catblog9-redlining-documents-new-copilot-studio-experience: {topics: [architecture]}
+  catblog10-podcast-script-skill: {topics: [architecture]}
+  catblog11-copilot-studio-agent-sandbox: {topics: [features]}
+  catblog12-copilot-harness-cost-governance: {products: [studio, github-copilot]}
+  catblog13-agent-review-tool: {topics: [features, tips]}
+  catblog14-copilot-credit-consumption-api: {products: [power-platform, studio]}
+  catblog15-sharepoint-metadata-filtering: {products: [studio, m365]}
+  catblog16-work-iq-context-layer-you-already-have: {topics: [features, tips], products: [m365-copilot, studio]}
+  catblog17-agent-memory: {topics: [features]}
+  catblog18-hooks-in-copilot-studio: {topics: [features, tips]}
+  catblog19-copilot-studio-sdk-both-harnesses: {topics: [features]}
+  catblog20-grumpy-protocol-clients: {topics: [architecture]}
+  catblog22-call-ghcp-harness-agents-mcp-a2a: {topics: [architecture], products: [studio, github-copilot]}
+  catblog25-copilot-cowork-credit-analysis: {topics: [architecture, tips], products: [cowork, power-platform]}
+  catblog26-copilot-agents-bootcamp: {topics: [features], products: [studio, m365-copilot]}
+  catblog27-reading-github-copilot-harness-transcripts: {products: [studio, github-copilot]}
+  catblog28-copilot-ux-components-servicenow: {topics: [architecture, features], products: [m365-copilot, studio]}
+  catblog30-capture-conversation-transcript-at-runtime: {topics: [tips, architecture]}

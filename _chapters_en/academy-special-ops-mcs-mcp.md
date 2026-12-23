@@ -129,7 +129,7 @@ Don't worry - this error message is nothing to be worried about!
 
 <div class="info-box note" markdown="1">
 **Important**
-As listed in the [prerequisites](#prerequisites), the [Azure Developer CLI](https://learn.microsoft.com/azure/developer/azure-developer-cli/install-azd) needs to be installed on your machine for this part.
+As listed in the [prerequisites](#️-prerequisites), the [Azure Developer CLI](https://learn.microsoft.com/azure/developer/azure-developer-cli/install-azd) needs to be installed on your machine for this part.
 </div>
 
 Make sure to login to Azure Developer CLI if you haven't done that yet.
@@ -140,7 +140,7 @@ azd auth login
 
 <div class="info-box note" markdown="1">
 **Warning**
-After running `azd up`, you will have an MCP Server running on Azure that is publicly available. Ideally, you don't want that. Make sure to run `azd down` after finishing the lab to delete all the resources from your Azure subscription. Learn how to run `azd down` by going to [this section](#lab-14-remove-the-azure-resources).
+After running `azd up`, you will have an MCP Server running on Azure that is publicly available. Ideally, you don't want that. Make sure to run `azd down` after finishing the lab to delete all the resources from your Azure subscription. Learn how to run `azd down` by going to [this section](#-lab-14---remove-the-azure-resources).
 </div>
 
 Run the following command in the terminal:

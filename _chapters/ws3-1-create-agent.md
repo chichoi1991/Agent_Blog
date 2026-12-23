@@ -13,7 +13,7 @@ parent: "ws3"
 
 # 1. 에이전트 생성 및 지침 작성
 
-> **이전 단계:** [README - 실습 개요](./README.md) | **다음 단계:** [2. 지식 소스 연결](./2.%20지식%20소스%20연결.md)
+> **이전 단계:** [README - 실습 개요]({% include content-url.html key="ws3-0-overview" %}) | **다음 단계:** [2. 지식 소스 연결]({% include content-url.html key="ws3-2-knowledge" %})
 
 ---
 
@@ -155,7 +155,7 @@ HTML 결과물 생성 시 다음을 반드시 준수하라.  
 
 ---
 
-> **다음 단계:** [2. 지식 소스 연결 (SharePoint · 메일)](./2.%20지식%20소스%20연결.md)
+> **다음 단계:** [2. 지식 소스 연결 (SharePoint · 메일)]({% include content-url.html key="ws3-2-knowledge" %})
 
 
 ---

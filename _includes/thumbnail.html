@@ -1,0 +1,13 @@
+{%- assign thumbnail = nil -%}
+{%- if include.doc.image -%}
+  {%- assign thumbnail = include.doc.image | relative_url -%}
+{%- elsif include.doc.content contains '<img ' -%}
+  {%- assign first_image = include.doc.content | split: '<img ' | slice: 1 | first | split: '>' | first -%}
+  {%- if first_image contains 'src="' -%}
+    {%- assign thumbnail = first_image | split: 'src="' | last | split: '"' | first -%}
+  {%- endif -%}
+{%- endif -%}
+{%- assign asset_root = '/assets/' | relative_url -%}
+{%- assign prefix_size = asset_root | size -%}
+{%- assign prefix = thumbnail | slice: 0, prefix_size -%}
+{%- unless prefix == asset_root -%}{%- assign thumbnail = nil -%}{%- endunless -%}

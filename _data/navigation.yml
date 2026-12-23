@@ -1,0 +1,107 @@
+# 표시 순서는 배열 순서. icon은 24 × 24 SVG path, target은 페이지 content_id.
+topics:
+  - id: features
+    ko: {name: 신규 기능 소개, description: 새로 나온 기능 살펴보기}
+    en: {name: What's new, description: Explore new capabilities}
+    icon: M10 2L13 10L21 13L13 16L10 23L7 16L1 13L7 10Z M19 1V7M16 4H22
+    color: blue
+    hidden: false
+  - id: tips
+    ko: {name: 설정 및 활용 팁, description: 실무에 바로 쓰는 방법}
+    en: {name: Setup & tips, description: Put tools to work}
+    icon: M2 5H6M10 5H22M2 12H14M18 12H22M2 19H8M12 19H22 M6 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M14 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M8 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0
+    color: teal
+    hidden: false
+  - id: architecture
+    ko: {name: 시나리오 & 아키텍처, description: 업무 사례와 설계 살펴보기}
+    en: {name: Scenarios & architecture, description: Real use cases and designs}
+    icon: M9 2H15V7H9Z M12 7V12M5 17V12H19V17M2 17H8V22H2Z M16 17H22V22H16Z
+    color: orange
+    hidden: false
+  - id: workshop
+    target: workshops
+    ko: {name: 워크샵, description: 실습 공간으로 이동}
+    en: {name: Workshops, description: Start a hands-on lab}
+    icon: M2 3H22V17H2Z M12 17V21M6 21H18M10 7L15 10L10 13Z
+    color: purple
+    hidden: false
+  - id: column
+    target: column
+    ko: {name: 칼럼, description: 기술의 변화와 미래에 대한 개인적인 시선}
+    en: {name: Column, description: A personal take on the future of tech}
+    icon: M4 20L5 15L18 2L22 6L9 19Z M15 5L19 9M13 21H22
+    color: pink
+    hidden: false
+products:
+  - id: m365
+    ko: {name: Microsoft 365, description: 협업과 생산성 도구}
+    en: {name: Microsoft 365, description: Productivity and collaboration}
+    icon: M3 3H10V10H3Z M14 3H21V10H14Z M3 14H10V21H3Z M14 14H21V21H14Z
+    color: blue
+    hidden: false
+  - id: m365-copilot
+    ko: {name: Microsoft 365 Copilot, description: 업무용 AI와 에이전트}
+    en: {name: Microsoft 365 Copilot, description: AI and agents at work}
+    icon: M10 3Q11 11 19 13Q11 14 10 22Q9 14 1 13Q9 11 10 3Z M19 1V7M16 4H22
+    color: purple
+    hidden: false
+  - id: studio
+    ko: {name: Copilot Studio, description: 에이전트 설계와 운영}
+    en: {name: Copilot Studio, description: Build and manage agents}
+    icon: M5 5H19V19H5Z M3 3H7V7H3Z M17 3H21V7H17Z M3 17H7V21H3Z M17 17H21V21H17Z
+    color: teal
+    hidden: false
+  - id: cowork
+    ko: {name: Copilot Cowork, description: 여러 단계의 업무 위임}
+    en: {name: Copilot Cowork, description: Delegate multi-step tasks}
+    icon: M6 3H18Q22 3 22 7V14Q22 18 18 18H11L5 22V18Q2 18 2 14V7Q2 3 6 3Z M7 10H8M11 10H12M15 10H16
+    color: pink
+    hidden: false
+  - id: autopilot
+    ko: {name: Microsoft Autopilot, description: 자율 업무 자동화}
+    en: {name: Microsoft Autopilot, description: Autonomous work}
+    icon: M2 9L22 2L15 22L10 14Z M10 14L22 2
+    color: purple
+    hidden: false
+  - id: github-copilot
+    ko: {name: GitHub Copilot, description: AI 기반 소프트웨어 개발}
+    en: {name: GitHub Copilot, description: AI-assisted development}
+    icon: M7 6L1 12L7 18M17 6L23 12L17 18M14 2L10 22
+    color: navy
+    hidden: false
+  - id: azure
+    ko: {name: Azure, description: 클라우드 인프라와 AI 서비스}
+    en: {name: Azure, description: Cloud infrastructure and AI services}
+    icon: M2 20L10 4H14L22 20H15L11 15H15L12 10L7 20Z
+    color: blue
+    hidden: false
+  - id: power-platform
+    ko: {name: Power Platform, description: 로우코드 앱과 자동화}
+    en: {name: Power Platform, description: Low-code apps and automation}
+    icon: M2 7L12 2L22 7L12 12Z M2 12L12 17L22 12M2 17L12 22L22 17
+    color: teal
+    hidden: false
+  - id: fabric
+    ko: {name: Fabric & Power BI, description: 데이터 플랫폼과 시각화}
+    en: {name: Fabric & Power BI, description: Data platform and visualization}
+    icon: M3 20V12H6V20Z M10 20V3H13V20Z M17 20V8H20V20Z
+    color: blue
+    hidden: false
+  - id: agent365
+    ko: {name: Agent 365, description: 에이전트 관리와 거버넌스}
+    en: {name: Agent 365, description: Agent management and governance}
+    icon: M12 2V6M7 6H17Q21 6 21 10V16Q21 20 17 20H7Q3 20 3 16V10Q3 6 7 6Z M8 12V14M16 12V14
+    color: purple
+    hidden: false
+  - id: runtime
+    ko: {name: Copilot Managed Runtime, description: 앱 개발과 실행 환경}
+    en: {name: Copilot Managed Runtime, description: App development and hosting}
+    icon: M12 2L22 7V17L12 22L2 17V7Z M2 7L12 12L22 7M12 12V22
+    color: orange
+    hidden: false
+  - id: dashboard
+    ko: {name: Business Analytics Dashboard, description: 비즈니스 성과 분석}
+    en: {name: Business Analytics Dashboard, description: Business performance insights}
+    icon: M2 3H22V21H2Z M2 8H22M8 8V21M11 16L14 13L16 15L20 11
+    color: pink
+    hidden: false

@@ -189,7 +189,7 @@ Now it is time to go deeper. Tenant settings are the foundation of your organiza
 
 #### Required equipment
 
-- **Power Platform CLI (version 1.44+)** - Follow the deployment steps in the [Install the Power Platform CLI](#lab-1-1-install-the-power-platform-cli) section above.
+- **Power Platform CLI (version 1.44+)** - Follow the deployment steps in the [Install the Power Platform CLI](#-lab-11---install-the-power-platform-cli) section above.
 - **Visual Studio Code** - Download from [code.visualstudio.com](https://code.visualstudio.com/)
 - **GitHub Copilot extension** - Install from the VS Code Extensions marketplace
 
@@ -200,7 +200,7 @@ Now it is time to go deeper. Tenant settings are the foundation of your organiza
 
 #### MCP configuration
 
-- **Power Platform CLI MCP server** - Follow the full installation guidance in the [⚙️ PAC CLI MCP setup](#setting-up-pac-cli-mcp) section above.
+- **Power Platform CLI MCP server** - Follow the full installation guidance in the [⚙️ PAC CLI MCP setup](#️-setting-up-pac-cli-mcp) section above.
 
 #### Verification steps
 

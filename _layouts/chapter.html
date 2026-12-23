@@ -6,7 +6,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ page.title }} | {{ site.title }}</title>
+  <title>{{ page.title | escape }} | {{ site.title }}</title>
   <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
@@ -15,15 +15,39 @@
 <body class="lang-{{ lang }}">
   {% include header.html %}
 
-  <div class="site-wrapper">
-    {% include sidebar.html %}
-
-    <main class="site-main">
+  <div class="reader">
+    <main class="site-main" id="main-content">
       <div class="main-content">
         <article class="chapter-article">
           <div class="chapter-header">
+            {% include classify.html doc=page %}
+            {% if page.parent %}
+              {% assign siblings = chapters | where: "parent", page.parent | where_exp: "item", "item.is_parent != true" | sort: "order" %}
+              {% assign parent_page = chapters | where: "parent", page.parent | where: "is_parent", true | first %}
+              {% if page.category == 'academy-courses' %}
+                {% assign welcome = '' | split: ',' %}
+                {% assign lessons = '' | split: ',' %}
+                {% for step in siblings %}
+                  {% if step.slug contains '-choose' %}{% assign welcome = welcome | push: step %}
+                  {% else %}{% assign lessons = lessons | push: step %}{% endif %}
+                {% endfor %}
+                {% assign siblings = welcome | concat: lessons %}
+              {% endif %}
+            {% endif %}
+            <div class="trail">
+              <a href="{{ home.url | relative_url }}">{{ t.home }}</a> /
+              {% if space == 'workshop' %}<a class="back-to-workshops" href="{{ workshops.url | relative_url }}">{{ t.workshops }}</a>
+              {% else %}
+                <a href="{{ archive.url | relative_url }}">{{ t.all }}</a>
+                {% for topic in site.data.navigation.topics %}
+                  {% if topics contains topic.id and topic.hidden != true %} / {{ topic[lang].name | escape }}{% endif %}
+                {% endfor %}
+              {% endif %}
+            </div>
             <div class="chapter-meta">
-              {% if page.category == 'newcs' and page.parent and page.is_parent != true %}
+              {% if page.category == 'article' %}
+                <span class="chapter-badge">{{ t.browse.origins[origin] }}</span>
+              {% elsif page.category == 'newcs' and page.parent and page.is_parent != true %}
                 <span class="chapter-badge newcs">{{ t.badge.newcs_step }} {{ page.order }}</span>
               {% elsif page.category == 'newcs' %}
                 <span class="chapter-badge newcs">{{ t.badge.newcs }}</span>
@@ -61,14 +85,29 @@
                 <span class="chapter-badge">{{ t.badge.chapter }} {{ page.order }}</span>
               {% endif %}
             </div>
-            <h1 class="chapter-title">{{ page.title }}</h1>
+            <h1 class="chapter-title">{{ page.title | escape }}</h1>
+            {% if site.data.pageviews.as_of and site.data.pageviews.counts[cid] %}
+              <div class="view-count">{{ t.views }} {{ site.data.pageviews.counts[cid] }} · {{ t.as_of }} {{ site.data.pageviews.as_of }} UTC</div>
+            {% endif %}
+            {% if jekyll.environment == 'production' and site.goatcounter_code != '' and site.goatcounter_code %}
+              <script type="module" src="{{ '/assets/js/views.js' | relative_url }}" data-counter="{{ site.goatcounter_code | escape }}"></script>
+            {% endif %}
             {% if page.description %}
-            <p class="chapter-desc">{{ page.description }}</p>
+            <p class="chapter-desc">{{ page.description | escape }}</p>
             {% endif %}
             {% include tag-badges.html tags=page.tags %}
             {% if page.date %}
-            <div class="chapter-postmeta">{{ t.published }} {{ page.date | date: "%Y-%m-%d" }}{% if page.source_author %} · {{ page.source_author }}{% endif %}</div>
+            <div class="chapter-postmeta">{{ t.published }} {{ page.date | date: "%Y-%m-%d" }}{% if page.updated %} · {{ t.updated }} {{ page.updated | date: "%Y-%m-%d" }}{% endif %}{% if page.source_author or page.author %} · {{ page.source_author | default: page.author | escape }}{% endif %}</div>
             {% endif %}
+            {% if page.source_url %}<a class="reader-link" href="{{ page.source_url | escape }}">{{ t.original }} ↗</a>{% endif %}
+            {% if page.release_url %}<a class="reader-link" href="{{ page.release_url | escape }}">{{ t.download }} ↗</a>{% endif %}
+            {% if space == 'workshop' and page.category != 'academy-labs' and parent_page and siblings.size > 0 %}
+              {% include course-nav.html %}
+            {% endif %}
+            <details class="article-toc" id="toc-widget" hidden>
+              <summary>{{ t.toc }}</summary>
+              <nav class="toc-nav" id="toc" aria-label="{{ t.toc }}"></nav>
+            </details>
           </div>
 
           <div class="chapter-body">
@@ -76,10 +115,10 @@
           </div>
 
           <nav class="chapter-pagination">
-            {% if page.parent %}
+            {% if page.category == 'academy-labs' or space == 'workshop' and page.parent == nil %}
+              <a class="back-to-workshops" href="{{ workshops.url | relative_url }}">← {{ t.workshops }}</a>
+            {% elsif page.parent %}
               {%- comment -%} Workshop sub-page: navigate within same parent group {%- endcomment -%}
-              {% assign siblings = chapters | where: "parent", page.parent | where_exp: "item", "item.is_parent != true" | sort: "order" %}
-              {% assign parent_page = chapters | where: "parent", page.parent | where: "is_parent", true | first %}
               {% if page.is_parent %}
                 <div></div>
                 {% if siblings.size > 0 %}
@@ -143,23 +182,15 @@
               {% endfor %}
             {% endif %}
           </nav>
+          <section class="related" hidden><h2>{{ t.related }}</h2></section>
         </article>
       </div>
       <footer class="site-footer">
-        <p>© 2026 Microsoft Copilot Agentic Blog · Built with <a href="https://pages.github.com" target="_blank">GitHub Pages</a></p>
+        <p>© {{ site.title }}</p>
       </footer>
     </main>
 
-    <aside class="site-aside">
-      {% include recently-updated.html %}
-      <div class="widget toc-widget" id="toc-widget" hidden>
-        <h3 class="widget-title">{{ t.toc }}</h3>
-        <nav class="toc-nav" id="toc"></nav>
-      </div>
-    </aside>
   </div>
-
-  <div class="mobile-overlay" id="overlay"></div>
 
   <script>
     const I18N = {
@@ -172,20 +203,6 @@
       close: {{ t.lightbox_close | jsonify }}
     };
 
-    const menuBtn = document.querySelector('.mobile-menu-btn');
-    const sidebar = document.getElementById('sidebar');
-    const overlay = document.getElementById('overlay');
-    if (menuBtn) {
-      menuBtn.addEventListener('click', () => {
-        sidebar.classList.toggle('open');
-        overlay.classList.toggle('open');
-      });
-      overlay.addEventListener('click', () => {
-        sidebar.classList.remove('open');
-        overlay.classList.remove('open');
-      });
-    }
-
     // Code copy button
     document.querySelectorAll('.chapter-body pre').forEach(pre => {
       const btn = document.createElement('button');
@@ -193,15 +210,15 @@
       btn.innerHTML = '<svg viewBox="0 0 16 16" fill="none"><path d="M4 4H2a1 1 0 00-1 1v9a1 1 0 001 1h9a1 1 0 001-1v-2" stroke="currentColor" stroke-width="1.5"/><rect x="5" y="1" width="10" height="10" rx="1" stroke="currentColor" stroke-width="1.5"/></svg><span>' + I18N.copy + '</span>';
       btn.addEventListener('click', () => {
         const code = pre.querySelector('code');
-        const text = code ? code.textContent : pre.textContent;
-        navigator.clipboard.writeText(text).then(() => {
+        const text = code ? code.textContent : pre.textContent.slice(0, -btn.textContent.length);
+        Promise.resolve().then(() => navigator.clipboard.writeText(text)).then(() => {
           btn.classList.add('copied');
           btn.querySelector('span').textContent = I18N.copied;
           setTimeout(() => {
             btn.classList.remove('copied');
             btn.querySelector('span').textContent = I18N.copy;
           }, 2000);
-        });
+        }, () => { btn.querySelector('span').textContent = {{ t.copy_failed | jsonify }}; });
       });
       pre.appendChild(btn);
     });
@@ -305,7 +322,7 @@
       });
     })();
 
-    // Table of contents (right rail) + scrollspy
+    // Keep the original heading IDs so existing deep links continue to work.
     (function () {
       const body = document.querySelector('.chapter-body');
       const toc = document.getElementById('toc');
@@ -314,7 +331,6 @@
       const heads = body.querySelectorAll('h2, h3');
       if (!heads.length) return;
       const used = {};
-      const items = [];
       heads.forEach(h => {
         let id = h.id;
         if (!id) {
@@ -327,28 +343,10 @@
         a.href = '#' + id;
         a.textContent = h.textContent;
         a.className = 'toc-link toc-' + h.tagName.toLowerCase();
-        a.addEventListener('click', (e) => {
-          e.preventDefault();
-          const y = h.getBoundingClientRect().top + window.scrollY - 72;
-          window.scrollTo({ top: y, behavior: 'smooth' });
-          history.replaceState(null, '', '#' + id);
-        });
+        a.addEventListener('click', () => { wrap.open = false; });
         toc.appendChild(a);
-        items.push({ h: h, a: a });
       });
       wrap.hidden = false;
-      const byId = {};
-      items.forEach(it => { byId[it.h.id] = it.a; });
-      const obs = new IntersectionObserver((entries) => {
-        entries.forEach(en => {
-          if (en.isIntersecting) {
-            items.forEach(it => it.a.classList.remove('active'));
-            const link = byId[en.target.id];
-            if (link) link.classList.add('active');
-          }
-        });
-      }, { rootMargin: '-70px 0px -70% 0px', threshold: 0 });
-      heads.forEach(h => obs.observe(h));
     })();
   </script>
 </body>

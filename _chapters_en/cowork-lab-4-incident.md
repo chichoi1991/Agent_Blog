@@ -103,7 +103,7 @@ The answer should include a sentence like this.
 
 **If the cause does not appear** — One of two things happened.
 
-1. **Teams seed data is missing** — [Step 0, item 5](/en/chapters/cowork-lab-0-setup/) was not fully completed. Check whether the `INC-4471 War Room` channel has 18 messages.
+1. **Teams seed data is missing** — [Step 0, item 5]({% include content-url.html key="cowork-lab-0-setup" %}) was not fully completed. Check whether the `INC-4471 War Room` channel has 18 messages.
 2. **Cowork did not check the channel** — *"Check the war-room channel conversation again and find the root-cause hypothesis."*
 
 The second case is actually **a good demo moment**. You can explain: *"Pointing to the source makes it much more accurate and faster."*

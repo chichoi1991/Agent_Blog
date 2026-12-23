@@ -1,0 +1,69 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {pairDocuments, search, groupHits} from '../../assets/js/search.mjs';
+import {snapshot} from './pageviews.mjs';
+
+const post = {lang:'ko', id:'hooks', url:'/ko/a/', title:'기능 소개', tags:['테스트'], topics:['features','tips'],
+  products:['studio'], origin:'cat', body:'에이전트 실행', date:'2026-09-01', space:'article'};
+const english = {...post, lang:'en', title:'Hooks', url:'/en/b/', tags:['events'], body:'Before a request is sent'};
+const original = {...post, id:'essay', url:'/ko/c/', origin:'author', tags:[], topics:['column'],
+  products:[], author:'chichoi', body:'Hooks', date:'2026-10-01'};
+const docs = pairDocuments([post, english, original], 'ko');
+const find = (q, page='posts') => search(docs, new URLSearchParams(q), page, new Map());
+
+test('OR within a facet, AND between facets, one URL per ID', () => {
+  assert.deepEqual(find('topics=tips&topics=features&products=azure&products=studio&origin=cat').map(d => d.id), ['hooks']);
+  assert.equal(find('topics=tips&origin=author').length, 0);
+  assert.equal(find('q=events&language=en')[0].url, '/en/b/');
+  assert.equal(find('q=events&language=ko').length, 0);
+  assert.equal(find('q=events')[0].url, post.url);
+  assert.equal(find('q=실행')[0].match.before, '에이전트 ');
+  assert.equal(find('q=request')[0].match.lang, 'en');
+  assert.throws(() => pairDocuments([post, post], 'ko'), /Duplicate/);
+});
+
+test('title outranks body unless sorting by date; columns require the author but no product', () => {
+  assert.deepEqual(find('q=hooks').map(d => d.id), ['hooks', 'essay']);
+  assert.deepEqual(find('q=hooks&sort=newest').map(d => d.id), ['essay', 'hooks']);
+  assert.deepEqual(find('', 'column').map(d => d.id), ['essay']);
+  assert.equal(find('from=2026-10-02').length, 0);
+});
+
+test('workshop steps are ordered and grouped, standalone labs remain separate, matching step wins', () => {
+  const base = {...post, parent:'a', space:'workshop', topics:['workshop']};
+  const labs = pairDocuments([{...base, id:'a', landing:true}, {...base, id:'two', order:2, title:'MCP'},
+    {...base, id:'one', order:1}, {...base, id:'lab', category:'academy-labs'}], 'ko');
+  const results = (query, page) => search(labs, new URLSearchParams(query), page, new Map());
+  assert.equal(results('', 'posts').length, 0);
+  const groups = groupHits(results('', 'workshops'), labs, true);
+  assert.equal(groups.length, 2);
+  assert.deepEqual(groups.find(g => g.main.id === 'a').steps.map(d => d.id), ['one', 'two']);
+  assert.equal(groupHits(results('q=MCP', 'posts'), labs, false)[0].main.id, 'two');
+});
+
+test('pageviews merge editions across pages, never add a previous snapshot or count events', async () => {
+  const previous = {as_of: '2026-10-01', counts: {one: 2}};
+  const read = async excluded => {
+    if (!excluded.length) return {more: true, hits: [
+      {path_id: 1, path: '/blog/ko/one', count: 5},
+      {path_id: 2, path: '/blog/en/two', count: 7},
+    ]};
+    assert.deepEqual(excluded, [1, 2]);
+    return {more: false, hits: [
+      {path_id: 3, path: '/blog/en/one', count: 4},
+      {path_id: 4, path: '/blog/en/one', event: true, count: 50},
+      {path_id: 5, path: '/', count: 100},
+    ]};
+  };
+  assert.deepEqual(await snapshot(read, previous, '2026-10-02'),
+    {as_of:'2026-10-02', counts:{one:9, two:7}, ranking:['one','two']});
+});
+
+test('pageview import rejects partial pages, regressions and repeated IDs without mutating the last snapshot', async () => {
+  const previous = {counts:{one:9}};
+  const hit = {path_id:1, path:'/blog/ko/one', count:8};
+  for (const page of [{hits:[]}, {more:true,hits:[]}, {more:false,hits:[hit]}, {more:false,hits:[hit,hit]}]) {
+    await assert.rejects(snapshot(async () => page, previous, '2026-10-02'));
+  }
+  assert.deepEqual(previous, {counts:{one:9}});
+});

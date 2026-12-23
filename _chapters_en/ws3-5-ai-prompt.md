@@ -14,7 +14,7 @@ parent: "ws3"
 
 # 5. Add an AI Prompt tool and design HTML responses
 
-> **Previous step:** [4. Add the ThinQ MCP tool](./4.%20ThinQ%20MCP%20도구%20추가.md) | **Next step:** [6. Excel data filtering (advanced)](./6.%20Excel%20데이터%20필터링.md)
+> **Previous step:** [4. Add the ThinQ MCP tool]({% include content-url.html key="ws3-4-External-mcp" %}) | **Next step:** [6. Excel data filtering (advanced)]({% include content-url.html key="ws3-6-excel-filter" %})
 
 ---
 
@@ -377,7 +377,7 @@ Summarize today's work status and send it to me
 
 ---
 
-> **Next step:** [6. Excel data filtering (advanced)](./6.%20Excel%20데이터%20필터링.md)
+> **Next step:** [6. Excel data filtering (advanced)]({% include content-url.html key="ws3-6-excel-filter" %})
 
 
 ---

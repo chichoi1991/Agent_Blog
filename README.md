@@ -1,4 +1,4 @@
-코파일럿 에이전트 블로그 입니다.
+# chichoi Tech Blog
 
 - 한국어: https://chichoi1991.github.io/Agent_Blog/
 - English: https://chichoi1991.github.io/Agent_Blog/en/
@@ -11,6 +11,7 @@
 | | 한국어 | English |
 |---|---|---|
 | 홈 | `/` | `/en/` |
+| 전체 글·워크샵·칼럼 | `/posts/`, `/workshops/`, `/column/` | `/en/posts/`, `/en/workshops/`, `/en/column/` |
 | 챕터 소스 | `_chapters/<slug>.md` | `_chapters_en/<slug>.md` |
 | 챕터 URL | `/chapters/<slug>/` | `/en/chapters/<slug>/` |
 | 목록 페이지 | `updates.html`, `catblog.html`, `m365.html`, `scout.html`, `resources.html` | 같은 이름으로 `en/` 아래 |
@@ -19,13 +20,14 @@
 
 ### 지켜야 할 규약
 
-1. **파일명이 같아야 한다.** 언어 토글은 slug 로 짝을 찾는다.
-   `_chapters/foo.md` ↔ `_chapters_en/foo.md`. 짝이 없으면 토글이 반대 언어 홈으로 폴백한다.
+1. **언어별 `content_id`는 고유해야 한다.** 기본값은 파일명에서 확장자를 뺀 slug.
+   파일명이 다른 한영 챕터에는 같은 `content_id`를 지정한다. 일반 페이지의 기본값은 파일명이다.
+   실제 URL은 Jekyll에서 조회한다. 번역이 없으면 이동하지 않고 원문에서 안내한다.
 2. **영문 챕터에는 `lang: en` 이 있어야 한다.** 없으면 영문 레이아웃·사이드바가 적용되지 않는다.
 3. **`order` · `category` · `parent` · `is_parent` 는 한/영이 같은 값이어야 한다.**
    다르면 사이드바 계층과 정렬이 언어별로 어긋난다.
-4. **본문의 사이트 내부 링크에는 `/en` 접두사를 붙인다.**
-   `/chapters/foo/` → `/en/chapters/foo/`. **슬러그 자체는 번역하지 않는다.**
+4. 새 직접 작성 글의 내부 챕터 링크는 `[제목]({% include content-url.html key="foo" %})`로 표시한다.
+   기존 자동 게시 도구의 URL 규칙과 파일명은 그대로 유지한다.
 5. **이미 영문인 이미지는 공유한다.** 실제 영문 UI를 별도로 촬영한 이미지는
    `assets/image/en/...`에 보관하고 영문 챕터에서만 참조한다. 한국어 원본 파일은
    덮어쓰지 않으며, `alt`와 `<figcaption>`도 실제 캡처 내용에 맞게 작성한다.
@@ -35,10 +37,43 @@
 ```pwsh
 node tools/i18n/check-parity.mjs           # 짝 누락 · 프론트매터 불일치 리포트
 node tools/i18n/check-parity.mjs --strict  # 문제가 있으면 exit 1
+python tools/i18n/publish.py check          # PyYAML 필요. 분류·번역 상태·본문 참조 확인
 ```
 
 PR 에서는 `.github/workflows/i18n-parity.yml` 이 자동으로 돈다.
 그 PR 에서 **새로 추가된** 챕터에 짝이 없으면 실패한다(기존 미번역분은 막지 않는다).
+
+### 글 분류와 게시
+
+`_data/navigation.yml`의 배열 순서대로 카드와 필터를 표시한다. `hidden: true`는 메뉴에서만 숨긴다.
+기존 글은 `_data/classification.yml`에서 ID·시리즈·카테고리 순으로 조회하며 새 글의
+`topics: [tips, architecture]`, `products: [studio, azure]`가 우선한다. `workshop`은 일반 피드에서
+제외하고 `parent`, `is_parent`, `order`로 묶는다. `column`은 `category: article`, `author: chichoi`,
+`origin: author`인 직접 작성 글에만 허용한다. 제품은 비워도 된다.
+
+한영 `catalog.json`은 ID, 실제 URL, 분류와 제목을 제공하며 본문 검색 시에만 언어별 `search.json`을 읽는다.
+같은 축의 여러 값은 OR, 서로 다른 축은 AND로 적용한다. `release_url`에는 공개 GitHub Releases 링크를 사용한다.
+Word·Markdown 원고 준비와 Copilot 영문 사전 번역은 [blog-publish Skill](.github/skills/blog-publish/SKILL.md)을 따른다.
+
+### 조회수와 인기 게시물 (기본 비활성)
+
+현재 `_config.yml`의 `goatcounter_code`는 빈 값이다. 로컬과 미리보기에는 추적 요청을 보내지 않는다.
+공개 통계가 없으면 홈에는 안내만 표시하고 글에는 조회수를 표시하지 않는다. 실제 활성화는 별도 승인 후 진행한다.
+
+1. [GoatCounter](https://www.goatcounter.com/) 전용 사이트를 준비한다. 공개 사이트 코드만 `_config.yml`의
+   `goatcounter_code: "사이트코드"`에 지정한다. 공개 도메인·개인정보 안내와 수집 설정을 확인한다.
+   운영 빌드의 `https://chichoi1991.github.io/Agent_Blog/` 본문에서만 [픽셀](https://www.goatcounter.com/help/pixel)로
+   `/blog/{ko|en}/{content_id}`를 보고한다. 검색어·제목·리퍼러를 보내지 않으며 DNT·GPC를 존중한다.
+   서비스는 일반 HTTP 요청 메타데이터를 수신한다. 세션 단위 순방문자가 아닌 페이지뷰 기준이며,
+   차단기·봇 필터링·수집 시작일에 따라 실제 열람 횟수와 다를 수 있다.
+2. 통계 읽기 권한만 있는 [API 키](https://www.goatcounter.com/help/api)를 GitHub Actions **Secret**
+   `GOATCOUNTER_TOKEN`으로만 등록한다. 기본 브랜치가 Actions 봇의 통계 파일 갱신을 허용하는지 확인한다.
+   사용자 승인을 받아 운영 사이트에 반영한 뒤 Actions **Variable** `GOATCOUNTER_ENABLED=true`로 일일 갱신을 켠다.
+3. `Refresh article pageviews`는 매일 00:17 UTC(09:17 KST) 또는 수동 실행 시 전용 경로의 누적 통계를 조회한다.
+   2026-01-01 이후 조회를 한영 ID별로 합산해 `_data/pageviews.json` 하나만 교체하고 기존 Pages 워크플로를 호출한다.
+   각 본문에 집계일과 해당 ID의 합계를 표시한다. 홈은 실습을 제외하고 실측치가 있는 글을 최대 3개 표시한다.
+   조회 실패·응답 누락·누적값 감소 시 이전 파일을 보존하며 보존 기간 변경이나 초기화는 별도 검토한다.
+   일일 작업 중단은 변수를 끄고, 수집 중단은 공개 코드를 비우고 다시 빌드한다.
 
 ### 이미지 경로와 공개 접근
 

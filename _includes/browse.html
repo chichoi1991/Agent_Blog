@@ -1,0 +1,44 @@
+{% assign b = t.browse %}
+<section class="frame browser" data-labels="{{ b | jsonify | escape }}" data-categories="{{ t.cat | jsonify | escape }}">
+  <h1>{{ t[content_key] | default: t.all }}</h1>
+  {% if content_key == 'column' %}<p>{{ t.column_intro }}</p>{% endif %}
+  {% include search-form.html %}
+  {% for file in site.pages %}{% if file.name == 'search.json' %}<link data-index="{{ file.lang }}" href="{{ file.url | relative_url }}" itemprop="url">{% endif %}{% endfor %}
+  <form class="controls">
+    <details>
+      <summary>{{ b.filters }}</summary>
+      {% assign axes = 'topics,products' | split: ',' %}
+      {% for axis in axes %}
+        {% if axis == 'topics' and content_key != 'posts' %}{% continue %}{% endif %}
+        <fieldset><legend>{{ b[axis] }}</legend>
+        {% for item in site.data.navigation[axis] %}
+          {% unless item.hidden %}<label><input type="checkbox" name="{{ axis }}" value="{{ item.id }}" data-description="{{ item[lang].description | escape }}">{{ item[lang].name | escape }}</label>{% endunless %}
+        {% endfor %}
+        </fieldset>
+      {% endfor %}
+      {% unless content_key == 'column' %}
+        <fieldset><legend>{{ b.origin }}</legend>
+        {% for source in b.origins %}
+          <label><input type="checkbox" name="origin" value="{{ source[0] }}">{{ source[1] }}</label>
+        {% endfor %}
+        </fieldset>
+      {% endunless %}
+      <div class="fields">
+        <label>{{ b.language }}<select name="language"><option value="">KO + EN</option><option value="ko">KO</option><option value="en">EN</option></select></label>
+        <label>{{ b.tag }}<select name="tag"><option value="">—</option></select></label>
+        <label>{{ b.from }}<input type="date" name="from"></label>
+        <label>{{ b.to }}<input type="date" name="to"></label>
+      </div>
+    </details>
+    <div class="fields">
+      {% if content_key == 'posts' %}
+      <label>{{ b.space }}<select name="space"><option value="all">{{ b.article }} + {{ b.workshop }}</option><option value="article">{{ b.article }}</option><option value="workshop">{{ b.workshop }}</option></select></label>
+      {% endif %}
+      <label>{{ b.sort }}<select name="sort"><option value="newest">{{ b.newest }}</option><option value="relevance">{{ b.relevance }}</option></select></label>
+      <a href="{{ page.url | relative_url }}">{{ b.clear }}</a>
+    </div>
+  </form>
+  <p class="status" role="status">{{ b.loading }}</p>
+  <div id="search-results"></div>
+  <button class="more" hidden>{{ b.more }}</button>
+</section>

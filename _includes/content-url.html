@@ -1,0 +1,4 @@
+{%- include routes.html -%}
+{%- include resolve.html pool=chapters key=include.key -%}
+{%- unless resolved -%}{%- include resolve.html pool=other_chapters key=include.key -%}{%- endunless -%}
+{%- if resolved -%}{{ resolved.url | relative_url }}{%- endif -%}

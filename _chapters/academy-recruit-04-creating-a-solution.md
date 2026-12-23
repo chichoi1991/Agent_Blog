@@ -211,7 +211,7 @@ Copilot Studio에서 Solution Explorer로 _할 수 있는_ 작업은 사용자�
 
 <div class="info-box note" markdown="1">
 **주의: 환경 전환**
-반드시 전용 developer environment로 전환하세요. 자세한 내용은 [Lesson 00 - Course Setup - Step 3: Create new developer environment]({{ '/chapters/academy-recruit-00-course-setup/' | relative_url }}#step-3-create-new-developer-environment)를 참고하세요.
+반드시 전용 developer environment로 전환하세요. 자세한 내용은 [Lesson 00 - Course Setup - Step 3: Create new developer environment]({{ '/chapters/academy-recruit-00-course-setup/' | relative_url }}#3단계-새-개발자-환경-만들기)를 참고하세요.
 </div>
 
 1. Copilot Studio header에서 **Environment**를 선택하고, default environment에서 자신의 환경(예: **Adele Vance's environment**)으로 전환합니다.

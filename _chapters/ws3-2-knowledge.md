@@ -13,7 +13,7 @@ parent: "ws3"
 
 # 2. 지식 소스 연결 (SharePoint · 메일)
 
-> **이전 단계:** [1. 에이전트 생성 및 지침 작성](./1.%20에이전트%20생성%20및%20지침%20작성.md) | **다음 단계:** [3. Work IQ MCP 도구 추가](./3.%20Work%20IQ%20MCP%20도구%20추가.md)
+> **이전 단계:** [1. 에이전트 생성 및 지침 작성]({% include content-url.html key="ws3-1-create-agent" %}) | **다음 단계:** [3. Work IQ MCP 도구 추가]({% include content-url.html key="ws3-3-workiq-mcp" %})
 
 ---
 
@@ -99,7 +99,7 @@ ThinQ 를 지원하는 식기세척기 라인업을 정리해줘
 
 ---
 
-> **다음 단계:** [3. Work IQ MCP 도구 추가](./3.%20Work%20IQ%20MCP%20도구%20추가.md)
+> **다음 단계:** [3. Work IQ MCP 도구 추가]({% include content-url.html key="ws3-3-workiq-mcp" %})
 
 
 ---

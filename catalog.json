@@ -1,0 +1,20 @@
+---
+layout: null
+---
+{% assign docs = site.chapters | concat: site.chapters_en %}
+[
+{% for doc in docs %}
+  {% include classify.html doc=doc %}
+  {% include thumbnail.html doc=doc %}
+  {
+    "id":{{ cid | jsonify }}, "lang":{{ doc.lang | jsonify }}, "url":{{ doc.url | relative_url | jsonify }},
+    "title":{{ doc.title | jsonify }}, "short":{{ doc.short_title | jsonify }}, "desc":{{ doc.description | jsonify }},
+    "image":{{ thumbnail | jsonify }},
+    "date":{{ doc.date | date: '%Y-%m-%d' | jsonify }}, "updated":{{ doc.updated | date: '%Y-%m-%d' | jsonify }},
+    "category":{{ doc.category | jsonify }}, "tags":{% if doc.tags %}{{ doc.tags | jsonify }}{% else %}[]{% endif %},
+    "topics":{{ topics | jsonify }}, "products":{{ products | jsonify }}, "origin":{{ origin | jsonify }},
+    "space":{{ space | jsonify }}, "parent":{{ doc.parent | jsonify }}, "landing":{% if doc.is_parent %}true{% else %}false{% endif %},
+    "rank":{{ series.rank | jsonify }}, "order":{{ doc.order | jsonify }}, "author":{{ doc.source_author | default: doc.author | jsonify }}
+  }{% unless forloop.last %},{% endunless %}
+{% endfor %}
+]

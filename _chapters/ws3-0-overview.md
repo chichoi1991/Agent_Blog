@@ -138,7 +138,7 @@ is_parent: true
 ---
 
 > 이전 실습 자료:
-> [커스텀 에이전트 만들기-기초#1](../커스텀%20에이전트%20만들기-기초%231/README.md) · [커스텀 에이전트 만들기-기초#2](../커스텀%20에이전트%20만들기-기초%232/readme.md)
+> [커스텀 에이전트 만들기-기초#1]({% include content-url.html key="ws1-0-overview" %}) · [커스텀 에이전트 만들기-기초#2]({% include content-url.html key="ws2-0-overview" %})
 
 
 ---
