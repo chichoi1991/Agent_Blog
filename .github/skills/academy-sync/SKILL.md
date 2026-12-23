@@ -49,7 +49,7 @@ node tools/academy-sync/fetch.mjs --section special-ops                # 랩만
 ```
 ### 2) 게시물 생성 (한/영 두 벌, Copilot 또는 직접)
 `incoming/_manifest.json` 의 각 item 에 대해:
-1. `incoming/<slug>.md` 원문을 읽는다.
+1. `incoming/<slug>.md` 원문을 읽는다. 각 모듈의 **두 언어 모두** `source_sha: "<manifest의 해당 sha>"`를 기록한다. 기존 블로그 `date`는 보존한다.
 2. 부모 랜딩이 없으면 **한/영 둘 다** 생성(`_chapters/academy-<parent>.md`,
    `_chapters_en/academy-<parent>.md`, 둘 다 `is_parent: true`).
 3. `_chapters/academy-<slug>.md` 생성(한국어) — 아래 **출력 규칙** 준수.
@@ -59,7 +59,7 @@ node tools/academy-sync/fetch.mjs --section special-ops                # 랩만
 > 한국어판의 언어 토글이 영문 홈으로 폴백된다. `i18n-parity` 체크가 이를 잡아낸다.
 
 > **⚠️ 상태파일은 건드리지 않는다(B 방식).** 번역 작업(특히 Copilot PR)은 **`_chapters/academy-*.md` 와 `_chapters_en/academy-*.md` 생성까지만** 한다.
-> `state.json` 갱신 · `_manifest.json` 항목 제거 · `incoming/<slug>.md` 삭제는 **머지 후 master 에서 `reconcile.mjs` 가 자동 수행**한다.
+> `state.json` 갱신 · `_manifest.json` 항목 제거 · `incoming/<slug>.md` 삭제는 **머지 후 master에서 `reconcile.mjs`만 수행**한다.
 > PR 브랜치가 `state.json`/`_manifest.json`/`incoming/` 을 수정하면 매일 도는 `academy-sync` 스케줄 커밋과 충돌하므로 금지.
 ### 3) 빌드 검증 → 반영
 ```pwsh
@@ -159,9 +159,11 @@ The original wording takes precedence.
 ## state.json / 감지 규칙
 - `processed["<src_path>"]` 값이 tree 의 blob sha 와 **같으면** fetch 가 건너뛴다.
   원문이 갱신되면 sha 가 바뀌어 다시 감지된다 → 재번역 대상(한/영 두 벌 모두 갱신).
-- **`processed` 갱신은 사람/Copilot 이 하지 않는다.** 번역 PR 이 master 로 머지되면
-  `reconcile.mjs`(`academy-reconcile.yml`)가 `_chapters/academy-<slug>.md` 존재를 근거로
-  `processed` 에 `"<src_path>": "<sha>"`(manifest 값)를 추가하고 manifest 항목·incoming 파일을 정리한다.
+- **`processed`는 번역 PR에서 갱신하지 않는다.** `academy-reconcile.yml`은 활성화된 경우 병합된 PR의 번호와
+  정확한 병합 SHA로만 실행한다. `origin/master`와 일치하는 최신 체크아웃에서
+  `node tools/academy-sync/reconcile.mjs --pr NUMBER --merge-sha FULL_SHA --dry-run`으로 대상 확인이 가능하다.
+  한 병합에서 한영 두 파일이 함께 바뀌고 양쪽 `source_sha`가 스테이징 원문과 일치해야 한다.
+  다른 모듈이나 원문·번역·처리 상태가 바뀐 항목은 보류한다. 동시 푸시 실패 시 최신 master에서 같은 번호와 SHA로 재검증한다.
 - 재번역이 필요하면 해당 키를 state 에서 제거 후 fetch 재실행.
 
 ## 함정 / 주의

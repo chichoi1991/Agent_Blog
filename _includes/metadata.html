@@ -1,4 +1,7 @@
 {% include hreflang.html %}
+{% if lang == 'ko' and page.url == '/' %}
+<meta name="msvalidate.01" content="1011C9A15DDB0449FE8E0C1D7BFA0088" />
+{% endif %}
 {% assign headline = page.title | default: t[content_key] | default: t.all %}
 {% if content_key == 'home' %}{% assign headline = t.seo.home %}{% endif %}
 {% assign description = page.description | default: t.seo[content_key] %}

@@ -1,0 +1,40 @@
+name: CAT and Academy publication regression
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "tools/catblog-sync/**"
+      - "tools/academy-sync/**"
+      - ".github/workflows/academy-*.yml"
+      - ".github/workflows/catblog-*.yml"
+      - ".github/workflows/publication-regression.yml"
+      - "_layouts/**"
+      - "_includes/**"
+      - "_chapters/**"
+      - "_chapters_en/**"
+      - "assets/css/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - name: Check the Pages render dependencies and run publication tests
+        run: |
+          bundle exec ruby -rliquid -rkramdown -rkramdown-parser-gfm -rrouge -e 'puts Liquid::VERSION'
+          bundle exec node --test tools/catblog-sync/test/*.test.mjs tools/academy-sync/test/*.test.mjs

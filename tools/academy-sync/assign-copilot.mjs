@@ -65,7 +65,7 @@ ${list}
 반드시 \`.github/skills/academy-sync/SKILL.md\` 규칙을 따를 것. 각 대상마다:
 1. \`tools/academy-sync/incoming/<slug>.md\` 원문을 읽는다.
 2. \`_chapters/academy-<slug>.md\` 생성(자연스러운 한국어).
-   - frontmatter **원문 출처·원저자 필수**: \`source_url\`, \`source_author\`, \`source_blog\`, \`source_published\`, \`canonical_url\`, \`category\`, \`parent\`, \`order\`.
+   - frontmatter **원문 출처·원저자 필수**: \`source_url\`, \`source_author\`, \`source_blog\`, \`source_published\`, \`canonical_url\`, \`category\`, \`parent\`, \`order\`. 각 모듈의 한영 파일 **둘 다**에 \`source_sha\`를 manifest의 해당 \`sha\`로 지정하고 기존 블로그 \`date\`는 유지한다.
    - 본문 최상단에 "원문 번역 게시물" 콜아웃(원문 링크 명시).
    - **VitePress 정리**: \`> [!TIP]\`/\`[!INFO]\`/\`[!WARNING]\` → 블로그 콜아웃(\`<div class="info-box note" markdown="1">\`)로 변환. \`<mission-meta />\`·\`<analytics-tag .../>\` 등 커스텀 컴포넌트 제거. 제목 앵커 \`{#...}\` 제거. 상대 링크(\`../02-.../index.md\`)는 제거하거나 원문 절대 URL로.
    - 이미지는 이미 \`assets/academy/<slug>/\` 에 다운로드됨(manifest의 images 참조). 기존 컨벤션대로 \`<figure class="screenshot"><img src="{{ '/assets/academy/<slug>/<file>' | relative_url }}" ...><figcaption>...</figcaption></figure>\` 로 삽입.
@@ -82,7 +82,7 @@ ${list}
 > ⚠️ **이 PR 은 \`_chapters/academy-*.md\` 와 \`_chapters_en/academy-*.md\` (번역본)만 생성/수정한다.**
 > \`tools/academy-sync/state.json\`, \`incoming/_manifest.json\`, \`incoming/<slug>.md\` 는 **절대 수정·삭제하지 마.**
 > 이 파일들은 매일 도는 \`academy-sync\` 스케줄이 master 에서 갱신하므로, PR 이 건드리면 충돌한다.
-> 상태 반영(state 갱신·manifest 항목 제거·incoming 삭제)은 **머지 후 \`reconcile.mjs\` 가 master 에서 자동 수행**한다.
+> 상태 반영(state 갱신·manifest 항목 제거·incoming 삭제)은 **머지 후 \`reconcile.mjs\` 가 master 에서 병합 SHA별로 수행**한다.
 
 > ⚠️ **한 벌만 만들면 안 된다.** \`_chapters/\` 와 \`_chapters_en/\` 에 **같은 파일명**으로 둘 다 있어야
 > 언어 토글이 동작하고 \`i18n-parity\` 체크가 통과한다.

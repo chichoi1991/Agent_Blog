@@ -1,52 +1,69 @@
 name: Agent Academy reconcile (post-merge state cleanup)
 
-# B 방식(공유 상태파일 분리):
-# Copilot 번역 PR 은 _chapters/academy-*.md (번역본)만 생성한다.
-# 그 PR 이 master 로 머지되면(= _chapters/academy-*.md push) 이 워크플로가 master 에서 단독으로
-#   - state.json 의 processed 갱신
-#   - _manifest.json 에서 게시된 항목 제거
-#   - incoming/<slug>.md 삭제
-# 를 수행한다. 상태파일 쓰기 주체를 master 하나로 모아, 매일 도는 academy-sync 스케줄 커밋과의
-# write-write 충돌(PR 이 며칠 열려 있으면 반드시 발생)을 원천 제거한다.
-#
-# 무한루프 방지: 이 워크플로의 커밋은 tools/academy-sync/** 만 바꾸고 _chapters/academy-*.md 는
-# 건드리지 않으므로 자기 자신을 재트리거하지 않는다.
-
 on:
-  push:
+  pull_request:
+    types: [closed]
     branches: [master]
     paths:
       - "_chapters/academy-*.md"
+      - "_chapters_en/academy-*.md"
   workflow_dispatch:
+    inputs:
+      pr:
+        description: "Merged Academy translation PR number"
+        required: true
+        type: string
+      merge_sha:
+        description: "Exact merge commit SHA on master"
+        required: true
+        type: string
+      dry_run:
+        description: "Preview only"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
+  pull-requests: read
 
 concurrency:
   group: academy-reconcile
   cancel-in-progress: false
+  queue: max
 
 jobs:
   reconcile:
+    if: >-
+      github.ref == 'refs/heads/master' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.merged && github.event.pull_request.head.repo.full_name == github.repository))
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-
-      - name: Reconcile manifest/state on master
-        run: node tools/academy-sync/reconcile.mjs
-
-      - name: Commit reconciliation
+      - name: Verify the exact merge and staged source hashes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number || inputs.pr }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha || inputs.merge_sha }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          if git status --porcelain tools/academy-sync/state.json tools/academy-sync/incoming | grep -q .; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add tools/academy-sync/state.json tools/academy-sync/incoming
-            git commit -m "chore(academy): reconcile state/manifest after translation merge"
-            git pull --rebase origin master
-            git push
-          else
-            echo "변경 없음 — 커밋 생략."
-          fi
+          args=(--pr "$PR" --merge-sha "$MERGE_SHA")
+          if [ "$DRY_RUN" = true ]; then args+=(--dry-run); fi
+          node tools/academy-sync/reconcile.mjs "${args[@]}"
+      - name: Commit this merge only; fail on concurrent master changes
+        env:
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha || inputs.merge_sha }}
+        run: |
+          git add -u -- tools/academy-sync/state.json tools/academy-sync/incoming
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(academy): reconcile translations from $MERGE_SHA"
+          git push origin HEAD:refs/heads/master

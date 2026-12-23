@@ -140,6 +140,11 @@ Pages 배포는 이미지 검사가 통과해야 진행된다. 파일명 대소�
 
 각 파이프라인의 상세 규칙은 `.github/skills/<이름>/SKILL.md` 에 있다.
 
+Academy 번역은 같은 모듈의 한영 파일에 `source_sha`를 모두 기록한다. 정리는 같은 저장소에서 `master`로
+실제 병합된 번역 PR에 한정한다. `node tools/academy-sync/reconcile.mjs --pr NUMBER --merge-sha FULL_SHA --dry-run`
+으로 대상만 확인한다. 기존 파일의 존재만으로 처리하지 않으며, 번역·원문·상태가 이후 바뀐 항목은 보류한다.
+정리 워크플로가 비활성인 경우에도 같은 검사를 통과한 항목만 반영하고 푸시 경합 시 재검증한다.
+
 `catblog-sync` 는 글 1건을 이슈 1개·PR 1개(ko/en 2파일만)로 처리하고, `catblog-publish` 워크플로가 검증
 (`tools/catblog-sync/validate.mjs` + 운영 배포 잡과 같은 Jekyll 빌드 + 렌더 결과 검사 + 이미지 검사)을 통과한 PR 을 사람 없이 병합한다.
 기본은 꺼짐이며 저장소 변수로 켠다: `CATBLOG_SYNC=on`(감지·이슈 위임), `CATBLOG_AUTOPUBLISH=dry`(판정만), `canary:<PR번호>`(그 PR 만 병합),
