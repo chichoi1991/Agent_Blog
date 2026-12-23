@@ -1,4 +1,4 @@
-import {pairDocuments, search, groupHits} from './search.mjs';
+import {pairDocuments, search, groupHits, workshopParams} from './search.mjs';
 
 const mast = document.querySelector('.mast');
 const lang = document.documentElement.lang;
@@ -29,7 +29,8 @@ function languages() {
   try { preferred = localStorage.getItem(key); }
   catch (error) { console.warn('Language preference unavailable', error); }
   const suggested = preferred || (navigator.language.startsWith('ko') ? 'ko' : 'en');
-  if (alternate && page === 'home' && preferred === alternate.hreflang &&
+  const internal = document.referrer && new URL(document.referrer).origin === location.origin;
+  if (!internal && alternate && page === 'home' && preferred === alternate.hreflang &&
       lang === 'ko' && !location.search && !location.hash) {
     location.replace(alternate.href);
     return;
@@ -75,10 +76,12 @@ function languages() {
 }
 
 languages();
-if (article && params.has('products')) {
+if (article && document.querySelector('.back-to-workshops')) {
   for (const a of document.querySelectorAll('.back-to-workshops, .course-nav a, .chapter-pagination a')) {
     const url = new URL(a.href);
-    url.searchParams.set('products', params.get('products'));
+    for (const key of ['products', 'q']) {
+      if (params.has(key)) url.searchParams.set(key, params.get(key));
+    }
     a.href = url;
   }
 }
@@ -96,6 +99,12 @@ function selectTab(name) {
   document.querySelectorAll('[data-panel]').forEach(panel => { panel.hidden = panel.dataset.panel !== name; });
 }
 if (page === 'home') {
+  mast.querySelector('[data-home]').addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || location.href !== event.currentTarget.href) return;
+    event.preventDefault();
+    selectTab('topics');
+    window.scrollTo({top: 0, behavior: 'instant'});
+  });
   if (params.get('tab') === 'products') selectTab('products');
   document.querySelectorAll('[data-tab]').forEach(button => button.onclick = () => {
     selectTab(button.dataset.tab);
@@ -136,19 +145,55 @@ function reader(docs) {
   }
 }
 
-function training(docs) {
+async function loadBodies(versions, language) {
+  await Promise.all([...browser.querySelectorAll('[data-index]')].map(async link => {
+    const code = link.dataset.index;
+    if (language && language !== code) return;
+    const index = new Map((await rows(link.href)).map(row => [row.id, row.body]));
+    for (const d of versions.filter(doc => doc.lang === code)) {
+      if (typeof index.get(d.id) !== 'string') throw Error(`Missing search text: ${d.id}`);
+      d.body = index.get(d.id);
+    }
+  }));
+}
+
+async function training(docs) {
   const labels = JSON.parse(browser.dataset.labels);
   const workshops = docs.filter(d => d.space === 'workshop');
   const groups = groupHits(workshops, workshops, true);
-  const products = new Set(workshops.flatMap(d => d.products));
-  const selected = params.get('products') || '';
+  const products = new Set(groups.flatMap(({main}) => main.products));
+  const names = new Map();
   for (const button of browser.querySelectorAll('[data-product]')) {
     const id = button.dataset.product;
     button.hidden = Boolean(id) && !products.has(id);
-    if (id === selected) button.setAttribute('aria-current', 'page');
+    if (id && !button.hidden) names.set(id, button.textContent);
   }
-  const visible = groups.filter(({main, steps}) => !selected ||
-    [main, ...steps].some(d => d.products.includes(selected)));
+  const state = workshopParams(params, names);
+  const selected = state.get('products') || '';
+  const term = query.elements.q;
+  term.value = state.get('q') || '';
+  const url = new URL(location.href);
+  url.search = state;
+  history.replaceState(null, '', url);
+  for (const link of document.querySelectorAll('.lang-opt')) link.search = url.search;
+  for (const button of browser.querySelectorAll('[data-product]')) {
+    if (button.dataset.product === selected) button.setAttribute('aria-current', 'page');
+    const target = new URL(button.href);
+    if (term.value) target.searchParams.set('q', term.value);
+    button.href = target;
+  }
+  query.onsubmit = event => {
+    event.preventDefault();
+    state.set('q', term.value);
+    location.search = workshopParams(state, names);
+  };
+  let visible = groups.filter(({main}) => !selected || main.products.includes(selected));
+  if (term.value) {
+    await loadBodies(workshops.flatMap(d => d.editions));
+    const matches = search(workshops, new URLSearchParams({q:term.value}), 'workshops', names);
+    const ids = new Set(matches.map(d => d.id));
+    visible = visible.filter(({main, steps}) => [main, ...steps].some(d => ids.has(d.id)));
+  }
   const status = browser.querySelector('.status');
   if (!visible.length) { status.textContent = labels.empty; return; }
   status.hidden = true;
@@ -158,12 +203,18 @@ function training(docs) {
     const section = browser.querySelector(steps.length ? '.courses' : '.labs');
     const link = element('a', null, 'training-item');
     const url = new URL(main.url, location.origin);
-    if (selected) url.searchParams.set('products', selected);
+    url.search = state;
     link.href = url;
     link.lang = main.lang;
-    link.append(element('h3', main.title));
+    const header = element('div', null, 'training-title');
+    header.append(element('h3', main.title));
+    const tags = element('div', null, 'product-tags');
+    for (const id of main.products) {
+      if (names.has(id)) tags.append(element('span', names.get(id)));
+    }
+    if (tags.childElementCount) header.append(tags);
+    link.append(header);
     if (main.desc) link.append(element('p', main.desc));
-    if (steps.length) link.append(element('span', `${steps.length}${lang === 'en' ? ' ' : ''}${labels.steps}`));
     section.querySelector('.training-list').append(link);
     section.hidden = false;
   }
@@ -213,17 +264,7 @@ async function browse(docs) {
     location.search = next;
   }
   form.onchange = query.onsubmit = submit;
-  if (term.value.trim()) {
-    await Promise.all([...browser.querySelectorAll('[data-index]')].map(async link => {
-      const code = link.dataset.index;
-      if (params.get('language') && params.get('language') !== code) return;
-      const index = new Map((await rows(link.href)).map(row => [row.id, row.body]));
-      for (const d of versions.filter(doc => doc.lang === code)) {
-        if (typeof index.get(d.id) !== 'string') throw Error(`Missing search text: ${d.id}`);
-        d.body = index.get(d.id);
-      }
-    }));
-  }
+  if (term.value.trim()) await loadBodies(versions, params.get('language'));
   const hits = search(docs, params, page, names);
   const groups = groupHits(hits, docs, false);
   status.textContent = groups.length ? `${labels.count} · ${groups.length}` : page === 'column' && !params.size ? labels.no_column : labels.empty;
@@ -266,7 +307,7 @@ async function browse(docs) {
 if (browser || article) {
   try {
     const docs = pairDocuments(await rows(mast.dataset.catalog), lang);
-    if (browser && page === 'workshops') training(docs);
+    if (browser && page === 'workshops') await training(docs);
     else if (browser) await browse(docs);
     else reader(docs);
   } catch (error) {

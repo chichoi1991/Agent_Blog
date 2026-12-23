@@ -1,5 +1,9 @@
-<form class="query" role="search" action="{{ archive.url | relative_url }}">
+{% assign search_label = include.label | default: t.browse.query %}
+<form class="query" role="search" action="{{ include.destination | default: archive.url | relative_url }}">
   {% include magnifier.html %}
-  <input type="search" id="blog-search" name="q" placeholder="{{ t.browse.query }}" aria-label="{{ t.search_aria }}" maxlength="200">
-  <button aria-label="{{ t.browse.search }}">→</button>
+  <input type="search" id="blog-search" name="q" placeholder="{{ search_label | escape }}" aria-label="{{ include.label | default: t.search_aria | escape }}" maxlength="200">
+  <button aria-label="{{ include.label | default: t.browse.search | escape }}">→</button>
 </form>
+{% if page.content_id != 'home' %}
+  {% for file in site.pages %}{% if file.name == 'search.json' %}<link data-index="{{ file.lang }}" href="{{ file.url | relative_url }}" itemprop="url">{% endif %}{% endfor %}
+{% endif %}

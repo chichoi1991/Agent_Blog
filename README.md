@@ -51,6 +51,9 @@ PR 에서는 `.github/workflows/i18n-parity.yml` 이 자동으로 돈다.
 제외하고 `parent`, `is_parent`, `order`로 묶는다. `column`은 `category: article`, `author: chichoi`,
 `origin: author`인 직접 작성 글에만 허용한다. 제품은 비워도 된다.
 
+워크샵 목록은 검색어(`q`)와 제품 하나(`products`)만 유지한다. 과정 대표 글과 독립 랩의 `products`로
+제품 버튼과 카드 태그를 표시한다. 검색은 과정의 개별 단계 본문까지 포함하고 단계 수와 이동은 상세에서 제공한다.
+
 한영 `catalog.json`은 ID, 실제 URL, 분류와 제목을 제공하며 본문 검색 시에만 언어별 `search.json`을 읽는다.
 같은 축의 여러 값은 OR, 서로 다른 축은 AND로 적용한다. `release_url`에는 공개 GitHub Releases 링크를 사용한다.
 Word·Markdown 원고 준비와 Copilot 영문 사전 번역은 [blog-publish Skill](.github/skills/blog-publish/SKILL.md)을 따른다.

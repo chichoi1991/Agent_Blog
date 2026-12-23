@@ -8,6 +8,7 @@ ko:
   all: 전체 글
   workshops: 핸즈온 워크샵
   workshop_intro: 시리즈를 골라 단계별로 실습해 보세요.
+  workshop_search: 과정·실습 검색
   all_products: 전체
   courses: 실습 과정
   begin: 실습 시작
@@ -150,6 +151,7 @@ en:
   all: All posts
   workshops: Hands-on workshops
   workshop_intro: Choose a series and follow the steps at your own pace.
+  workshop_search: Search courses & labs
   all_products: All
   courses: Courses
   begin: Start course

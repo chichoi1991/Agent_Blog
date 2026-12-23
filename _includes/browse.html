@@ -3,7 +3,6 @@
   <h1>{{ t[content_key] | default: t.all }}</h1>
   {% if content_key == 'column' %}<p>{{ t.column_intro }}</p>{% endif %}
   {% include search-form.html %}
-  {% for file in site.pages %}{% if file.name == 'search.json' %}<link data-index="{{ file.lang }}" href="{{ file.url | relative_url }}" itemprop="url">{% endif %}{% endfor %}
   <form class="controls">
     <details>
       <summary>{{ b.filters }}</summary>

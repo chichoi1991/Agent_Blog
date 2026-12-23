@@ -128,10 +128,12 @@ summary { font-weight: 700; padding: 10px 0; }
 .product-picker [aria-current], .product-picker [aria-current]:hover, .course-nav .start { background: var(--accent); color: white; border-color: var(--accent); }
 .training h2 { margin-block: 42px 12px; font-size: 23px; letter-spacing: -.03em; }
 .training-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; border-top: 2px solid var(--text); }
-.training-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; padding: 20px 0; border-bottom: 1px solid var(--border); color: var(--text); }
-.training-item h3 { font-size: 18px; line-height: 1.5; letter-spacing: -.02em; }
-.training-item span { grid-area: 1 / 2; color: var(--accent); font-weight: 600; font-size: 14px; }
-.training-item p { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; color: var(--text-secondary); }
+.training-item { min-width: 0; padding: 20px 0; border-bottom: 1px solid var(--border); color: var(--text); }
+.training-title, .product-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.training-item h3 { flex: 1 1 180px; font-size: 18px; line-height: 1.5; letter-spacing: -.02em; }
+.product-tags { max-width: 100%; gap: 6px; }
+.product-tags span { background: #f1efff; color: #5031bb; padding: 3px 9px; border-radius: 6px; font-size: 13px; font-weight: 600; line-height: 1.5; }
+.training-item p { margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; color: var(--text-secondary); }
 .course-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 24px; margin-top: 22px; }
 .course-name { font-weight: 600; }
 .step-track { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
@@ -195,7 +197,7 @@ summary { font-weight: 700; padding: 10px 0; }
   .tile strong { font-size: 17px; }
   .topics span { font-size: 14px; }
   .product-picker a { font-size: 14px; padding: 8px 10px; }
-  .training-item h3 { font-size: 16px; }
+  .training-item h3 { font-size: 16px; flex-basis: 146px; }
   .course-name { width: 100%; }
   .course-nav { gap: 6px 12px; }
   .step-track { gap: 12px; font-size: 14px; }

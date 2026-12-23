@@ -1,6 +1,7 @@
 <section class="frame browser training" data-labels="{{ t.browse | jsonify | escape }}">
   <h1>{{ t.workshops }}</h1>
   <p>{{ t.workshop_intro }}</p>
+  {% include search-form.html destination=workshops.url label=t.workshop_search %}
   <nav class="product-picker" aria-label="{{ t.products }}">
     <a href="{{ workshops.url | relative_url }}" data-product="">{{ t.all_products }}</a>
     {% for product in site.data.navigation.products %}

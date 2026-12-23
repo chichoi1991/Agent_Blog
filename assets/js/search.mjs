@@ -1,6 +1,15 @@
 const fold = text => (text || '').normalize('NFC').toLowerCase();
 const newest = (a, b) => (b.date || '').localeCompare(a.date || '') || a.id.localeCompare(b.id);
 
+export function workshopParams(input, available) {
+  const result = new URLSearchParams();
+  const q = input.get('q')?.trim();
+  const product = input.get('products');
+  if (q) result.set('q', q);
+  if (product && available.has(product)) result.set('products', product);
+  return result;
+}
+
 export function pairDocuments(rows, lang) {
   const pairs = new Map();
   for (const row of rows) {

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {pairDocuments, search, groupHits} from '../../assets/js/search.mjs';
+import {pairDocuments, search, groupHits, workshopParams} from '../../assets/js/search.mjs';
 import {snapshot} from './pageviews.mjs';
 
 const post = {lang:'ko', id:'hooks', url:'/ko/a/', title:'기능 소개', tags:['테스트'], topics:['features','tips'],
@@ -10,6 +10,14 @@ const original = {...post, id:'essay', url:'/ko/c/', origin:'author', tags:[], t
   products:[], author:'chichoi', body:'Hooks', date:'2026-10-01'};
 const docs = pairDocuments([post, english, original], 'ko');
 const find = (q, page='posts') => search(docs, new URLSearchParams(q), page, new Map());
+
+test('workshops retain only a query and one available product, never hidden article filters', () => {
+  const available = new Set(['studio', 'azure']);
+  const filters = new URLSearchParams('q=Recruit&origin=author&language=en&tag=test&sort=newest&products=studio&products=azure');
+  assert.equal(workshopParams(filters, available).toString(), 'q=Recruit&products=studio');
+  filters.set('products', 'hidden');
+  assert.equal(workshopParams(filters, available).toString(), 'q=Recruit');
+});
 
 test('OR within a facet, AND between facets, one URL per ID', () => {
   assert.deepEqual(find('topics=tips&topics=features&products=azure&products=studio&origin=cat').map(d => d.id), ['hooks']);

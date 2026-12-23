@@ -3,7 +3,7 @@
   <div class="frame">
     <a class="brand" href="{{ home.url | relative_url }}">{{ site.title }}</a>
     <nav aria-label="{{ t.menu_aria }}">
-      <a href="{{ archive.url | relative_url }}">{{ t.all }}</a>
+      <a href="{{ home.url | relative_url }}" data-home>{{ t.all }}</a>
       <a href="{{ workshops.url | relative_url }}">{{ t.workshops }}</a>
       <a class="find" href="{{ archive.url | relative_url }}?space=all#blog-search" aria-label="{{ t.search_aria }}">{% include magnifier.html %}</a>
     </nav>
