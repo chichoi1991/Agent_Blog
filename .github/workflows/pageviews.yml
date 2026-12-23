@@ -1,7 +1,7 @@
 name: Refresh article pageviews
 on:
   schedule:
-    - cron: "17 0 * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -18,9 +18,16 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
-      actions: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/i18n
+      - name: Check out the public statistics branch
+        uses: actions/checkout@v4
+        with:
+          ref: blog-pageviews
+          path: .pageviews
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -28,14 +35,12 @@ jobs:
         env:
           GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
         run: node tools/i18n/pageviews.mjs
-      - name: Save only validated totals and trigger the existing Pages build
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Publish only the verified snapshot
+        working-directory: .pageviews
         run: |
-          if git diff --quiet -- _data/pageviews.json; then exit 0; fi
+          if git diff --quiet -- pageviews.json; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- _data/pageviews.json
+          git add -- pageviews.json
           git commit -m "Refresh cumulative article pageviews"
-          git push
-          gh workflow run jekyll-gh-pages.yml --ref "$GITHUB_REF_NAME"
+          git push origin HEAD:refs/heads/blog-pageviews

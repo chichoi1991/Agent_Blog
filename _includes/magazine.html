@@ -57,7 +57,7 @@
         {% if shown == 5 %}{% break %}{% endif %}
       {% endfor %}
     </section>
-    <aside class="popular">
+    <aside class="popular" data-as-of="{{ t.as_of }}">
       <h2>{{ t.popular }}</h2>
       {% assign count = 0 %}
       {% if site.data.pageviews.as_of %}

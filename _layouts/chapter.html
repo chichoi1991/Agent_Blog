@@ -90,9 +90,9 @@
               {% endif %}
             </div>
             <h1 class="chapter-title">{{ page.title | escape }}</h1>
-            {% if site.data.pageviews.as_of and site.data.pageviews.counts[cid] %}
-              <div class="view-count">{{ t.views }} {{ site.data.pageviews.counts[cid] }} · {{ t.as_of }} {{ site.data.pageviews.as_of }} UTC</div>
-            {% endif %}
+            <div class="view-count" data-views="{{ t.views }}" data-as-of="{{ t.as_of }}"{% unless site.data.pageviews.counts[cid] %} hidden{% endunless %}>
+              {% if site.data.pageviews.counts[cid] %}{{ t.views }} {{ site.data.pageviews.counts[cid] }} · {{ t.as_of }} {{ site.data.pageviews.as_of }} UTC{% endif %}
+            </div>
             {% if count_views %}
               <script type="module" src="{{ '/assets/js/views.js' | relative_url }}" data-counter="{{ site.goatcounter_code | escape }}"></script>
             {% endif %}

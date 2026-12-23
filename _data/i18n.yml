@@ -22,13 +22,13 @@ ko:
   popular: 인기 게시물
   pending_views: 조회수가 집계되면 인기 게시물이 표시됩니다.
   views: 누적 조회수
-  as_of: 집계일
+  as_of: 집계 시각
   stats:
     heading: 방문 통계 안내
     inactive: 현재 이 블로그는 GoatCounter로 조회수를 수집하지 않습니다.
     active: 이 블로그는 인기 게시물을 선정하기 위해 글을 열 때 GoatCounter에 글 ID와 언어를 보냅니다. 서비스는 요청 처리 과정에서 IP 주소와 브라우저 정보를 받습니다.
     privacy: 검색어, 이전 페이지 주소, 글 제목은 보내지 않습니다. 브라우저에서 추적 방지 신호(DNT 또는 GPC)를 보내면 집계하지 않습니다.
-    summary: 한영판의 누적 조회수를 합산해 하루 한 번 갱신합니다. 순방문자 수가 아니며, 실습은 인기 게시물에서 제외합니다.
+    summary: 매시 17분에 한영판의 누적 조회수를 합산합니다. 순방문자 수가 아니며, 실습은 인기 게시물에서 제외합니다.
   topics: 주제별 탐색
   products: 제품별 탐색
   original: 원문 보기
@@ -195,7 +195,7 @@ en:
     inactive: This blog is not currently collecting pageviews through GoatCounter.
     active: To rank popular posts, this blog sends the post ID and language to GoatCounter when you open a post. The service receives your IP address and browser information as part of the request.
     privacy: We do not send search terms, referring pages or post titles. We skip requests when your browser signals Do Not Track (DNT) or Global Privacy Control (GPC).
-    summary: We combine Korean and English pageviews daily. These are not unique visitors. Workshops do not appear in the popular posts ranking.
+    summary: We combine Korean and English pageviews at 17 minutes past each hour. These are not unique visitors. Workshops do not appear in the popular posts ranking.
   topics: Browse by topic
   products: Browse by product
   original: Read original

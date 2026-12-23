@@ -303,6 +303,36 @@ async function browse(docs) {
   more.onclick();
 }
 
+async function updateViews(panel, counter) {
+  const {pageviews, popularPosts} = await import('./pageviews.mjs');
+  const data = await pageviews();
+  if (!data) return;
+  const stamp = data.as_of.length === 10 ? data.as_of : new Date(data.as_of).toISOString().slice(0, 16).replace('T', ' ');
+  const asOf = `${(panel || counter).dataset.asOf} ${stamp} UTC`;
+  if (counter) {
+    const count = data.counts[page];
+    counter.hidden = !Number.isSafeInteger(count);
+    if (!counter.hidden) counter.textContent = `${counter.dataset.views} ${count.toLocaleString(lang)} · ${asOf}`;
+    return;
+  }
+  const docs = await rows(mast.dataset.catalog);
+  const posts = popularPosts(data, docs, lang);
+  if (!posts.length) return;
+  const links = posts.map((doc, index) => {
+    const link = element('a');
+    link.href = doc.url;
+    link.append(element('b', index + 1), element('span', doc.title));
+    return link;
+  });
+  panel.replaceChildren(panel.querySelector('h2'), ...links, element('p', asOf));
+}
+
+const panel = document.querySelector('.popular');
+const counter = document.querySelector('.view-count');
+if (panel || counter) {
+  updateViews(panel, counter).catch(error => console.warn('Keeping server-rendered pageviews', error));
+}
+
 if (browser || article) {
   try {
     const docs = pairDocuments(await rows(mast.dataset.catalog), lang);

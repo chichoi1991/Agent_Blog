@@ -85,17 +85,22 @@ PNG/JPEG를 우선하며 없으면 `assets/share.png`(1200×630)를 사용한다
    서비스는 일반 HTTP 요청 메타데이터를 수신한다. 세션 단위 순방문자가 아닌 페이지뷰 기준이며,
    차단기·봇 필터링·수집 시작일에 따라 실제 열람 횟수와 다를 수 있다.
 2. 통계 읽기 권한만 있는 [API 키](https://www.goatcounter.com/help/api)를 GitHub Actions **Secret**
-   `GOATCOUNTER_TOKEN`으로만 등록한다. 기본 브랜치가 Actions 봇의 통계 파일 갱신을 허용하는지 확인한다.
+   `GOATCOUNTER_TOKEN`으로만 등록한다. `blog-pageviews` 브랜치에 마지막 정상 집계 `pageviews.json`만 두고
+   Actions 봇이 이 브랜치를 갱신할 수 있도록 한다. 브랜치가 없으면 최초 1회 초기화가 필요하다.
    계정·키를 준비하고 사용자 승인을 받은 후에만 `goatcounter_enabled: true`로 운영 사이트에 반영한다.
-   글 하단의 한영 방문 통계 안내와 수집 범위를 확인한 뒤 Actions **Variable** `GOATCOUNTER_ENABLED=true`로 일일 갱신을 켠다.
-3. `Refresh article pageviews`는 매일 00:17 UTC(09:17 KST) 또는 수동 실행 시 전용 경로의 누적 통계를 조회한다.
-   2026-01-01 이후 조회를 한영 ID별로 합산해 `_data/pageviews.json` 하나만 교체하고 기존 Pages 워크플로를 호출한다.
-   각 본문에 집계일과 해당 ID의 합계를 표시한다. 집계에는 전체 순위를 보존하고, 한영 홈에서는 실습이나
-   해당 언어에 없는 글을 제외한 뒤 조회수가 있는 글을 최대 5개 표시한다. 홈에는 집계일과 순위(1~5)·제목만
+   글 하단의 한영 방문 통계 안내와 수집 범위를 확인한 뒤 Actions **Variable** `GOATCOUNTER_ENABLED=true`로 시간별 갱신을 켠다.
+3. `Refresh article pageviews`는 매시 17분(`17 * * * *`) 또는 수동 실행 시 전용 경로의 누적 통계를 조회한다.
+   2026-01-01 이후 조회를 공개 `catalog.json`에 있는 한영 ID별로 합산해 `blog-pageviews` 브랜치의
+   [공개 JSON](https://raw.githubusercontent.com/chichoi1991/Agent_Blog/blog-pageviews/pageviews.json)만 교체한다.
+   통계 갱신은 `master`를 변경하거나 Pages 빌드를 호출하지 않는다. 실행 대기와 CDN 캐시(약 5분) 때문에 반영이 늦어질 수 있다.
+   각 본문에 집계 시각(UTC)과 해당 ID의 합계를 표시한다. 집계에는 전체 순위를 보존하고, 한영 홈에서는 실습이나
+   해당 언어에 없는 글을 제외한 뒤 조회수가 있는 글을 최대 5개 표시한다. 홈에는 집계 시각과 순위(1~5)·제목만
    표시하고, 누적 조회수는 글 본문에서만 공개한다.
    조회 실패·응답 누락·누적값 감소 시 이전 파일을 보존하며 보존 기간 변경이나 초기화는 별도 검토한다.
-   첫 갱신에서 같은 글의 `/blog/ko/{content_id}`, `/blog/en/{content_id}` 합계와 홈 순위·상세 집계일을 대조한다.
-   일일 작업 중단은 변수를 끄고, 수집 중단은 `goatcounter_enabled: false`로 다시 빌드한다.
+   홈과 글에서만 브라우저가 JSON을 읽는다. 읽기 실패 시 브라우저가 저장한 마지막 정상 통계를 우선하고
+   저장본도 없으면 빌드에 포함된 `_data/pageviews.json`의 초기 집계로 돌아간다. 통계 조회는 방문을 추가하지 않는다.
+   첫 갱신에서 같은 글의 `/blog/ko/{content_id}`, `/blog/en/{content_id}` 합계와 홈 순위·상세 집계 시각을 대조한다.
+   시간별 작업 중단은 변수를 끄고, 수집 중단은 `goatcounter_enabled: false`로 다시 빌드한다.
 
 ### 이미지 경로와 공개 접근
 

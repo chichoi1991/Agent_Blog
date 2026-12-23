@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {pairDocuments, search, groupHits, workshopParams} from '../../assets/js/search.mjs';
 import {snapshot} from './pageviews.mjs';
+import {popularPosts, validSnapshot} from '../../assets/js/pageviews.mjs';
 
 const post = {lang:'ko', id:'hooks', url:'/ko/a/', title:'기능 소개', tags:['테스트'], topics:['features','tips'],
   products:['studio'], origin:'author', body:'에이전트 실행', date:'2026-09-01', space:'article'};
@@ -74,7 +75,7 @@ test('pageviews merge editions across pages, never add a previous snapshot or co
       {path_id: 5, path: '/', count: 100},
     ]};
   };
-  assert.deepEqual(await snapshot(read, previous, '2026-10-02'),
+  assert.deepEqual(await snapshot(read, previous, '2026-10-02', new Set(['one', 'two'])),
     {as_of:'2026-10-02', counts:{one:9, two:7}, ranking:['one','two']});
 });
 
@@ -82,16 +83,26 @@ test('ranking retains candidates beyond the top five so excluded labs cannot dis
   const hits = ['lab','one','two','three','four','five','six','empty'].map((id, i) => ({
     path_id:i + 1, path:`/blog/ko/${id}`, count:7 - i,
   }));
-  const data = await snapshot(async () => ({hits, more:false}), {counts:{}}, '2026-12-23');
+  const ids = new Set(['lab','one','two','three','four','five','six','empty']);
+  hits.push({path_id:9, path:'/blog/ko/unpublished', count:100});
+  const data = await snapshot(async () => ({hits, more:false}), {counts:{}}, '2026-12-23T14:17:00.000Z', ids);
+  assert(validSnapshot(data));
   assert.deepEqual(data.ranking, ['lab','one','two','three','four','five','six']);
   assert.equal(data.counts.six, 1);
+  const editions = [...ids].map(id => ({id, space:id === 'lab' ? 'workshop' : 'article', lang:'ko'}));
+  editions.push({...editions[2], lang:'en'});
+  assert.deepEqual(popularPosts(data, editions, 'ko').map(d => d.id), ['one','two','three','four','five']);
+  assert.deepEqual(popularPosts(data, editions, 'en').map(d => d.id), ['two']);
+  assert(!validSnapshot({...data, ranking:['two']}));
+  assert(!validSnapshot({...data, ranking:[...data.ranking].reverse()}));
+  assert(!validSnapshot({...data, counts:{...data.counts, two:-1}}));
 });
 
 test('pageview import rejects partial pages, regressions and repeated IDs without mutating the last snapshot', async () => {
   const previous = {counts:{one:9}};
   const hit = {path_id:1, path:'/blog/ko/one', count:8};
   for (const page of [{hits:[]}, {more:true,hits:[]}, {more:false,hits:[hit]}, {more:false,hits:[hit,hit]}]) {
-    await assert.rejects(snapshot(async () => page, previous, '2026-10-02'));
+    await assert.rejects(snapshot(async () => page, previous, '2026-10-02', new Set(['one'])));
   }
   assert.deepEqual(previous, {counts:{one:9}});
 });
@@ -99,9 +110,10 @@ test('pageview import rejects partial pages, regressions and repeated IDs withou
 test('an empty first report creates no ranking, and stale or overflowing reports fail closed', async () => {
   const empty = {as_of:null, counts:{}};
   const report = (...hits) => async () => ({hits, more:false});
-  assert.deepEqual(await snapshot(report(), empty, '2026-12-23'), empty);
+  const ids = new Set(['post']);
+  assert.deepEqual(await snapshot(report(), empty, '2026-12-23', ids), empty);
   const ko = {path_id:1, path:'/blog/ko/post', count:Number.MAX_SAFE_INTEGER};
   const en = {path_id:2, path:'/blog/en/post', count:1};
-  await assert.rejects(snapshot(report(ko, en), empty, '2026-12-23'), /Invalid pageview total/);
-  await assert.rejects(snapshot(report(en), {as_of:'2026-12-23', counts:{post:1}}, '2026-12-22'), /Older snapshot/);
+  await assert.rejects(snapshot(report(ko, en), empty, '2026-12-23', ids), /Invalid pageview total/);
+  await assert.rejects(snapshot(report(en), {as_of:'2026-12-23', counts:{post:1}}, '2026-12-22', ids), /Older snapshot/);
 });

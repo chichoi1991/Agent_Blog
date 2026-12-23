@@ -3,7 +3,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {pathToFileURL} from 'node:url';
 
 // The same content ID has one path per language regardless of its public slug.
-export async function snapshot(getPage, previous, asOf) {
+export async function snapshot(getPage, previous, asOf, publishedIds) {
   const seen = new Set();
   const counts = new Map();
   for (;;) {
@@ -16,7 +16,7 @@ export async function snapshot(getPage, previous, asOf) {
           !Number.isSafeInteger(hit.count) || hit.count < 0) throw Error('Invalid or repeated GoatCounter row');
       seen.add(hit.path_id);
       const id = /^\/blog\/(?:ko|en)\/([A-Za-z0-9][A-Za-z0-9_.-]*)\/?$/.exec(hit.path)?.[1];
-      if (!hit.event && id && hit.count) {
+      if (!hit.event && id && hit.count && publishedIds.has(id)) {
         const total = (counts.get(id) || 0) + hit.count;
         if (!Number.isSafeInteger(total)) throw Error(`Invalid pageview total for ${id}`);
         counts.set(id, total);
@@ -25,7 +25,7 @@ export async function snapshot(getPage, previous, asOf) {
     if (!more) break;
   }
   for (const [id, count] of Object.entries(previous.counts)) {
-    if (!(counts.get(id) >= count)) throw Error(`Incomplete cumulative views for ${id}; keeping previous data`);
+    if (publishedIds.has(id) && !(counts.get(id) >= count)) throw Error(`Incomplete cumulative views for ${id}; keeping previous data`);
   }
   if (!counts.size) return previous;
   if (previous.as_of && asOf < previous.as_of) throw Error('Older snapshot; keeping previous data');
@@ -39,9 +39,18 @@ async function refresh() {
   const code = config.match(/^goatcounter_code: *"([a-z0-9-]+)" *\r?$/m)?.[1];
   if (!code) throw Error('Set goatcounter_code in _config.yml before enabling the job');
   if (actions !== 'true' || !token) throw Error('Requires the GoatCounter stats secret in GitHub Actions');
-  const file = '_data/pageviews.json';
+  const file = '.pageviews/pageviews.json';
   const previous = JSON.parse(await readFile(file, 'utf8'));
-  const asOf = new Date().toISOString().slice(0, 10);
+  // Never publish arbitrary paths sent to the counting endpoint.
+  const catalog = await fetch('https://chichoi1991.github.io/Agent_Blog/catalog.json', {
+    redirect: 'error', signal: AbortSignal.timeout(30000),
+  });
+  if (!catalog.ok) throw Error(`Published catalog returned HTTP ${catalog.status}`);
+  const docs = await catalog.json();
+  if (!Array.isArray(docs) || !docs.length || docs.some(doc => !doc.id || !doc.url || !['ko', 'en'].includes(doc.lang))) {
+    throw Error('Invalid published catalog; keeping previous data');
+  }
+  const publishedIds = new Set(docs.map(doc => doc.id));
   const result = await snapshot(async excluded => {
     if (excluded.length) await delay(350);
     const url = new URL(`https://${code}.goatcounter.com/api/v0/stats/hits`);
@@ -52,12 +61,12 @@ async function refresh() {
       headers: {'Content-Type': 'application/json', Authorization: `Bearer ${token}`}});
     if (!response.ok) throw Error(`GoatCounter returned HTTP ${response.status}`);
     return response.json();
-  }, previous, asOf);
+  }, previous, new Date().toISOString(), publishedIds);
   if (result === previous) {
     console.log('No article pageviews reported yet; retained the previous snapshot.');
     return;
   }
-  console.log(`GoatCounter: ${result.ranking.length} article IDs as of ${asOf} UTC.`);
+  console.log(`GoatCounter: ${result.ranking.length} article IDs as of ${result.as_of}`);
   await writeFile(`${file}.tmp`, JSON.stringify(result, null, 2) + '\n');
   await rename(`${file}.tmp`, file);
 }
