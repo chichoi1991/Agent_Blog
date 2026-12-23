@@ -7,6 +7,7 @@ description: "MCP 서버를 배포하고 Microsoft Copilot Studio에 연결하�
 order: 999
 category: "academy-labs"
 parent: "aspecialops"
+source_sha: "2e6ceb51281ddbb35bf618f8f579f78692136bb0"
 source_url: "https://microsoft.github.io/agent-academy/special-ops/mcs-mcp/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"
@@ -25,7 +26,7 @@ canonical_url: "https://microsoft.github.io/agent-academy/special-ops/mcs-mcp/"
 에이전트 여러분, 임무를 받아들인다면 — 적진 뒤에 **MCP 서버**를 배포하고 **Microsoft Copilot Studio**에 연결하세요. 난기류를 만날 수 있습니다. 프로토콜을 믿고, 어떤 엔드포인트도 설정되지 않은 채 남겨두지 마세요. 🎯
 
 <div class="info-box note" markdown="1">
-**중요**: 이 미션의 Copilot Studio 단계에는 **GitHub Copilot harness**로 구동되는 에이전트가 필요합니다. 에이전트를 만들기 전에 **New Experience**를 켜세요. MCP 서버 테스트에는 Visual Studio Code의 GitHub Copilot도 별도로 사용합니다.
+**중요**: 이 미션은 **GitHub Copilot harness**를 사용합니다. Copilot Studio 단계에는 이 harness로 구동되는 에이전트가 필요하므로 에이전트를 만들기 전에 **New Experience**를 켜세요. MCP 서버 테스트에는 Visual Studio Code의 GitHub Copilot도 별도로 사용합니다.
 </div>
 
 ## 🎯 미션 목표
@@ -70,9 +71,9 @@ MCP 서버는 커넥터 인프라를 사용해 Copilot Studio에서 사용할 �
 
 1. Jokes MCP Server를 다운로드합니다.
 
-    다운로드 링크: [https://download-directory.github.io/?url=https://github.com/microsoft/agent-academy/tree/main/docs/special-ops/mcs-mcp/source&filename=jokes-mcp-server](https://download-directory.github.io/?url=https://github.com/microsoft/agent-academy/tree/main/docs/special-ops/mcs-mcp/source&filename=jokes-mcp-server)
+    `jokes-mcp-server.zip`을 다운로드합니다: [Jokes MCP Server 다운로드](https://download-directory.github.io/?url=https://github.com/microsoft/agent-academy/tree/main/docs/special-ops/mcs-mcp/source&filename=jokes-mcp-server)
 
-1. zip 파일의 압축을 풉니다.
+1. `jokes-mcp-server.zip`을 `jokes-mcp-server`라는 폴더에 압축 풉니다. 모든 하위 폴더와 구성 파일을 함께 유지합니다.
 
 1. Visual Studio Code를 열고 압축을 푼 폴더를 엽니다.
 

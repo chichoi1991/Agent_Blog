@@ -8,6 +8,7 @@ description: "A Special Ops lab for building a modern marketing content agent wi
 order: 999
 category: "academy-labs"
 parent: "aspecialops"
+source_sha: "8df8a040d2f02318816628c5c689d8cd7ea234f3"
 source_url: "https://microsoft.github.io/agent-academy/special-ops/ghostwriter/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"
@@ -306,8 +307,11 @@ Download link: [Download the prepared Skill files](https://download-directory.gi
 
 1. Extract the downloaded ZIP file, then open and review [`seo-audit.md`](https://github.com/microsoft/agent-academy/blob/main/docs/special-ops/ghostwriter/assets/skills/seo-audit.md).
 
-    > [!WARNING]
-    > Before you upload *any* Skill, read it. Open `seo-audit.md` and skim every line. A Skill steers your agent's behavior, so you review it the way you'd review a pull request. (This one is safe; the habit is the point.)
+    <div class="info-box warning" markdown="1">
+
+    **Warning:** Before you upload *any* Skill, read it. Open `seo-audit.md` and skim every line. A Skill steers your agent's behavior, so you review it the way you'd review a pull request. (This one is safe; the habit is the point.)
+
+    </div>
 
 1. Back on the **Build** tab, find the **Skills** card and select the **plus button**.
 

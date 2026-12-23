@@ -8,6 +8,7 @@ description: "A hands-on lab for connecting the Docusign MCP Demo server to a Co
 order: 999
 category: "academy-labs"
 parent: "aspecialops"
+source_sha: "ed80399c4857eede2a28a12b5f84099ea6704e83"
 source_url: "https://microsoft.github.io/agent-academy/special-ops/docusign-mcp/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"
@@ -193,7 +194,7 @@ One prompt. Multiple systems. Orchestrated execution.
 #### Microsoft
 
 - Copilot Studio license
-- Access to a Copilot Studio developer environment
+- Access to a Copilot Studio developer environment with the **GitHub Copilot harness** enabled
 - Administrator permissions to create solutions and agents
 - A SharePoint site where you have permission to create a new folder in the Documents library
 
@@ -207,6 +208,10 @@ To complete this lab, you need two different email addresses:
 
 - An email address to use as the employee
 - An email address to use as the hiring manager
+
+<div class="info-box note" markdown="1">
+**GitHub Copilot harness billing**: This mission uses the **GitHub Copilot harness in Microsoft Copilot Studio**, which uses usage-based billing. Building, testing in Preview, evaluating, and using the agent might consume **Copilot Credits**. Review the [Copilot Credits billing overview](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/billing-credit-overview) before you begin.
+</div>
 
 ## 🧪 1.1 Create a Docusign Web Form
 
@@ -381,6 +386,7 @@ The captured data can:
     **Note**: The table below shows a generic address format. You can adjust it, but keep track of any changes because you will need them in a later step. To avoid issues in later steps, use the following address format.
 
     </div>
+
     | Field name       | Field description | Required field | API reference name      |
     |------------------|-------------------|----------------|-------------------------|
     | `Address Line 1` | `Street Address`  | Yes            | `TextBox_AddressLine1`  |
@@ -507,7 +513,7 @@ In this lab exercise, you will create two document templates:
 1. Employment Agreement
 1. Employee Offer Letter
 
-Download both sample files. These two document templates will be used in the next lab exercise when you create a workflow in Workflow Builder.
+Download [both sample files](https://github.com/microsoft/agent-academy/tree/main/docs/special-ops/docusign-mcp/assets/sample-documents). These two document templates will be used in the next lab exercise when you create a workflow in Workflow Builder.
 
 Let's get started. ⤵️
 
@@ -1601,7 +1607,11 @@ If your tenant and user are enabled for Frontier capabilities, try the following
 
 You will update the agent to automatically create an Outlook meeting on the calendar to review the HR onboarding pre-checklist after the Docusign Workflow Builder workflow succeeds.
 
-Download and extract `sample-skill.zip`, then upload the `sample-skill-outlook-pre-onboarding-checklist-meeting.zip` file to the agent.
+<div class="info-box note" markdown="1">
+**Tip**: Refer to the [IT Admin Guide](https://www.microsoft.com/microsoft-365-copilot/frontier-it-admins) for the requirements and details for enabling Frontier in your tenant.
+</div>
+
+Download [sample-skill-outlook-pre-onboarding-checklist-meeting.zip](https://github.com/microsoft/agent-academy/blob/main/docs/special-ops/docusign-mcp/assets/sample-skill/sample-skill-outlook-pre-onboarding-checklist-meeting.zip) and upload it directly to the agent without extracting it; the package already contains `SKILL.md`.
 
 1. Update the agent instructions to include details for creating an Outlook meeting after the Workflow Builder workflow is successfully triggered. In the second paragraph of the instructions, add the following as a new line:
 
@@ -1636,7 +1646,7 @@ Download and extract `sample-skill.zip`, then upload the `sample-skill-outlook-p
 
     <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-docusign-mcp/1.6_04_ClickToUploadSkill.png' | relative_url }}" alt="Upload file" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Upload file</figcaption></figure>
 
-1. Download and extract `sample-skill.zip`, then upload the `sample-skill-outlook-pre-onboarding-checklist-meeting.zip` file to the agent.
+1. Download [sample-skill-outlook-pre-onboarding-checklist-meeting.zip](https://github.com/microsoft/agent-academy/blob/main/docs/special-ops/docusign-mcp/assets/sample-skill/sample-skill-outlook-pre-onboarding-checklist-meeting.zip) and upload it directly to the agent without extracting it; the package already contains `SKILL.md`.
 
     <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-docusign-mcp/1.6_05_SelectSkillFile.png' | relative_url }}" alt="Select the skill file" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Select the skill file</figcaption></figure>
 
@@ -1645,6 +1655,21 @@ Download and extract `sample-skill.zip`, then upload the `sample-skill-outlook-p
     <div class="info-box note" markdown="1">
 
     **Tip**: This skill is the agent's automation recipe for scheduling an Outlook pre-onboarding meeting after the Docusign Workflow Builder workflow succeeds.
+
+    It tells the agent to:
+
+    - Wait until the Docusign workflow trigger is confirmed successful.
+    - Use the employee full name and effective date from workflow context.
+    - Create a 1-hour Outlook meeting through Work IQ Calendar (Preview).
+    - Schedule it exactly 2 workdays before the effective date.
+    - Use the user's work hours and force the timezone to UTC+12 Auckland/Wellington.
+    - Set the subject to: `Review pre-onboarding checklist for [Employee Full Name]`.
+    - Confirm success, or return error details if meeting creation fails.
+    - Never ask the user for extra meeting input.
+
+    This ensures the agent can run the same follow-up scheduling logic consistently without manual prompting.
+
+    You can update the skill where relevant, such as timezone details.
 
     </div>
 

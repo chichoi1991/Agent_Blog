@@ -7,10 +7,11 @@ description: "OAuth 2.0 인증으로 보호된 MCP 서버를 Microsoft Copilot S
 order: 999
 category: "academy-labs"
 parent: "aspecialops"
+source_sha: "aa81deadb092e66b31f65f74506cba5c2218d12e"
 source_url: "https://microsoft.github.io/agent-academy/special-ops/mcp-oauth/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"
-source_published: "2026-08-10"
+source_published: "2026-10-29"
 canonical_url: "https://microsoft.github.io/agent-academy/special-ops/mcp-oauth/"
 ---
 
@@ -25,12 +26,15 @@ canonical_url: "https://microsoft.github.io/agent-academy/special-ops/mcp-oauth/
 에이전트 여러분, 이번 미션 **Operation Clearance**의 목표는 **OAuth 2.0** 인증으로 보호된 **MCP 서버**를 Microsoft Copilot Studio 에이전트에 연결하는 것입니다. 토큰 없이는 접근 불가. Entra ID에 자격증명을 등록하고, Authorization Code Flow를 연결하고, 인증된 운영자만 HR 채용 후보 파일에 접근할 수 있음을 증명합니다. 🎯🔑
 
 <div class="info-box note" markdown="1">
-**중요**: Copilot Studio 단계에는 **GitHub Copilot 하네스**로 구동되는 에이전트가 필요합니다. 에이전트를 만들기 전에 **New Experience**를 켜세요.
+**중요: Microsoft Copilot 하네스 사용**  
+Copilot Studio 단계에는 **Microsoft Copilot 하네스** 기반 에이전트가 필요합니다. 에이전트를 만들기 전에 **New Experience**를 켜세요.
+
+이 하네스의 이전 이름은 **GitHub Copilot 하네스**였습니다. 이름 변경이 진행되는 동안 UI와 스크린샷에 **GitHub Copilot** 또는 **GitHub Copilot 하네스**로 표시될 수 있습니다. 둘 다 Microsoft Copilot 하네스를 의미합니다.
 </div>
 
 이 미션은 [Microsoft Copilot Studio ❤️ MCP](https://microsoft.github.io/agent-academy/special-ops/mcs-mcp/) 미션의 개념을 기반으로 합니다. 이전 미션에서는 인증이 없는 MCP 서버를 다뤘습니다. 여기서는 커스텀 MCP 서버를 OAuth 2.0 인증으로 보호합니다.
 
-**커리큘럼 출처:** 이 미션은 [Microsoft Copilot Developer Camp](https://aka.ms/copilot-camp)의 자료를 바탕으로 합니다. 원래 커리큘럼을 제공한 [Paolo Pialorsi](https://github.com/PaoloPia)와 Copilot Camp 기여자들에게 감사드립니다. Agent Academy 버전은 GitHub Copilot 하네스에 맞게 실습을 업데이트하고 Special Ops 형식으로 제공합니다.
+**커리큘럼 출처:** 이 미션은 [Microsoft Copilot Developer Camp](https://aka.ms/copilot-camp)의 자료를 바탕으로 합니다. 원래 커리큘럼을 제공한 [Paolo Pialorsi](https://github.com/PaoloPia)와 Copilot Camp 기여자들에게 감사드립니다. Agent Academy 버전은 Microsoft Copilot 하네스에 맞게 실습을 업데이트하고 Special Ops 형식으로 제공합니다.
 
 ## 🔧 만들 것들
 
@@ -40,13 +44,13 @@ canonical_url: "https://microsoft.github.io/agent-academy/special-ops/mcp-oauth/
 
 ## ⚙️ 사전 준비
 
-- **GitHub Copilot 하네스**를 사용할 수 있는 Microsoft Copilot Studio 체험판 또는 유료 계정. 계정이 없다면 [코스 설정](https://microsoft.github.io/agent-academy/recruit/00-course-setup/) 안내를 참고하세요.
+- **Microsoft Copilot 하네스**에 액세스할 수 있는 Microsoft Copilot Studio 평가판 또는 유료 계정. 계정이 없다면 [과정 설정](https://microsoft.github.io/agent-academy/recruit/00-course-setup/) 지침을 참조하세요.
 - **Microsoft Entra ID**에 앱을 등록하고 관리자 동의를 부여할 수 있는 권한.
 - 로컬에 **Visual Studio Code**, **.NET SDK**, **dev tunnel** CLI 설치.
 
 <div class="info-box note" markdown="1">
-**중요: GitHub Copilot 하네스 요금**
-이 미션은 Microsoft Copilot Studio의 **GitHub Copilot 하네스**를 사용하며 사용량 기반 요금이 적용됩니다. 에이전트 빌드, 미리 보기 테스트, 평가 및 사용에 **Copilot Credits**가 소모될 수 있습니다. 시작하기 전에 [Copilot Credits 요금 개요](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/billing-credit-overview)를 확인하세요.
+**중요: Microsoft Copilot 하네스 요금**  
+이 임무는 사용량 기반 요금이 적용되는 **Microsoft Copilot Studio의 Microsoft Copilot 하네스**를 사용합니다. 에이전트를 빌드하고, 미리 보기에서 테스트하고, 평가하고, 사용하는 과정에서 **Copilot 크레딧**이 소모될 수 있습니다. 시작하기 전에 [Copilot 크레딧 요금 개요](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/billing-credit-overview)를 확인하세요.
 </div>
 
 <div class="info-box note" markdown="1">
@@ -390,6 +394,8 @@ dev tunnel URL은 계속 Copilot Studio가 호출하는 주소입니다. 서버�
 ## 🏅 완료 배지 획득
 
 <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-mcp-oauth/mc-oauth-badge.png' | relative_url }}" alt="Operation Clearance 완료 배지" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Operation Clearance 완료 배지</figcaption></figure>
+
+[배지 신청서](https://aka.ms/agent-academy-special-ops/mcp-oauth/form)의 필수 문항에 모두 답해 제출하세요. 검토가 끝나면 Global AI Community에서 배지를 받는 방법을 이메일로 안내합니다.
 
 ## 📚 참고 자료
 

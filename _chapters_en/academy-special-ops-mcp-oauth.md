@@ -8,10 +8,11 @@ description: "Practice connecting an MCP server protected with OAuth 2.0 authent
 order: 999
 category: "academy-labs"
 parent: "aspecialops"
+source_sha: "aa81deadb092e66b31f65f74506cba5c2218d12e"
 source_url: "https://microsoft.github.io/agent-academy/special-ops/mcp-oauth/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"
-source_published: "2026-08-10"
+source_published: "2026-10-29"
 canonical_url: "https://microsoft.github.io/agent-academy/special-ops/mcp-oauth/"
 ---
 
@@ -28,11 +29,13 @@ Welcome, agent. Your mission is **Operation Clearance**: connect a **secured MCP
 This mission builds on the concepts from the [Microsoft Copilot Studio ❤️ MCP](https://microsoft.github.io/agent-academy/special-ops/mcs-mcp/) mission. You worked with an unauthenticated MCP server there; here you'll secure a custom MCP server with OAuth 2.0 Authorization.
 
 <div class="info-box note" markdown="1">
-**Important**: This mission uses the GitHub Copilot harness
-The Copilot Studio steps require an agent powered by the **GitHub Copilot harness**. Turn on **New Experience** before you create the agent.
+**Important: This mission uses the Microsoft Copilot harness**  
+The Copilot Studio steps require an agent powered by the **Microsoft Copilot harness**. Turn on **New Experience** before you create the agent.
+
+This harness was previously called the **GitHub Copilot harness**. The UI and screenshots may still show **GitHub Copilot** or **GitHub Copilot harness** while the rename rolls out; both refer to the Microsoft Copilot harness.
 </div>
 
-**Curriculum credit:** This mission adapts material from the [Microsoft Copilot Developer Camp](https://aka.ms/copilot-camp). Thanks to [Paolo Pialorsi](https://github.com/PaoloPia) and the Copilot Camp contributors for the original curriculum. This Agent Academy version updates the lab for the GitHub Copilot harness and presents it in the Special Ops format.
+**Curriculum credit:** This mission adapts material from the [Microsoft Copilot Developer Camp](https://aka.ms/copilot-camp). Thanks to [Paolo Pialorsi](https://github.com/PaoloPia) and the Copilot Camp contributors for the original curriculum. This Agent Academy version updates the lab for the Microsoft Copilot harness and presents it in the Special Ops format.
 
 ## 🎯 Mission objectives
 
@@ -44,13 +47,13 @@ In this mission, you'll build:
 
 ## ⚙️ Prerequisites
 
-- Microsoft Copilot Studio trial or paid account with access to the **GitHub Copilot harness**. If you don't have one, see the [course setup](https://microsoft.github.io/agent-academy/recruit/00-course-setup/) instructions.
+- Microsoft Copilot Studio trial or paid account with access to the **Microsoft Copilot harness**. If you don't have one, see the [course setup](https://microsoft.github.io/agent-academy/recruit/00-course-setup/) instructions.
 - Permission to register applications in **Microsoft Entra ID** (and to grant admin consent).
 - **Visual Studio Code**, the **.NET SDK**, and the **dev tunnel** CLI installed locally.
 
 <div class="info-box note" markdown="1">
-**Important**: GitHub Copilot harness billing
-This mission uses the **GitHub Copilot harness in Microsoft Copilot Studio**, which uses usage-based billing. Building, testing in Preview, evaluating, and using the agent might consume **Copilot Credits**. Review the [Copilot Credits billing overview](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/billing-credit-overview) before you begin.
+**Important: Microsoft Copilot harness billing**  
+This mission uses the **Microsoft Copilot harness in Microsoft Copilot Studio**, which uses usage-based billing. Building, testing in Preview, evaluating, and using the agent might consume **Copilot Credits**. Review the [Copilot Credits billing overview](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/billing-credit-overview) before you begin.
 </div>
 
 ### What is the OAuth 2.0 authorization code flow?

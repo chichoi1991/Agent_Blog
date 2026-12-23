@@ -8,6 +8,7 @@ description: "A hands-on lab for deploying an MCP server and connecting it to Mi
 order: 999
 category: "academy-labs"
 parent: "aspecialops"
+source_sha: "2e6ceb51281ddbb35bf618f8f579f78692136bb0"
 source_url: "https://microsoft.github.io/agent-academy/special-ops/mcs-mcp/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"
@@ -26,8 +27,7 @@ canonical_url: "https://microsoft.github.io/agent-academy/special-ops/mcs-mcp/"
 Welcome, agent. Your mission — should you choose to accept it — is to deploy an **MCP Server** behind enemy lines and wire it up to **Microsoft Copilot Studio**. Expect turbulence. Trust the protocol. Leave no endpoint unconfigured. 🎯
 
 <div class="info-box note" markdown="1">
-**Important**: This mission uses the GitHub Copilot harness
-The Copilot Studio steps require an agent powered by the **GitHub Copilot harness**. Turn on **New Experience** before you create the agent. GitHub Copilot in Visual Studio Code is also used separately to test the MCP server.
+**This mission uses the GitHub Copilot harness**: The Copilot Studio steps require an agent powered by the **GitHub Copilot harness**. Turn on **New Experience** before you create the agent. GitHub Copilot in Visual Studio Code is also used separately to test the MCP server.
 </div>
 
 ## 🎯 Mission objectives
@@ -61,8 +61,7 @@ So, MCP and connectors are really **better together**.
 - Copilot Studio trial or developer account with access to the **GitHub Copilot harness**
 
 <div class="info-box note" markdown="1">
-**Important**: GitHub Copilot harness billing
-This mission uses the **GitHub Copilot harness in Microsoft Copilot Studio**, which uses usage-based billing. Building, testing in Preview, evaluating, and using the agent might consume **Copilot Credits**. Review the [Copilot Credits billing overview](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/billing-credit-overview) before you begin.
+**GitHub Copilot harness billing**: This mission uses the **GitHub Copilot harness in Microsoft Copilot Studio**, which uses usage-based billing. Building, testing in Preview, evaluating, and using the agent might consume **Copilot Credits**. Review the [Copilot Credits billing overview](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/billing-credit-overview) before you begin.
 </div>
 
 ## 🧪 Lab 1.1 - Set Up the MCP Server
@@ -73,9 +72,9 @@ There are a couple of steps that you need to do for both:
 
 1. Download the Jokes MCP Server
 
-    Download link: [Download Jokes MCP Server](https://download-directory.github.io/?url=https://github.com/microsoft/agent-academy/tree/main/docs/special-ops/mcs-mcp/source&filename=jokes-mcp-server)
+    Download [`jokes-mcp-server.zip`](https://download-directory.github.io/?url=https://github.com/microsoft/agent-academy/tree/main/docs/special-ops/mcs-mcp/source&filename=jokes-mcp-server).
 
-1. Unpack the zip-file
+1. Extract `jokes-mcp-server.zip` into a folder named `jokes-mcp-server`. Keep all subfolders and configuration files together.
 
 1. Open Visual Studio Code and open the unpacked folder
 
@@ -216,8 +215,9 @@ To use the Jokes MCP Server in Microsoft Copilot Studio, you need to create an a
 
     <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-mcs-mcp/newagent.png' | relative_url }}" alt="New agent" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>New agent</figcaption></figure>
 
-    > [!NOTE]
-    > This will start creating your agent, usually within 10 seconds your agent will be visible.
+    <div class="info-box note" markdown="1">
+    **Note**: This will start creating your agent, usually within 10 seconds your agent will be visible.
+    </div>
 
 1. Now you'll be able to change the name to **Jokester**
 
@@ -289,10 +289,11 @@ To use the Jokes MCP Server in Microsoft Copilot Studio, you need to create an a
 
     <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-mcs-mcp/create-connection-mcp-create-add.png' | relative_url }}" alt="Add MCP Server to agent" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Add MCP Server to agent</figcaption></figure>
 
-    > [!TIP]
-    > This will add your MCP server to the agent.
-    >
-    > <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-mcs-mcp/tools-mcp-server.png' | relative_url }}" alt="MCP Server Tools" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>MCP Server Tools</figcaption></figure>
+    <div class="info-box note" markdown="1">
+    **Tip**: This will add your MCP server to the agent.
+
+    <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-mcs-mcp/tools-mcp-server.png' | relative_url }}" alt="MCP Server Tools" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>MCP Server Tools</figcaption></figure>
+    </div>
 
 1. Switch from *Build mode* to *Preview mode* by selecting **Preview** in the top middle.
 

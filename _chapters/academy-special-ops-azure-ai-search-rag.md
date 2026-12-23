@@ -7,6 +7,7 @@ description: "Azure AI Search 벡터 검색으로 RAG를 구성해 Copilot Studi
 order: 999
 category: "academy-labs"
 parent: "aspecialops"
+source_sha: "bd657f0b6a7b2954a88215a94aff73e74750c3d7"
 source_url: "https://microsoft.github.io/agent-academy/special-ops/azure-ai-search-rag/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"
