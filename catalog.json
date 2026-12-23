@@ -13,8 +13,8 @@ layout: null
     "date":{{ doc.date | date: '%Y-%m-%d' | jsonify }}, "updated":{{ doc.updated | date: '%Y-%m-%d' | jsonify }},
     "category":{{ doc.category | jsonify }}, "tags":{% if doc.tags %}{{ doc.tags | jsonify }}{% else %}[]{% endif %},
     "topics":{{ topics | jsonify }}, "products":{{ products | jsonify }}, "origin":{{ origin | jsonify }},
-    "space":{{ space | jsonify }}, "parent":{{ doc.parent | jsonify }}, "landing":{% if doc.is_parent %}true{% else %}false{% endif %},
-    "rank":{{ series.rank | jsonify }}, "order":{{ doc.order | jsonify }}, "author":{{ doc.source_author | default: doc.author | jsonify }}
+    "space":{{ space | jsonify }}, "parent":{{ course_id | jsonify }}, "landing":{% if doc.is_parent %}true{% else %}false{% endif %},
+    "rank":{{ series.rank | default: group.rank | jsonify }}, "order":{{ doc.order | jsonify }}, "author":{{ doc.source_author | default: doc.author | jsonify }}
   }{% unless forloop.last %},{% endunless %}
 {% endfor %}
 ]

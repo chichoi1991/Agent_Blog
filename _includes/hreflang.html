@@ -7,9 +7,11 @@
   {% include resolve.html pool=other_pages key=content_key %}
 {% endif %}
 {% assign alternate = resolved %}
+{% assign public_url = page.url | absolute_url %}
+<link rel="canonical" href="{{ public_url | escape }}">
 {% if alternate %}
   <link rel="alternate" hreflang="{{ other_lang }}" href="{{ alternate.url | absolute_url | escape }}">
   <link rel="alternate" hreflang="{{ lang }}" href="{{ page.url | absolute_url | escape }}">
+  {% if lang == 'ko' %}{% assign primary = page %}{% else %}{% assign primary = alternate %}{% endif %}
+  <link rel="alternate" hreflang="x-default" href="{{ primary.url | absolute_url | escape }}">
 {% endif %}
-<link rel="stylesheet" href="{{ '/assets/css/magazine.css' | relative_url }}">
-<script type="module" src="{{ '/assets/js/blog.js' | relative_url }}"></script>

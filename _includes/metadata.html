@@ -1,0 +1,47 @@
+{% include hreflang.html %}
+{% assign headline = page.title | default: t[content_key] | default: t.all %}
+{% if content_key == 'home' %}{% assign headline = t.seo.home %}{% endif %}
+{% assign description = page.description | default: t.seo[content_key] %}
+{% unless description %}
+  {% capture description %}{{ headline }} — {{ t.seo.resource }}{% endcapture %}
+{% endunless %}
+{% if content_key == 'home' %}{% assign description = t.site_desc %}{% endif %}
+{% assign description = description | strip_html | normalize_whitespace | truncate: 200 | escape_once %}
+{% assign title = headline | append: ' | ' | append: site.title | escape_once %}
+{% assign image_path = '/assets/share.png' %}
+{% assign image_alt = t.seo.image_alt %}
+{% if page.image %}
+  {% assign image_root = page.image | slice: 0, 8 %}
+  {% assign extension = page.image | split: '.' | last | downcase %}
+  {% assign formats = 'jpg,jpeg,png' | split: ',' %}
+  {% if image_root == '/assets/' and formats contains extension %}
+    {% assign image_path = page.image %}
+    {% assign image_alt = page.image_alt | default: headline %}
+  {% endif %}
+{% elsif content_key == 'platform-advisor.html' %}
+  {% assign image_path = '/agent-resources/platform-advisor/images/og-image.png' %}
+  {% assign image_alt = t.seo.advisor_alt %}
+{% endif %}
+{% assign image_url = image_path | absolute_url | escape %}
+<title>{{ title }}</title>
+<meta name="description" content="{{ description }}">
+{% if page.url contains '/assets/' %}<meta name="robots" content="noindex">{% endif %}
+<meta property="og:site_name" content="{{ site.title | escape }}">
+<meta property="og:type" content="{% if page.collection %}article{% else %}website{% endif %}">
+<meta property="og:locale" content="{{ t.locale }}">
+{% if alternate %}<meta property="og:locale:alternate" content="{{ site.data.i18n[other_lang].locale }}">{% endif %}
+<meta property="og:url" content="{{ public_url | escape }}">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:image" content="{{ image_url }}">
+<meta property="og:image:alt" content="{{ image_alt | escape_once }}">
+{% if image_path == '/assets/share.png' or content_key == 'platform-advisor.html' %}
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+{% endif %}
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ title }}">
+<meta name="twitter:description" content="{{ description }}">
+<meta name="twitter:image" content="{{ image_url }}">
+<meta name="twitter:image:alt" content="{{ image_alt | escape_once }}">

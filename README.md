@@ -47,20 +47,36 @@ PR 에서는 `.github/workflows/i18n-parity.yml` 이 자동으로 돈다.
 
 `_data/navigation.yml`의 배열 순서대로 카드와 필터를 표시한다. `hidden: true`는 메뉴에서만 숨긴다.
 기존 글은 `_data/classification.yml`에서 ID·시리즈·카테고리 순으로 조회하며 새 글의
-`topics: [tips, architecture]`, `products: [studio, azure]`가 우선한다. `workshop`은 일반 피드에서
-제외하고 `parent`, `is_parent`, `order`로 묶는다. `column`은 `category: article`, `author: chichoi`,
-`origin: author`인 직접 작성 글에만 허용한다. 제품은 비워도 된다.
+`topics: [tips, architecture]`, `products: [studio, azure]`를 우선한다. 단, 출처와 공간은 다음 기준을 적용한다.
+
+- `category: catblog`는 기존·신규 모두 `catblog` 주제만 사용한다. 제품 검색과 원문 출처는 유지한다.
+- `workshop`은 일반 피드에서 제외하고 `parent`, `is_parent`, `order`로 묶는다. Academy 과정·랩은 항상 워크샵이다.
+- 일반 주제와 홈 최신 글에는 `category: article`, `author: chichoi`, `origin: author`를 갖춘 직접 작성 글과
+  관리 근거를 확인한 `origin: managed` 매핑, 편집자가 ID별로 승인한 `editorial: true` 항목만 포함한다.
+  편집 승인으로 저자를 추정하지 않는다. `column`은 직접 작성 글만 허용하고 제품은 생략 가능하다.
+- 출처가 비어 있다고 직접 작성으로 간주하지 않는다. 미확정 글의 기존 원고와 분류는 유지하되
+  확인 전까지 일반 주제에는 노출하지 않는다. 전체 글과 통합 검색, 제품별 탐색에서는 찾을 수 있다.
 
 워크샵 목록은 검색어(`q`)와 제품 하나(`products`)만 유지한다. 과정 대표 글과 독립 랩의 `products`로
 제품 버튼과 카드 태그를 표시한다. 검색은 과정의 개별 단계 본문까지 포함하고 단계 수와 이동은 상세에서 제공한다.
+`guide` 카테고리는 별도 랜딩을 복제하지 않고 기존 0장을 시작점으로 삼아 0~8장을 한 과정으로 묶는다.
 
 한영 `catalog.json`은 ID, 실제 URL, 분류와 제목을 제공하며 본문 검색 시에만 언어별 `search.json`을 읽는다.
 같은 축의 여러 값은 OR, 서로 다른 축은 AND로 적용한다. `release_url`에는 공개 GitHub Releases 링크를 사용한다.
 Word·Markdown 원고 준비와 Copilot 영문 사전 번역은 [blog-publish Skill](.github/skills/blog-publish/SKILL.md)을 따른다.
 
+### 검색 엔진과 공유 카드
+
+`_config.yml`의 `url`은 공개 호스트, `baseurl`은 프로젝트 경로다. `_includes/metadata.html`은 게시 언어별
+실제 주소를 canonical·OG에 사용하고, `hreflang`은 실제로 짝이 있는 페이지만 연결한다. 외부 원문의
+`source_url`·`canonical_url`은 출처 메타데이터로 보존한다. 공유 이미지는 `image: "/assets/…"`에 지정한
+PNG/JPEG를 우선하며 없으면 `assets/share.png`(1200×630)를 사용한다. `sitemap.xml`은 JSON 검색 데이터,
+자료 폴더 안내문과 `sitemap: false` 페이지를 제외한다.
+
 ### 조회수와 인기 게시물 (기본 비활성)
 
-현재 `_config.yml`의 `goatcounter_code`는 빈 값이다. 로컬과 미리보기에는 추적 요청을 보내지 않는다.
+`_config.yml`의 `goatcounter_code`는 기본값이 빈 문자열이며 `goatcounter_enabled: false`로 수집을 차단한다.
+코드를 입력해도 이 스위치를 켜기 전까지는 집계 요청을 보내지 않는다. 로컬·미리보기는 수집하지 않는다.
 공개 통계가 없으면 홈에는 안내만 표시하고 글에는 조회수를 표시하지 않는다. 실제 활성화는 별도 승인 후 진행한다.
 
 1. [GoatCounter](https://www.goatcounter.com/) 전용 사이트를 준비한다. 공개 사이트 코드만 `_config.yml`의
@@ -71,12 +87,14 @@ Word·Markdown 원고 준비와 Copilot 영문 사전 번역은 [blog-publish Sk
    차단기·봇 필터링·수집 시작일에 따라 실제 열람 횟수와 다를 수 있다.
 2. 통계 읽기 권한만 있는 [API 키](https://www.goatcounter.com/help/api)를 GitHub Actions **Secret**
    `GOATCOUNTER_TOKEN`으로만 등록한다. 기본 브랜치가 Actions 봇의 통계 파일 갱신을 허용하는지 확인한다.
-   사용자 승인을 받아 운영 사이트에 반영한 뒤 Actions **Variable** `GOATCOUNTER_ENABLED=true`로 일일 갱신을 켠다.
+   계정·키를 준비하고 사용자 승인을 받은 후에만 `goatcounter_enabled: true`로 운영 사이트에 반영한다.
+   글 하단의 한영 방문 통계 안내와 수집 범위를 확인한 뒤 Actions **Variable** `GOATCOUNTER_ENABLED=true`로 일일 갱신을 켠다.
 3. `Refresh article pageviews`는 매일 00:17 UTC(09:17 KST) 또는 수동 실행 시 전용 경로의 누적 통계를 조회한다.
    2026-01-01 이후 조회를 한영 ID별로 합산해 `_data/pageviews.json` 하나만 교체하고 기존 Pages 워크플로를 호출한다.
    각 본문에 집계일과 해당 ID의 합계를 표시한다. 홈은 실습을 제외하고 실측치가 있는 글을 최대 3개 표시한다.
    조회 실패·응답 누락·누적값 감소 시 이전 파일을 보존하며 보존 기간 변경이나 초기화는 별도 검토한다.
-   일일 작업 중단은 변수를 끄고, 수집 중단은 공개 코드를 비우고 다시 빌드한다.
+   첫 갱신에서 같은 글의 `/blog/ko/{content_id}`, `/blog/en/{content_id}` 합계와 홈 순위·상세 집계일을 대조한다.
+   일일 작업 중단은 변수를 끄고, 수집 중단은 `goatcounter_enabled: false`로 다시 빌드한다.
 
 ### 이미지 경로와 공개 접근
 
@@ -101,8 +119,8 @@ Pages 배포는 이미지 검사가 통과해야 진행된다. 파일명 대소�
 ### UI 문자열
 
 레이아웃·인클루드의 화면 문구는 `_data/i18n.yml` 의 `ko` / `en` 사전에서 가져온다.
-새 문구를 추가할 때는 반드시 양쪽에 모두 넣는다. 사이드바 섹션 제목은 `_config.yml` 의
-`nav_sections[].title_en` 을 쓴다.
+새 문구를 추가할 때는 반드시 양쪽에 모두 넣는다. 사이트맵은 `_includes/footer.html`에서
+현재 언어의 기존 페이지를 참조하며 리소스와 글도 동일한 헤더와 푸터를 사용한다.
 
 ## 자동 동기화 파이프라인
 

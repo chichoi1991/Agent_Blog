@@ -7,8 +7,8 @@ export async function snapshot(getPage, previous, asOf) {
   const seen = new Set();
   const counts = new Map();
   for (;;) {
-    const {hits, more} = await getPage([...seen]);
-    if (!Array.isArray(hits) || typeof more !== 'boolean' || (more && !hits.length)) {
+    const {hits, more, error, errors} = await getPage([...seen]);
+    if (error || errors || !Array.isArray(hits) || typeof more !== 'boolean' || (more && !hits.length)) {
       throw Error('Incomplete GoatCounter result');
     }
     for (const hit of hits) {
@@ -16,7 +16,11 @@ export async function snapshot(getPage, previous, asOf) {
           !Number.isSafeInteger(hit.count) || hit.count < 0) throw Error('Invalid or repeated GoatCounter row');
       seen.add(hit.path_id);
       const id = /^\/blog\/(?:ko|en)\/([A-Za-z0-9][A-Za-z0-9_.-]*)\/?$/.exec(hit.path)?.[1];
-      if (!hit.event && id && hit.count) counts.set(id, (counts.get(id) || 0) + hit.count);
+      if (!hit.event && id && hit.count) {
+        const total = (counts.get(id) || 0) + hit.count;
+        if (!Number.isSafeInteger(total)) throw Error(`Invalid pageview total for ${id}`);
+        counts.set(id, total);
+      }
     }
     if (!more) break;
   }
@@ -24,6 +28,7 @@ export async function snapshot(getPage, previous, asOf) {
     if (!(counts.get(id) >= count)) throw Error(`Incomplete cumulative views for ${id}; keeping previous data`);
   }
   if (!counts.size) return previous;
+  if (previous.as_of && asOf < previous.as_of) throw Error('Older snapshot; keeping previous data');
   const ranking = [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a) || a.localeCompare(b));
   return {as_of: asOf, counts: Object.fromEntries(ranking.map(id => [id, counts.get(id)])), ranking};
 }

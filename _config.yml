@@ -1,7 +1,7 @@
 title: "chichoi Tech Blog"
 description: "Microsoft Copilot 에이전트 생태계 — 실무 가이드, 핸즈온 워크샵, 기술 업데이트를 한곳에서"
 baseurl: "/Agent_Blog"
-url: ""
+url: "https://chichoi1991.github.io"
 markdown: kramdown
 kramdown:
   input: GFM
@@ -11,8 +11,9 @@ plugins:
 # 기본 언어. 프론트매터에 lang 이 없으면 이 값으로 간주한다.
 default_lang: ko
 
-# 공개 사이트 코드만 입력. 빈 값에서는 방문 집계와 통계 갱신 모두 비활성.
+# 공개 코드 등록만으로는 수집하지 않는다. 계정·통계 읽기 권한 준비 후 별도 활성화.
 goatcounter_code: ""
+goatcounter_enabled: false
 
 collections:
   # 한국어 본문(기본). URL: /chapters/:name/

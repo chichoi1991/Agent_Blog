@@ -15,13 +15,6 @@
         {% endfor %}
         </fieldset>
       {% endfor %}
-      {% unless content_key == 'column' %}
-        <fieldset><legend>{{ b.origin }}</legend>
-        {% for source in b.origins %}
-          <label><input type="checkbox" name="origin" value="{{ source[0] }}">{{ source[1] }}</label>
-        {% endfor %}
-        </fieldset>
-      {% endunless %}
       <div class="fields">
         <label>{{ b.language }}<select name="language"><option value="">KO + EN</option><option value="ko">KO</option><option value="en">EN</option></select></label>
         <label>{{ b.tag }}<select name="tag"><option value="">—</option></select></label>

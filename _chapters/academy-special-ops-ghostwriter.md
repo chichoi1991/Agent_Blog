@@ -1,5 +1,6 @@
 ---
 layout: "chapter"
+date: 2026-07-27
 title: "✍️ Operation Ghostwriter: Skills로 만드는 마케팅 콘텐츠 에이전트"
 short_title: "Operation Ghostwriter"
 description: "하나의 거대한 지시 블록 대신 Skills를 활용해 마케팅 콘텐츠 에이전트를 모던 방식으로 구축하는 Special Ops 랩입니다."

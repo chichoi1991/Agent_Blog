@@ -1,6 +1,7 @@
 ---
 layout: "chapter"
 lang: en
+date: 2026-07-27
 title: "🔐 Connect to a secured MCP server with OAuth 2.0"
 short_title: "OAuth 2.0 MCP Server"
 description: "Practice connecting an MCP server protected with OAuth 2.0 authentication to a Microsoft Copilot Studio agent."

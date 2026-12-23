@@ -1,5 +1,9 @@
 {%- assign lang = page.lang | default: site.default_lang -%}
 {%- assign t = site.data.i18n[lang] -%}
+{%- assign count_views = false -%}
+{%- if jekyll.environment == 'production' and site.goatcounter_enabled == true and site.goatcounter_code and site.goatcounter_code != '' -%}
+  {%- assign count_views = true -%}
+{%- endif -%}
 {%- assign local_pages = site.pages | where: 'lang', lang -%}
 {%- assign home = local_pages | where: 'content_id', 'home' | first -%}
 {%- assign archive = local_pages | where: 'content_id', 'posts' | first -%}

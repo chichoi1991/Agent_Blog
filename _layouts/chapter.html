@@ -6,11 +6,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ page.title | escape }} | {{ site.title }}</title>
+  {% include metadata.html %}
   <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
-  {% include hreflang.html %}
+  <link rel="stylesheet" href="{{ '/assets/css/magazine.css' | relative_url }}">
+  <script type="module" src="{{ '/assets/js/blog.js' | relative_url }}"></script>
 </head>
 <body class="lang-{{ lang }}">
   {% include header.html %}
@@ -21,7 +22,10 @@
         <article class="chapter-article">
           <div class="chapter-header">
             {% include classify.html doc=page %}
-            {% if page.parent %}
+            {% if page.category == 'guide' %}
+              {% assign siblings = chapters | where: 'category', 'guide' | sort: 'order' %}
+              {% assign parent_page = siblings.first %}
+            {% elsif page.parent %}
               {% assign siblings = chapters | where: "parent", page.parent | where_exp: "item", "item.is_parent != true" | sort: "order" %}
               {% assign parent_page = chapters | where: "parent", page.parent | where: "is_parent", true | first %}
               {% if page.category == 'academy-courses' %}
@@ -56,7 +60,7 @@
               {% elsif page.category == 'newcslab' %}
                 <span class="chapter-badge newcs">{{ t.badge.newcslab }}</span>
               {% elsif page.category == 'guide' %}
-                <span class="chapter-badge">{{ t.badge.guide }} {{ page.order }}</span>
+                <span class="chapter-badge">{{ t.badge.guide }}{% if lang == 'ko' %}{{ page.order }}장{% else %} {{ page.order }}{% endif %}</span>
               {% elsif page.category == 'workshop' and page.is_parent %}
                 <span class="chapter-badge workshop">{{ t.badge.workshop }}</span>
               {% elsif page.category == 'workshop' and page.parent %}
@@ -89,7 +93,7 @@
             {% if site.data.pageviews.as_of and site.data.pageviews.counts[cid] %}
               <div class="view-count">{{ t.views }} {{ site.data.pageviews.counts[cid] }} · {{ t.as_of }} {{ site.data.pageviews.as_of }} UTC</div>
             {% endif %}
-            {% if jekyll.environment == 'production' and site.goatcounter_code != '' and site.goatcounter_code %}
+            {% if count_views %}
               <script type="module" src="{{ '/assets/js/views.js' | relative_url }}" data-counter="{{ site.goatcounter_code | escape }}"></script>
             {% endif %}
             {% if page.description %}
@@ -103,6 +107,16 @@
             {% if page.release_url %}<a class="reader-link" href="{{ page.release_url | escape }}">{{ t.download }} ↗</a>{% endif %}
             {% if space == 'workshop' and page.category != 'academy-labs' and parent_page and siblings.size > 0 %}
               {% include course-nav.html %}
+            {% elsif space == 'article' and parent_page and siblings.size > 0 %}
+              <details class="step-picker">
+                <summary>{{ parent_page.short_title | escape }}</summary>
+                <a href="{{ parent_page.url | relative_url }}">{{ t.browse.overview }}</a>
+                <ol>
+                  {% for item in siblings %}
+                    <li><a href="{{ item.url | relative_url }}">{{ item.short_title | default: item.title | escape }}</a></li>
+                  {% endfor %}
+                </ol>
+              </details>
             {% endif %}
             <details class="article-toc" id="toc-widget" hidden>
               <summary>{{ t.toc }}</summary>
@@ -115,9 +129,9 @@
           </div>
 
           <nav class="chapter-pagination">
-            {% if page.category == 'academy-labs' or space == 'workshop' and page.parent == nil %}
+            {% if page.category == 'academy-labs' or space == 'workshop' and course_id == nil %}
               <a class="back-to-workshops" href="{{ workshops.url | relative_url }}">← {{ t.workshops }}</a>
-            {% elsif page.parent %}
+            {% elsif course_id %}
               {%- comment -%} Workshop sub-page: navigate within same parent group {%- endcomment -%}
               {% if page.is_parent %}
                 <div></div>
@@ -136,6 +150,8 @@
                         <span class="pagination-direction">{{ t.prev }}</span>
                         <span class="pagination-title">{{ siblings[prev_index].short_title }}</span>
                       </a>
+                    {% elsif page.category == 'guide' %}
+                      <a class="back-to-workshops" href="{{ workshops.url | relative_url }}">← {{ t.workshops }}</a>
                     {% else %}
                       <a href="{{ parent_page.url | relative_url }}" class="pagination-link prev">
                         <span class="pagination-direction">{{ t.overview }}</span>
@@ -148,6 +164,8 @@
                         <span class="pagination-direction">{{ t.next }}</span>
                         <span class="pagination-title">{{ siblings[next_index].short_title }}</span>
                       </a>
+                    {% elsif page.category == 'guide' %}
+                      <a class="back-to-workshops" href="{{ workshops.url | relative_url }}">{{ t.workshops }} →</a>
                     {% else %}
                       <a href="{{ parent_page.url | relative_url }}" class="pagination-link next">
                         <span class="pagination-direction">{{ t.back_to_overview }}</span>
@@ -185,12 +203,10 @@
           <section class="related" hidden><h2>{{ t.related }}</h2></section>
         </article>
       </div>
-      <footer class="site-footer">
-        <p>© {{ site.title }}</p>
-      </footer>
     </main>
 
   </div>
+  {% include footer.html %}
 
   <script>
     const I18N = {

@@ -1,10 +1,10 @@
 ---
 layout: chapter
 lang: en
-date: 2026-04-08
+date: 2026-04-23
 title: "Configure basic Instructions"
 short_title: "Instructions"
-description: "Fundamentals #3: Technical document support agent - Configure basic Instructions"
+description: "[Renewal] Explore the basic features of Copilot Studio - Create an agent and configure its basic instructions"
 order: 2
 category: workshop
 parent: "ws5"

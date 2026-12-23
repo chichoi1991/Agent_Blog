@@ -20,11 +20,6 @@
         {% endif %}
       {% endfor %}
     </div>
-    {% unless page.magazine or page.collection %}
-      <button class="mobile-menu-btn" aria-label="{{ t.menu_aria }}" aria-controls="sidebar" aria-expanded="false">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 5H21M3 12H21M3 19H21" stroke="currentColor" stroke-width="2"/></svg>
-      </button>
-    {% endunless %}
   </div>
 </header>
 <div class="language-notice" role="status" hidden>

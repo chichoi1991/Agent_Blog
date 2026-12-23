@@ -1,6 +1,7 @@
 ---
 layout: "chapter"
 lang: en
+date: 2026-07-27
 title: "✍️ Operation Ghostwriter: Build a Marketing Content Agent with Skills"
 short_title: "Operation Ghostwriter"
 description: "A Special Ops lab for building a modern marketing content agent with Skills instead of one giant instruction block."

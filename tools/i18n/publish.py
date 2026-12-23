@@ -86,6 +86,8 @@ def classification(meta, nav):
         require(meta.get("category") == "article" and meta.get("author") == "chichoi"
                 and meta.get("origin") == "author" and not meta.get("source_url") and not meta.get("source_blog")
                 and "workshop" not in meta["topics"], "Only original chichoi articles can be columns")
+    if meta.get("category") == "article":
+        require("catblog" not in meta.get("topics", []), "CAT is reserved for the CAT publishing pipeline")
     if "release_url" in meta:
         require(RELEASE.fullmatch(meta["release_url"]), "Expected a GitHub Releases link")
 

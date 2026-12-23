@@ -4,7 +4,7 @@ import {pairDocuments, search, groupHits, workshopParams} from '../../assets/js/
 import {snapshot} from './pageviews.mjs';
 
 const post = {lang:'ko', id:'hooks', url:'/ko/a/', title:'기능 소개', tags:['테스트'], topics:['features','tips'],
-  products:['studio'], origin:'cat', body:'에이전트 실행', date:'2026-09-01', space:'article'};
+  products:['studio'], origin:'author', body:'에이전트 실행', date:'2026-09-01', space:'article'};
 const english = {...post, lang:'en', title:'Hooks', url:'/en/b/', tags:['events'], body:'Before a request is sent'};
 const original = {...post, id:'essay', url:'/ko/c/', origin:'author', tags:[], topics:['column'],
   products:[], author:'chichoi', body:'Hooks', date:'2026-10-01'};
@@ -20,8 +20,9 @@ test('workshops retain only a query and one available product, never hidden arti
 });
 
 test('OR within a facet, AND between facets, one URL per ID', () => {
-  assert.deepEqual(find('topics=tips&topics=features&products=azure&products=studio&origin=cat').map(d => d.id), ['hooks']);
-  assert.equal(find('topics=tips&origin=author').length, 0);
+  assert.deepEqual(find('topics=tips&topics=features&products=azure&products=studio').map(d => d.id), ['hooks']);
+  assert.equal(find('topics=tips&products=azure').length, 0);
+  assert.equal(find('topics=tips&origin=cat').length, 1);
   assert.equal(find('q=events&language=en')[0].url, '/en/b/');
   assert.equal(find('q=events&language=ko').length, 0);
   assert.equal(find('q=events')[0].url, post.url);
@@ -49,6 +50,16 @@ test('workshop steps are ordered and grouped, standalone labs remain separate, m
   assert.equal(groupHits(results('q=MCP', 'posts'), labs, false)[0].main.id, 'two');
 });
 
+test('the practical guide opens at chapter zero and keeps all nine lessons in a single course', () => {
+  const guide = Array.from({length:9}, (_, order) => ({...post, id:`ch${order}`, parent:'studio-guide',
+    order, space:'workshop', topics:['workshop'], category:'guide'})).reverse();
+  const [course, extra] = groupHits(guide, guide, true);
+  assert.equal(extra, undefined);
+  assert.equal(course.main.id, 'ch0');
+  assert.deepEqual(course.steps.map(d => d.order), [0,1,2,3,4,5,6,7,8]);
+  assert.equal(groupHits([{...guide[0],score:1}], guide, false)[0].main.id, 'ch8');
+});
+
 test('pageviews merge editions across pages, never add a previous snapshot or count events', async () => {
   const previous = {as_of: '2026-10-01', counts: {one: 2}};
   const read = async excluded => {
@@ -74,4 +85,14 @@ test('pageview import rejects partial pages, regressions and repeated IDs withou
     await assert.rejects(snapshot(async () => page, previous, '2026-10-02'));
   }
   assert.deepEqual(previous, {counts:{one:9}});
+});
+
+test('an empty first report creates no ranking, and stale or overflowing reports fail closed', async () => {
+  const empty = {as_of:null, counts:{}};
+  const report = (...hits) => async () => ({hits, more:false});
+  assert.deepEqual(await snapshot(report(), empty, '2026-12-23'), empty);
+  const ko = {path_id:1, path:'/blog/ko/post', count:Number.MAX_SAFE_INTEGER};
+  const en = {path_id:2, path:'/blog/en/post', count:1};
+  await assert.rejects(snapshot(report(ko, en), empty, '2026-12-23'), /Invalid pageview total/);
+  await assert.rejects(snapshot(report(en), {as_of:'2026-12-23', counts:{post:1}}, '2026-12-22'), /Older snapshot/);
 });

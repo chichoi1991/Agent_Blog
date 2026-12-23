@@ -2,6 +2,7 @@
 # lang 은 page.lang(기본 'ko')로 결정된다. 새 문자열을 추가할 때는 ko/en 양쪽에 모두 넣을 것.
 
 ko:
+  directory: 사이트맵
   skip: 본문 바로가기
   hero: 어떤 주제를 찾고 계세요?
   lead: Microsoft 365와 AI 에이전트를 실무에 적용한 경험을 공유합니다.
@@ -22,6 +23,12 @@ ko:
   pending_views: 조회수가 집계되면 인기 게시물이 표시됩니다.
   views: 누적 조회수
   as_of: 집계일
+  stats:
+    heading: 방문 통계 안내
+    inactive: 현재 이 블로그는 GoatCounter로 조회수를 수집하지 않습니다.
+    active: 이 블로그는 인기 게시물을 선정하기 위해 글을 열 때 GoatCounter에 글 ID와 언어를 보냅니다. 서비스는 요청 처리 과정에서 IP 주소와 브라우저 정보를 받습니다.
+    privacy: 검색어, 이전 페이지 주소, 글 제목은 보내지 않습니다. 브라우저에서 추적 방지 신호(DNT 또는 GPC)를 보내면 집계하지 않습니다.
+    summary: 한영판의 누적 조회수를 합산해 하루 한 번 갱신합니다. 순방문자 수가 아니며, 실습은 인기 게시물에서 제외합니다.
   topics: 주제별 탐색
   products: 제품별 탐색
   original: 원문 보기
@@ -33,12 +40,13 @@ ko:
   copy_failed: 복사 실패
   updated: 수정일
   browse:
+    guide: Copilot Studio 실무 가이드
+    guide_intro: 0~8장 · 기본 개념부터 에이전트 설계, 시스템 연동, 배포와 운영까지
     search: 통합 검색
     query: 글 제목이나 키워드로 검색
     topics: 주제
     products: 제품
-    origin: 출처
-    origins: {cat: CAT 번역, academy: Agent Academy, author: 직접 작성, external: 외부 원문}
+    origins: {cat: CAT 번역, academy: Agent Academy, author: 직접 작성, managed: 블로그 기획 연재, external: 외부 자료}
     language: 언어
     tag: 태그
     from: 시작일
@@ -63,6 +71,22 @@ ko:
     match: 일치하는 내용
     overview: 개요
   html_lang: "ko"
+  locale: ko_KR
+  seo:
+    home: Microsoft 365와 AI 에이전트 실무 가이드
+    posts: Microsoft 365, Copilot Studio, Azure 관련 글을 주제와 제품별로 찾아보세요. 한국어와 영어 본문을 함께 검색할 수 있습니다.
+    workshops: Copilot Studio, Microsoft 365 Copilot, Copilot Cowork 실습 과정과 독립 랩을 제품별로 찾아보세요.
+    column: 기술 행사와 뉴스, 새 기능과 시장의 변화를 바라보는 chichoi의 칼럼입니다.
+    catblog: Microsoft Copilot Studio CAT 팀의 The Custom Engine 기술 글을 한국어로 읽어보세요.
+    updates.html: Microsoft 365와 AI 에이전트의 새 기능, 설정 방법과 기술 변경 사항을 확인하세요.
+    m365.html: Microsoft 365의 SharePoint Framework와 Work IQ를 다루는 가이드와 실습을 모았습니다.
+    scout.html: Microsoft Scout를 업무에 맞게 설정하고 AI 비서로 활용하는 방법을 소개합니다.
+    resources.html: AI 에이전트 개발에 참고할 공식 문서와 교육 사이트를 한곳에서 찾아보세요.
+    agent-resources.html: Microsoft의 에이전트 개발 도구와 플랫폼별 문서, 학습 자료를 비교해 보세요.
+    platform-advisor.html: 만들려는 에이전트와 업무 환경에 관한 질문에 답하고 적합한 Microsoft 플랫폼을 찾아보세요.
+    resource: 공식 문서, 시작 가이드와 학습 자료를 한곳에서 확인하세요.
+    image_alt: 보라색과 민트색 레이어 위에 별이 빛나는 chichoi Tech Blog
+    advisor_alt: 여섯 가지 Microsoft 에이전트 플랫폼을 비교하는 Agent Platform Advisor 시작 화면
   site_desc: "Microsoft Copilot 에이전트 생태계 — 기술 업데이트·번역·핸즈온을 한곳에서"
 
   # 헤더
@@ -107,7 +131,7 @@ ko:
     newcs_step: "New · Step"
     newcslab: "New Copilot Studio · Lab"
     newcslab_step: "New Lab · Step"
-    guide: "Guide · Chapter"
+    guide: "실무 가이드 · 제"
     workshop: "Workshop"
     workshop_step: "Workshop · Step"
     cowork_lab: "Cowork 실습"
@@ -145,6 +169,7 @@ ko:
     scout: "Microsoft Scout"
 
 en:
+  directory: Site map
   skip: Skip to content
   hero: What are you looking for?
   lead: Field notes on using Microsoft 365 and AI agents at work.
@@ -165,6 +190,12 @@ en:
   pending_views: Popular posts will appear once views have been recorded.
   views: Total views
   as_of: As of
+  stats:
+    heading: Visitor statistics
+    inactive: This blog is not currently collecting pageviews through GoatCounter.
+    active: To rank popular posts, this blog sends the post ID and language to GoatCounter when you open a post. The service receives your IP address and browser information as part of the request.
+    privacy: We do not send search terms, referring pages or post titles. We skip requests when your browser signals Do Not Track (DNT) or Global Privacy Control (GPC).
+    summary: We combine Korean and English pageviews daily. These are not unique visitors. Workshops do not appear in the popular posts ranking.
   topics: Browse by topic
   products: Browse by product
   original: Read original
@@ -176,12 +207,13 @@ en:
   copy_failed: Copy failed
   updated: Updated
   browse:
+    guide: Copilot Studio Practical Guide
+    guide_intro: Chapters 0–8 · Learn the fundamentals, design, integration, deployment and operations.
     search: Search all content
     query: Search by title or keyword
     topics: Topic
     products: Product
-    origin: Source
-    origins: {cat: CAT translation, academy: Agent Academy, author: Original posts, external: External sources}
+    origins: {cat: CAT translation, academy: Agent Academy, author: Original posts, managed: Blog series, external: External sources}
     language: Language
     tag: Tag
     from: From
@@ -206,6 +238,22 @@ en:
     match: Matched text
     overview: Overview
   html_lang: "en"
+  locale: en_US
+  seo:
+    home: Microsoft 365 and AI agents in practice
+    posts: Browse Microsoft 365, Copilot Studio and Azure articles by topic and product. Search the full text in English and Korean.
+    workshops: Find hands-on courses and standalone labs for Copilot Studio, Microsoft 365 Copilot and Copilot Cowork by product.
+    column: Personal reflections from chichoi on technology events, new capabilities and changes in the market.
+    catblog: Read technical articles from The Custom Engine by the Microsoft Copilot Studio CAT team.
+    updates.html: Explore new features, setup guides and technical updates for Microsoft 365 and AI agents.
+    m365.html: Guides and labs covering SharePoint Framework and Work IQ in Microsoft 365.
+    scout.html: Learn how to set up Microsoft Scout as an AI assistant for your daily work.
+    resources.html: Find official documentation and learning sites for building AI agents.
+    agent-resources.html: Compare Microsoft agent development tools, documentation and learning resources by platform.
+    platform-advisor.html: Answer a few questions about your scenario to find a Microsoft agent platform that fits your needs.
+    resource: Find official documentation, getting started guides and training resources.
+    image_alt: chichoi Tech Blog with a star above purple and mint layers
+    advisor_alt: Agent Platform Advisor start screen comparing six Microsoft agent platforms
   site_desc: "The Microsoft Copilot agent ecosystem — technical updates, translations, and hands-on labs in one place"
 
   # Header

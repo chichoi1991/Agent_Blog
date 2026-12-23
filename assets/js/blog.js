@@ -4,7 +4,6 @@ const mast = document.querySelector('.mast');
 const lang = document.documentElement.lang;
 const page = mast.dataset.page;
 const notice = document.querySelector('.language-notice');
-const menu = document.querySelector('.mobile-menu-btn');
 const article = document.querySelector('.chapter-body');
 const browser = document.querySelector('.browser');
 const query = document.querySelector('.query');
@@ -75,6 +74,13 @@ function languages() {
   }
 }
 
+if (browser && params.has('origin')) {
+  if (page === 'posts' && params.get('origin') === 'cat' && !params.has('topics')) params.set('topics', 'catblog');
+  params.delete('origin');
+  const url = new URL(location.href);
+  url.search = params;
+  history.replaceState(null, '', url);
+}
 languages();
 if (article && document.querySelector('.back-to-workshops')) {
   for (const a of document.querySelectorAll('.back-to-workshops, .course-nav a, .chapter-pagination a')) {
@@ -84,14 +90,6 @@ if (article && document.querySelector('.back-to-workshops')) {
     }
     a.href = url;
   }
-}
-if (menu) {
-  const sidebar = document.querySelector('.site-sidebar');
-  new MutationObserver(() => menu.setAttribute('aria-expanded', sidebar.classList.contains('open')))
-    .observe(sidebar, {attributes: true, attributeFilter: ['class']});
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && sidebar.classList.contains('open')) { menu.click(); menu.focus(); }
-  });
 }
 
 function selectTab(name) {
@@ -190,6 +188,7 @@ async function training(docs) {
   let visible = groups.filter(({main}) => !selected || main.products.includes(selected));
   if (term.value) {
     await loadBodies(workshops.flatMap(d => d.editions));
+    names.set('guide', labels.guide);
     const matches = search(workshops, new URLSearchParams({q:term.value}), 'workshops', names);
     const ids = new Set(matches.map(d => d.id));
     visible = visible.filter(({main, steps}) => [main, ...steps].some(d => ids.has(d.id)));
@@ -207,14 +206,14 @@ async function training(docs) {
     link.href = url;
     link.lang = main.lang;
     const header = element('div', null, 'training-title');
-    header.append(element('h3', main.title));
+    header.append(element('h3', main.category === 'guide' ? labels.guide : main.title));
     const tags = element('div', null, 'product-tags');
     for (const id of main.products) {
       if (names.has(id)) tags.append(element('span', names.get(id)));
     }
     if (tags.childElementCount) header.append(tags);
     link.append(header);
-    if (main.desc) link.append(element('p', main.desc));
+    if (main.desc) link.append(element('p', main.category === 'guide' ? labels.guide_intro : main.desc));
     section.querySelector('.training-list').append(link);
     section.hidden = false;
   }
@@ -233,7 +232,7 @@ async function browse(docs) {
   for (const tag of [...new Set(versions.flatMap(d => d.tags))].sort()) controls.tag.add(new Option(tag, tag));
   for (const input of form.querySelectorAll('input[type=checkbox]')) {
     input.checked = params.getAll(input.name).includes(input.value);
-    if (input.name !== 'origin') names.set(input.value, input.parentElement.textContent);
+    names.set(input.value, input.parentElement.textContent);
   }
   for (const field of form.querySelectorAll('select, input[type=date]')) {
     if (params.has(field.name)) field.value = params.get(field.name);

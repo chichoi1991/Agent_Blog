@@ -42,13 +42,13 @@
         {% if doc.parent and doc.is_parent != true %}{% continue %}{% endif %}
         {% include classify.html doc=doc %}
         {% if space == 'workshop' %}{% continue %}{% endif %}
+        {% if origin == 'cat' or topics.size == 0 %}{% continue %}{% endif %}
         {% include thumbnail.html doc=doc %}
         <a class="digest-post post-card-link" href="{{ doc.url | relative_url }}">
           {% if thumbnail %}<img class="story-image" alt="" loading="lazy" src="{{ thumbnail | escape }}" width="184" height="104">{% endif %}
           <div class="byline">
             {% for product in site.data.navigation.products %}{% if products contains product.id and product.hidden != true %}<b>{{ product[lang].name | escape }}</b>{% break %}{% endif %}{% endfor %}
             {% for topic in site.data.navigation.topics %}{% if topics contains topic.id and topic.hidden != true %}<span>{{ topic[lang].name | escape }}</span>{% break %}{% endif %}{% endfor %}
-            {% if origin == 'cat' %}<small>{{ t.browse.origins.cat }}</small>{% endif %}
             <time>{{ doc.date | date: '%Y.%m.%d' }}</time>
           </div>
           <h3 class="post-card-title">{{ doc.title | escape }}</h3>
@@ -80,8 +80,4 @@
       {% else %}<p>{{ t.as_of }} · {{ site.data.pageviews.as_of }} UTC</p>{% endif %}
     </aside>
   </div>
-  <footer class="site-footer">
-    {% assign links = 'catblog.html,agent-resources.html,resources.html' | split: ',' %}
-    {% for name in links %}{% assign link = local_pages | where: 'name', name | first %}<a href="{{ link.url | relative_url }}">{{ link.title | escape }}</a>{% endfor %}
-  </footer>
 </div>

@@ -1,0 +1,13 @@
+<footer class="frame site-footer">
+  <nav aria-label="{{ t.directory }}">
+    <a href="{{ archive.url | relative_url }}">{{ t.all }}</a>
+    <a href="{{ workshops.url | relative_url }}">{{ t.workshops }}</a>
+    {% assign footer_links = 'catblog.html,updates.html,m365.html,agent-resources.html,resources.html' | split: ',' %}
+    {% for name in footer_links %}
+      {% assign link = local_pages | where: 'name', name | first %}
+      {% if link %}<a href="{{ link.url | relative_url }}">{{ link.title | escape }}</a>{% endif %}
+    {% endfor %}
+  </nav>
+  {% include statistics.html %}
+  <p>© {{ site.title }}</p>
+</footer>

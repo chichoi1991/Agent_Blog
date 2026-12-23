@@ -32,13 +32,12 @@ export function search(docs, params, page, labels) {
   const language = params.get('language');
   const tag = params.get('tag');
   const start = params.get('from'), end = params.get('to');
-  const axes = ['topics', 'products', 'origin'].map(axis => [axis, params.getAll(axis)]);
+  const axes = ['topics', 'products'].map(axis => [axis, params.getAll(axis)]);
   const hits = [];
   for (const doc of docs) {
     if (space !== 'all' && doc.space !== space) continue;
     if (page === 'column' && !(doc.origin === 'author' && doc.author === 'chichoi' && doc.topics.includes('column'))) continue;
-    if (axes.some(([axis, values]) => values.length && !values.some(v =>
-      axis === 'origin' ? doc.origin === v : doc[axis].includes(v)))) continue;
+    if (axes.some(([axis, values]) => values.length && !values.some(v => doc[axis].includes(v)))) continue;
     if ((start && (!doc.date || doc.date < start)) || (end && (!doc.date || doc.date > end))) continue;
     const versions = doc.editions.filter(d => (!language || d.lang === language) && (!tag || d.tags.includes(tag)));
     if (!versions.length) continue;
@@ -72,6 +71,9 @@ export function search(docs, params, page, labels) {
 export function groupHits(hits, docs, expanded) {
   const groups = new Map();
   const parents = new Map(docs.filter(d => d.landing).map(d => [d.parent, d]));
+  // The guide starts at chapter 0, which is also a lesson, not a separate landing.
+  const guide = docs.find(d => d.category === 'guide' && d.order === 0 && d.parent);
+  if (guide) parents.set(guide.parent, guide);
   for (const hit of hits) {
     if (hit.category === 'academy-labs' && hit.landing) continue;
     const parent = hit.category !== 'academy-labs' && hit.parent && parents.get(hit.parent);
@@ -79,7 +81,7 @@ export function groupHits(hits, docs, expanded) {
     if (!groups.has(key)) groups.set(key, {main: expanded && parent ? parent : hit, steps: []});
     const group = groups.get(key);
     if (parent && !hit.landing) group.steps.push(hit);
-    if (hit.landing && !group.main.score && !hit.score) group.main = hit;
+    if (parent && parent.id === hit.id && !group.main.score && !hit.score) group.main = hit;
   }
   for (const group of groups.values()) group.steps.sort((a, b) => a.order - b.order);
   return [...groups.values()];

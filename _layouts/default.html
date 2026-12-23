@@ -5,58 +5,27 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ page.title | default: t[page.content_id] | default: t.all | escape }} | {{ site.title }}</title>
+  {% include metadata.html %}
   <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
-  {% include hreflang.html %}
+  <link rel="stylesheet" href="{{ '/assets/css/magazine.css' | relative_url }}">
+  <script type="module" src="{{ '/assets/js/blog.js' | relative_url }}"></script>
 </head>
 <body class="lang-{{ lang }}">
   {% include header.html %}
 
-  {% if page.magazine %}
-    <main id="main-content">
+  <main id="main-content">
+    {% if page.magazine %}
       {% case page.content_id %}
         {% when 'home' %}{% include magazine.html %}
         {% when 'workshops' %}{% include workshops.html %}
         {% else %}{% include browse.html %}
       {% endcase %}
-    </main>
-  {% else %}
-  <div class="site-wrapper">
-    {% include sidebar.html %}
-
-    <main class="site-main" id="main-content">
-      <div class="main-content">
-        {{ content }}
-      </div>
-      <footer class="site-footer">
-        <p>© {{ site.title }}</p>
-      </footer>
-    </main>
-
-    <aside class="site-aside">
-      {% include recently-updated.html %}
-    </aside>
-  </div>
-
-  <div class="mobile-overlay" id="overlay"></div>
-
-  <script>
-    const menuBtn = document.querySelector('.mobile-menu-btn');
-    const sidebar = document.getElementById('sidebar');
-    const overlay = document.getElementById('overlay');
-    if (menuBtn) {
-      menuBtn.addEventListener('click', () => {
-        sidebar.classList.toggle('open');
-        overlay.classList.toggle('open');
-      });
-      overlay.addEventListener('click', () => {
-        sidebar.classList.remove('open');
-        overlay.classList.remove('open');
-      });
-    }
-  </script>
-  {% endif %}
+    {% else %}
+      <div class="frame directory">{{ content }}</div>
+    {% endif %}
+  </main>
+  {% include footer.html %}
 </body>
 </html>

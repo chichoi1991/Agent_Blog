@@ -1,5 +1,6 @@
 ---
 layout: "chapter"
+date: 2026-07-27
 title: "🔐 OAuth 2.0으로 보안 MCP 서버 연동하기"
 short_title: "OAuth 2.0 MCP 서버"
 description: "OAuth 2.0 인증으로 보호된 MCP 서버를 Microsoft Copilot Studio 에이전트에 연결하는 방법을 실습합니다."

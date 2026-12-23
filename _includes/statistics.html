@@ -1,0 +1,10 @@
+<details class="stats-notice">
+  <summary>{{ t.stats.heading }}</summary>
+  {% if count_views %}
+    <p>{{ t.stats.active }}</p>
+    <p>{{ t.stats.privacy }}</p>
+  {% else %}
+    <p>{{ t.stats.inactive }}</p>
+  {% endif %}
+  {% if count_views or site.data.pageviews.as_of %}<p>{{ t.stats.summary }}</p>{% endif %}
+</details>

@@ -18,7 +18,7 @@ class Publication(unittest.TestCase):
         for name in ("navigation.yml", "i18n.yml"):
             shutil.copy(publish.ROOT / "_data" / name, self.root / "_data")
         (self.root / "_data/classification.yml").write_text("posts: {}\nseries: {}\n")
-        for name in ("workshops.html", "column.html"):
+        for name in ("workshops.html", "column.html", "catblog.html"):
             for prefix in ("", "en"):
                 shutil.copy(publish.ROOT / prefix / name, self.root / prefix)
         self.source = self.root / "source.md"
@@ -72,6 +72,8 @@ class Publication(unittest.TestCase):
     def test_auto_sources_cannot_be_columns(self):
         with self.assertRaisesRegex(ValueError, "Only original"):
             publish.classification({"category": "catblog", "topics": ["column"]}, publish.navigation(self.root))
+        with self.assertRaisesRegex(ValueError, "CAT is reserved"):
+            publish.classification({"category": "article", "topics": ["catblog"]}, publish.navigation(self.root))
 
     @unittest.skipUnless(shutil.which("pandoc"), "Pandoc required for local Word import")
     def test_docx(self):

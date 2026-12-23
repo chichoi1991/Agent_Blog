@@ -1,0 +1,14 @@
+---
+layout: null
+permalink: /sitemap.xml
+sitemap: false
+---
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{% assign pages = site.pages | where: 'layout', 'default' | concat: site.chapters | concat: site.chapters_en | sort: 'url' %}
+{% for item in pages %}
+  {% assign suffix = item.url | slice: -1 %}
+  {% if item.sitemap == false or item.url contains '/assets/' or suffix != '/' %}{% continue %}{% endif %}
+  <url><loc>{{ item.url | absolute_url | xml_escape }}</loc>{% if item.updated %}<lastmod>{{ item.updated | date: '%Y-%m-%d' }}</lastmod>{% endif %}</url>
+{% endfor %}
+</urlset>
