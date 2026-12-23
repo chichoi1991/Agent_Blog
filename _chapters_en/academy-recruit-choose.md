@@ -4,10 +4,11 @@ lang: en
 date: 2026-08-06
 title: "Welcome Recruit"
 short_title: "Start Recruit"
-description: "Guidance for choosing between the Standard harness and GitHub Copilot harness learning paths in the Copilot Studio Agent Academy Recruit course."
+description: "Guidance for choosing between the Standard harness and Microsoft Copilot harness learning paths in the Copilot Studio Agent Academy Recruit course."
 order: 999
 category: "academy-courses"
 parent: "arecruit"
+source_sha: "b98e5e420b09841a55d9e14ecc404d8d02df6e79"
 source_url: "https://microsoft.github.io/agent-academy/recruit/choose/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"
@@ -20,61 +21,65 @@ canonical_url: "https://microsoft.github.io/agent-academy/recruit/choose/"
 </div>
 
 <figure class="screenshot">
-  <img src="{{ '/assets/academy/recruit-choose/banner_recruit.png' | relative_url }}" alt="Copilot Studio Agent Academy Recruit banner" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">
+  <img src="{{ '/assets/academy/recruit-choose/banner_recruit.png' | relative_url }}" alt="Copilot Studio Agent Academy Recruit course banner" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')">
   <figcaption>Copilot Studio Agent Academy Recruit</figcaption>
 </figure>
 
 **Welcome, Recruit.**  
-Your mission, should you choose to accept it, is to master the art of building agents with **Microsoft Copilot Studio**.
+Your mission—should you choose to accept it—is to master the art of building agents using **Microsoft Copilot Studio**.
 
-This hands-on training is your entry point into the **world of agents**. The Recruit course has two paths, and both start from the fundamentals. Choose the path that matches the type of agent you want to build.
+This hands-on training is your entry point into the **world of agents**. Recruit comes in two paths, and both start from zero. Pick the one that matches the kind of agent you want to build.
 
-## 🧬 Who this course is for
+## 🧬 Who This Is For
 
-This course is a good fit for:
+This course is ideal for:
 
 - Makers and developers exploring **Copilot Studio**
-- IT professionals building **Microsoft 365 Copilot extensions**
-- Power Platform users who want to **level up** with intelligent agents
-- Anyone who prefers to learn by **building hands-on**
+- IT pros building **Microsoft 365 Copilot extensions**
+- Power Platform enthusiasts who want to **level up** with intelligent agents
+- Anyone who prefers to learn by **doing**
 
-## 🧭 Choose your path
+## 🧭 Choose Your Path
 
-The Recruit course lets you learn the same IT support scenario in two different ways. Choose the learning flow you want and get started.
+- **Standard harness**: [Recruit course setup](https://microsoft.github.io/agent-academy/recruit/00-course-setup/)
+- **Microsoft Copilot harness**: [Recruit course setup](https://microsoft.github.io/agent-academy/recruit-nextgen/00-course-setup/)
 
-- **Start the Standard harness path**: [Recruit (Standard)](https://microsoft.github.io/agent-academy/recruit/00-course-setup/)
-- **Start the GitHub Copilot harness path**: [Recruit (GitHub Copilot harness)](https://microsoft.github.io/agent-academy/recruit-nextgen/00-course-setup/)
+<div class="info-box note" markdown="1">
+**Harness naming update**
 
-### 🤔 Which path should you choose?
+The **Microsoft Copilot harness** was previously called the **GitHub Copilot harness**. Copilot Studio may still show the previous name while the UI update rolls out. Our [course naming note](https://microsoft.github.io/agent-academy/recruit-nextgen/#harness-naming-update) explains why instructions and screenshots may use different labels from the path selector.
+</div>
 
-Copilot Studio runs agents on a **harness**. The harness is the runtime that decides when to call the model, which components to pass in, and which tools to run. The two Recruit paths teach different harnesses.
+### 🤔 Which One Should I Pick?
 
-| | Standard harness | GitHub Copilot harness |
+Copilot Studio runs agents on a **harness**: the runtime that decides when to call the model, which components to hand it, and which tools to invoke. The two Recruit paths teach two different harnesses.
+
+| | Standard harness | Microsoft Copilot harness |
 | --- | --- | --- |
-| **What you design** | Topics, triggers, nodes, branches | Instructions, skills, tools, workflows |
-| **How the agent follows it** | Conversation paths you authored | Plans reasoned toward a goal |
+| **You design** | Topics, triggers, nodes, and branches | Instructions, skills, tools, and workflows |
+| **The agent follows** | The conversation paths you author | A plan it reasons out toward your goal |
 | **Best for** | Rule-based agents and structured, repeatable conversations | Complex, reasoning-heavy, multi-step business processes |
 | **Authoring surface** | Classic experience | **New experience** toggle in Copilot Studio |
 
 <div class="info-box note" markdown="1">
 **Tip**
 
-If you are not sure, start with the **standard harness**, which covers the broadest set of Copilot Studio capabilities, including Adaptive Cards, Power Fx, and agent flows. If you are currently creating agents in the new experience and want to learn an instruction-driven approach, start with the **GitHub Copilot harness**.
+Not sure? Start with the **standard harness** if you want the broadest coverage of Copilot Studio, including Adaptive Cards, Power Fx, and agent flows. Start with the **Microsoft Copilot harness** if you're building agents today on the new experience and want the instruction-driven approach.
 </div>
 
-Both paths use the same IT support scenario, so after you complete one path, the other will be easier to follow. You do not need to complete both paths.
+Both paths use the same IT support scenario, so completing one makes the other easier to follow. You don't need to finish both.
 
-## 🗺️ All missions
+## 🗺️ All Missions
 
-If you already know where you want to go, jump directly to the mission you want.
+Already know where you're headed? Jump straight to a mission.
 
-| # | Standard harness | GitHub Copilot harness |
+| # | Standard harness | Microsoft Copilot harness |
 | --- | --- | --- |
 | `00` | 🧰 [Course Setup](https://microsoft.github.io/agent-academy/recruit/00-course-setup/) | 🧰 [Course Setup](https://microsoft.github.io/agent-academy/recruit-nextgen/00-course-setup/) |
 | `01` | 🧠 [Introduction to Agents](https://microsoft.github.io/agent-academy/recruit/01-introduction-to-agents/) | 🧠 [Introduction to Agents](https://microsoft.github.io/agent-academy/recruit-nextgen/01-introduction-to-agents/) |
 | `02` | 🛠️ [Copilot Studio Fundamentals](https://microsoft.github.io/agent-academy/recruit/02-copilot-studio-fundamentals/) | 🛠️ [Copilot Studio Fundamentals](https://microsoft.github.io/agent-academy/recruit-nextgen/02-copilot-studio-fundamentals/) |
 | `03` | 👩‍💻 [Deploy a Declarative Agent](https://microsoft.github.io/agent-academy/recruit/03-create-a-declarative-agent-for-M365Copilot/) | 🧩 [Creating a Solution](https://microsoft.github.io/agent-academy/recruit-nextgen/03-creating-a-solution/) |
-| `04` | 🧩 [Creating a Solution](https://microsoft.github.io/agent-academy/recruit/04-creating-a-solution/) | ✍️ [Build with the GitHub Copilot Harness](https://microsoft.github.io/agent-academy/recruit-nextgen/04-build-a-custom-agent/) |
+| `04` | 🧩 [Creating a Solution](https://microsoft.github.io/agent-academy/recruit/04-creating-a-solution/) | ✍️ [Build with the Microsoft Copilot Harness](https://microsoft.github.io/agent-academy/recruit-nextgen/04-build-a-custom-agent/) |
 | `05` | 🚀 [Using a Pre-Built Agent](https://microsoft.github.io/agent-academy/recruit/05-using-prebuilt-agents/) | 🪪 [Add a Tool](https://microsoft.github.io/agent-academy/recruit-nextgen/05-add-tools/) |
 | `06` | ✍️ [Build a Custom Agent](https://microsoft.github.io/agent-academy/recruit/06-create-agent-from-conversation/) | 🧠 [Add Skills](https://microsoft.github.io/agent-academy/recruit-nextgen/06-add-skills/) |
 | `07` | 🧠 [Add a Topic with Triggers](https://microsoft.github.io/agent-academy/recruit/07-add-new-topic-with-trigger/) | 🔁 [Automate with Workflows](https://microsoft.github.io/agent-academy/recruit-nextgen/07-automate-with-workflows/) |
@@ -88,8 +93,8 @@ If you already know where you want to go, jump directly to the mission you want.
 <div class="info-box note" markdown="1">
 **Note**
 
-The missions in each path build on each other. If you are just starting, do not skip into the middle; start with `00`.
+Missions build on each other within a path. If you're starting fresh, begin at `00` rather than jumping into the middle.
 
-✅ Complete either path to earn the **Recruit** badge.  
-🔓 After that, **Operative** and **Commander** unlock.
+✅ Completing either path earns you the **Recruit** badge.<br>
+🔓 **Operative** and **Commander** unlock from there.
 </div>

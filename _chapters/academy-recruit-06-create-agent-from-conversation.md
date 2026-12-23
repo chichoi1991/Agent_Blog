@@ -7,6 +7,7 @@ description: "지식 소스로 그라운딩된 새 에이전트를 만드는 방
 order: 6
 category: "academy-courses"
 parent: "arecruit"
+source_sha: "af07faddd47010568736a8cd1f8f16e208555853"
 source_url: "https://microsoft.github.io/agent-academy/recruit/06-create-agent-from-conversation/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"
