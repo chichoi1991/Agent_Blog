@@ -1,9 +1,19 @@
 {
-  "as_of": "2026-12-23",
+  "as_of": "2026-12-23T15:34:53.459Z",
   "counts": {
+    "catblog29-the-case-of-the-duplicate-agents": 4,
+    "catblog25-copilot-cowork-credit-analysis": 1,
+    "catblog26-copilot-agents-bootcamp": 1,
+    "catblog28-copilot-ux-components-servicenow": 1,
+    "catblog30-capture-conversation-transcript-at-runtime": 1,
     "newcs2-build": 1
   },
   "ranking": [
+    "catblog29-the-case-of-the-duplicate-agents",
+    "catblog25-copilot-cowork-credit-analysis",
+    "catblog26-copilot-agents-bootcamp",
+    "catblog28-copilot-ux-components-servicenow",
+    "catblog30-capture-conversation-transcript-at-runtime",
     "newcs2-build"
   ]
 }
