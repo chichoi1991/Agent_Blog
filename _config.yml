@@ -12,8 +12,8 @@ plugins:
 default_lang: ko
 
 # 공개 코드 등록만으로는 수집하지 않는다. 계정·통계 읽기 권한 준비 후 별도 활성화.
-goatcounter_code: ""
-goatcounter_enabled: false
+goatcounter_code: "ccw928"
+goatcounter_enabled: true
 
 collections:
   # 한국어 본문(기본). URL: /chapters/:name/

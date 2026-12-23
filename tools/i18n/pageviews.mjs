@@ -41,19 +41,23 @@ async function refresh() {
   if (actions !== 'true' || !token) throw Error('Requires the GoatCounter stats secret in GitHub Actions');
   const file = '_data/pageviews.json';
   const previous = JSON.parse(await readFile(file, 'utf8'));
-  const end = new Date();
-  end.setUTCMinutes(0, 0, 0);
+  const asOf = new Date().toISOString().slice(0, 10);
   const result = await snapshot(async excluded => {
     if (excluded.length) await delay(350);
     const url = new URL(`https://${code}.goatcounter.com/api/v0/stats/hits`);
-    url.search = new URLSearchParams({start: '2026-01-01T00:00:00Z', end: end.toISOString(), limit: '100'});
+    // Use the API's current end time so a first refresh includes the partial hour.
+    url.search = new URLSearchParams({start: '2026-01-01T00:00:00Z', limit: '100'});
     if (excluded.length) url.searchParams.set('exclude_paths', excluded.join(','));
     const response = await fetch(url, {redirect: 'error', signal: AbortSignal.timeout(30000),
       headers: {'Content-Type': 'application/json', Authorization: `Bearer ${token}`}});
     if (!response.ok) throw Error(`GoatCounter returned HTTP ${response.status}`);
     return response.json();
-  }, previous, end.toISOString().slice(0, 10));
-  if (result === previous) return;
+  }, previous, asOf);
+  if (result === previous) {
+    console.log('No article pageviews reported yet; retained the previous snapshot.');
+    return;
+  }
+  console.log(`GoatCounter: ${result.ranking.length} article IDs as of ${asOf} UTC.`);
   await writeFile(`${file}.tmp`, JSON.stringify(result, null, 2) + '\n');
   await rename(`${file}.tmp`, file);
 }

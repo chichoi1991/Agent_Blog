@@ -73,11 +73,10 @@ Word·Markdown 원고 준비와 Copilot 영문 사전 번역은 [blog-publish Sk
 PNG/JPEG를 우선하며 없으면 `assets/share.png`(1200×630)를 사용한다. `sitemap.xml`은 JSON 검색 데이터,
 자료 폴더 안내문과 `sitemap: false` 페이지를 제외한다.
 
-### 조회수와 인기 게시물 (기본 비활성)
+### 조회수와 인기 게시물
 
-`_config.yml`의 `goatcounter_code`는 기본값이 빈 문자열이며 `goatcounter_enabled: false`로 수집을 차단한다.
-코드를 입력해도 이 스위치를 켜기 전까지는 집계 요청을 보내지 않는다. 로컬·미리보기는 수집하지 않는다.
-공개 통계가 없으면 홈에는 안내만 표시하고 글에는 조회수를 표시하지 않는다. 실제 활성화는 별도 승인 후 진행한다.
+운영 사이트에서만 `goatcounter_code`와 `goatcounter_enabled: true`로 조회수를 수집한다.
+로컬·미리보기는 집계하지 않는다. 첫 통계가 반영되기 전에는 홈에 안내만 표시하고 글에는 조회수를 표시하지 않는다.
 
 1. [GoatCounter](https://www.goatcounter.com/) 전용 사이트를 준비한다. 공개 사이트 코드만 `_config.yml`의
    `goatcounter_code: "사이트코드"`에 지정한다. 공개 도메인·개인정보 안내와 수집 설정을 확인한다.
