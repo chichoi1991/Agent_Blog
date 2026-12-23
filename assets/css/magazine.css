@@ -91,6 +91,8 @@ button, select, summary { cursor: pointer; }
 .popular p, .view-count { color: var(--text-secondary); font-size: 15px; margin-top: 10px; }
 .popular a { display: flex; align-items: baseline; gap: 14px; padding-block: 16px; border-bottom: 1px solid var(--border); color: var(--text); font-weight: 700; }
 .popular a:hover, .popular b { color: var(--accent); }
+.popular b { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.popular span { min-width: 0; }
 .popular small { display: block; font-weight: 400; color: var(--text-secondary); }
 .stats-notice { max-width: 680px; margin-inline: auto; font-size: 14px; line-height: 1.65; color: var(--text-secondary); }
 .stats-notice summary { min-height: 44px; }
