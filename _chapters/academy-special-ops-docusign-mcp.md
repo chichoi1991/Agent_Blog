@@ -7,11 +7,11 @@ description: "Docusign MCP Demo 서버를 Copilot Studio 에이전트에 연결�
 order: 999
 category: "academy-labs"
 parent: "aspecialops"
-source_sha: "ed80399c4857eede2a28a12b5f84099ea6704e83"
+source_sha: "aa759bf93dda6a0d1368a2a41ee9c54fda3a81cb"
 source_url: "https://microsoft.github.io/agent-academy/special-ops/docusign-mcp/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"
-source_published: "2026-08-10"
+source_published: "2026-10-29"
 canonical_url: "https://microsoft.github.io/agent-academy/special-ops/docusign-mcp/"
 ---
 
@@ -193,7 +193,7 @@ Lab 1.6의 사용 사례:
 #### Microsoft
 
 - Copilot Studio 라이선스
-- **GitHub Copilot harness**가 활성화된 Copilot Studio 개발자 환경 접근
+- **Microsoft Copilot harness**가 활성화된 Copilot Studio 개발자 환경 접근
 - 솔루션과 에이전트를 만들 수 있는 관리자 권한
 - Documents 라이브러리에 새 폴더를 만들 수 있는 권한이 있는 SharePoint 사이트
 
@@ -209,7 +209,8 @@ Lab 1.6의 사용 사례:
 - 채용 관리자로 사용할 이메일 주소
 
 <div class="info-box note" markdown="1">
-**GitHub Copilot harness 사용 요금**: 이 미션은 Microsoft Copilot Studio의 **GitHub Copilot harness**를 사용하며, 사용량 기반으로 요금이 청구됩니다. 에이전트 빌드, Preview 테스트, 평가 및 사용 시 **Copilot Credits**가 소비될 수 있습니다. 시작하기 전에 [Copilot Credits 요금 개요](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/billing-credit-overview)를 확인하세요.
+**Microsoft Copilot harness 사용 요금**: 이 미션은 Microsoft Copilot Studio의 **Microsoft Copilot harness**를 사용하며, 사용량 기반으로 요금이 청구됩니다. 에이전트 빌드, Preview 테스트, 평가 및 사용 시 **Copilot Credits**가 소비될 수 있습니다. 시작하기 전에 [Copilot Credits 요금 개요](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/billing-credit-overview)를 확인하세요.
+Microsoft Copilot harness는 이전에 **GitHub Copilot harness**로 불렸습니다. 이름 변경이 적용되는 동안 UI와 스크린샷에 **GitHub Copilot** 또는 **GitHub Copilot harness**로 표시될 수 있으며, 둘 다 Microsoft Copilot harness를 가리킵니다.
 </div>
 
 ## 🧪 1.1 Docusign Web Form 생성
@@ -1432,7 +1433,7 @@ Microsoft Copilot Studio에서 에이전트를 빌드하기 전에 워크플로�
 ### 사전 요구사항
 
 - **새 솔루션**: 에이전트를 만들기 전에 모범 관행으로 새 솔루션을 만드세요.
-- **새 경험 사용**: 이 랩은 의도적으로 새 Copilot Studio 경험을 사용합니다. Docusign MCP Demo 도구는 그곳에서 사용 가능합니다. 다른 Agent Academy 레슨을 위해 클래식 경험으로 전환한 경우 계속하기 전에 **New Experience**를 다시 켜세요.
+- **Microsoft Copilot harness 사용**: Docusign MCP Demo 도구가 해당 harness에서 사용 가능하므로 이 랩에는 Microsoft Copilot harness가 필요합니다. 계속하기 전에 **New Experience**를 켜세요.
 
     <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-docusign-mcp/1.5_00_ToggleNewExperience.png' | relative_url }}" alt="새 경험 토글" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>새 경험 토글</figcaption></figure>
 

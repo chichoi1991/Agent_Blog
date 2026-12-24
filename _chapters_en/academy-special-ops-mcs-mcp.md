@@ -8,11 +8,11 @@ description: "A hands-on lab for deploying an MCP server and connecting it to Mi
 order: 999
 category: "academy-labs"
 parent: "aspecialops"
-source_sha: "2e6ceb51281ddbb35bf618f8f579f78692136bb0"
+source_sha: "2c85dd6612c6cc73b3d6d007efa4bc6f5f8691cb"
 source_url: "https://microsoft.github.io/agent-academy/special-ops/mcs-mcp/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"
-source_published: "2026-08-10"
+source_published: "2026-10-29"
 canonical_url: "https://microsoft.github.io/agent-academy/special-ops/mcs-mcp/"
 ---
 
@@ -27,7 +27,8 @@ canonical_url: "https://microsoft.github.io/agent-academy/special-ops/mcs-mcp/"
 Welcome, agent. Your mission — should you choose to accept it — is to deploy an **MCP Server** behind enemy lines and wire it up to **Microsoft Copilot Studio**. Expect turbulence. Trust the protocol. Leave no endpoint unconfigured. 🎯
 
 <div class="info-box note" markdown="1">
-**This mission uses the GitHub Copilot harness**: The Copilot Studio steps require an agent powered by the **GitHub Copilot harness**. Turn on **New Experience** before you create the agent. GitHub Copilot in Visual Studio Code is also used separately to test the MCP server.
+**This mission uses the Microsoft Copilot harness**: The Copilot Studio steps require an agent powered by the **Microsoft Copilot harness**. Turn on **New Experience** before you create the agent. GitHub Copilot in Visual Studio Code is also used separately to test the MCP server.
+This harness was previously called the **GitHub Copilot harness**. The UI and screenshots may still show **GitHub Copilot** or **GitHub Copilot harness** while the rename rolls out; both refer to the Microsoft Copilot harness.
 </div>
 
 ## 🎯 Mission objectives
@@ -36,7 +37,7 @@ In this mission, you'll learn how to:
 
 - Run an MCP server locally or deploy it to Azure
 - Connect and test the MCP server with GitHub Copilot in Visual Studio Code
-- Add the MCP server to an agent powered by the GitHub Copilot harness in Copilot Studio
+- Add the MCP server to an agent powered by the Microsoft Copilot harness in Copilot Studio
 - Remove the Azure resources after completing the mission
 
 ## ❓ What is MCP?
@@ -58,10 +59,10 @@ So, MCP and connectors are really **better together**.
 - Docker installed ([download](http://aka.ms/azure-dev/docker-install))
 - Azure Developer CLI installed ([download](https://learn.microsoft.com/azure/developer/azure-developer-cli/install-azd))
 - Azure Subscription (with payment method added)
-- Copilot Studio trial or developer account with access to the **GitHub Copilot harness**
+- Copilot Studio trial or developer account with access to the **Microsoft Copilot harness**
 
 <div class="info-box note" markdown="1">
-**GitHub Copilot harness billing**: This mission uses the **GitHub Copilot harness in Microsoft Copilot Studio**, which uses usage-based billing. Building, testing in Preview, evaluating, and using the agent might consume **Copilot Credits**. Review the [Copilot Credits billing overview](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/billing-credit-overview) before you begin.
+**Microsoft Copilot harness billing**: This mission uses the **Microsoft Copilot harness in Microsoft Copilot Studio**, which uses usage-based billing. Building, testing in Preview, evaluating, and using the agent might consume **Copilot Credits**. Review the [Copilot Credits billing overview](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/billing-credit-overview) before you begin.
 </div>
 
 ## 🧪 Lab 1.1 - Set Up the MCP Server

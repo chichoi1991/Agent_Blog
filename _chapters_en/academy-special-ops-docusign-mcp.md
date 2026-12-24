@@ -8,11 +8,11 @@ description: "A hands-on lab for connecting the Docusign MCP Demo server to a Co
 order: 999
 category: "academy-labs"
 parent: "aspecialops"
-source_sha: "ed80399c4857eede2a28a12b5f84099ea6704e83"
+source_sha: "aa759bf93dda6a0d1368a2a41ee9c54fda3a81cb"
 source_url: "https://microsoft.github.io/agent-academy/special-ops/docusign-mcp/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"
-source_published: "2026-08-10"
+source_published: "2026-10-29"
 canonical_url: "https://microsoft.github.io/agent-academy/special-ops/docusign-mcp/"
 ---
 
@@ -194,7 +194,7 @@ One prompt. Multiple systems. Orchestrated execution.
 #### Microsoft
 
 - Copilot Studio license
-- Access to a Copilot Studio developer environment with the **GitHub Copilot harness** enabled
+- Access to a Copilot Studio developer environment with the **Microsoft Copilot harness** enabled
 - Administrator permissions to create solutions and agents
 - A SharePoint site where you have permission to create a new folder in the Documents library
 
@@ -210,7 +210,8 @@ To complete this lab, you need two different email addresses:
 - An email address to use as the hiring manager
 
 <div class="info-box note" markdown="1">
-**GitHub Copilot harness billing**: This mission uses the **GitHub Copilot harness in Microsoft Copilot Studio**, which uses usage-based billing. Building, testing in Preview, evaluating, and using the agent might consume **Copilot Credits**. Review the [Copilot Credits billing overview](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/billing-credit-overview) before you begin.
+**Microsoft Copilot harness billing**: This mission uses the **Microsoft Copilot harness in Microsoft Copilot Studio**, which uses usage-based billing. Building, testing in Preview, evaluating, and using the agent might consume **Copilot Credits**. Review the [Copilot Credits billing overview](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/billing-credit-overview) before you begin.
+This harness was previously called the **GitHub Copilot harness**. The UI and screenshots may still show **GitHub Copilot** or **GitHub Copilot harness** while the rename rolls out; both refer to the Microsoft Copilot harness.
 </div>
 
 ## 🧪 1.1 Create a Docusign Web Form
@@ -1432,7 +1433,7 @@ Before building the agent in Microsoft Copilot Studio, it is a good practice to 
 ### Prerequisites
 
 - **New solution**: As a best practice, create a new solution before creating the agent.
-- **Use the new experience**: This lab intentionally uses the new Copilot Studio experience. The Docusign MCP Demo tool is available there. If you switched to the classic experience for another Agent Academy lesson, turn **New Experience** back on before continuing.
+- **Use the Microsoft Copilot harness**: This lab requires the Microsoft Copilot harness because the Docusign MCP Demo tool is available there. Turn **New Experience** on before continuing.
 
     <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-docusign-mcp/1.5_00_ToggleNewExperience.png' | relative_url }}" alt="New Experience toggle" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>New Experience toggle</figcaption></figure>
 
