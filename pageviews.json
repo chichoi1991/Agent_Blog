@@ -1,33 +1,41 @@
 {
-  "as_of": "2026-12-24T02:41:00.690Z",
+  "as_of": "2026-12-24T10:26:28.431Z",
   "counts": {
     "catblog29-the-case-of-the-duplicate-agents": 4,
-    "catblog30-capture-conversation-transcript-at-runtime": 2,
+    "catblog30-capture-conversation-transcript-at-runtime": 3,
+    "ch0-guide-premise": 2,
+    "newcs0-overview": 2,
+    "ws4-0-overview": 2,
+    "ws4-1-create-agent": 2,
     "academy-special-ops-ghostwriter": 1,
     "catblog25-copilot-cowork-credit-analysis": 1,
     "catblog26-copilot-agents-bootcamp": 1,
     "catblog28-copilot-ux-components-servicenow": 1,
-    "ch0-guide-premise": 1,
     "cowork-lab-0-setup": 1,
     "cowork-lab-overview": 1,
     "m365-1-spfx-overview": 1,
-    "newcs0-overview": 1,
     "newcs2-build": 1,
-    "scout-1-ea-onboarding": 1
+    "scout-1-ea-onboarding": 1,
+    "ws4-2-ref-feature": 1,
+    "ws4-3-test-share": 1
   },
   "ranking": [
     "catblog29-the-case-of-the-duplicate-agents",
     "catblog30-capture-conversation-transcript-at-runtime",
+    "ch0-guide-premise",
+    "newcs0-overview",
+    "ws4-0-overview",
+    "ws4-1-create-agent",
     "academy-special-ops-ghostwriter",
     "catblog25-copilot-cowork-credit-analysis",
     "catblog26-copilot-agents-bootcamp",
     "catblog28-copilot-ux-components-servicenow",
-    "ch0-guide-premise",
     "cowork-lab-0-setup",
     "cowork-lab-overview",
     "m365-1-spfx-overview",
-    "newcs0-overview",
     "newcs2-build",
-    "scout-1-ea-onboarding"
+    "scout-1-ea-onboarding",
+    "ws4-2-ref-feature",
+    "ws4-3-test-share"
   ]
 }
