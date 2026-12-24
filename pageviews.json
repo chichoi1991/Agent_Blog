@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-23T21:21:07.932Z",
+  "as_of": "2026-12-24T02:41:00.690Z",
   "counts": {
     "catblog29-the-case-of-the-duplicate-agents": 4,
     "catblog30-capture-conversation-transcript-at-runtime": 2,
@@ -7,7 +7,11 @@
     "catblog25-copilot-cowork-credit-analysis": 1,
     "catblog26-copilot-agents-bootcamp": 1,
     "catblog28-copilot-ux-components-servicenow": 1,
+    "ch0-guide-premise": 1,
+    "cowork-lab-0-setup": 1,
+    "cowork-lab-overview": 1,
     "m365-1-spfx-overview": 1,
+    "newcs0-overview": 1,
     "newcs2-build": 1,
     "scout-1-ea-onboarding": 1
   },
@@ -18,7 +22,11 @@
     "catblog25-copilot-cowork-credit-analysis",
     "catblog26-copilot-agents-bootcamp",
     "catblog28-copilot-ux-components-servicenow",
+    "ch0-guide-premise",
+    "cowork-lab-0-setup",
+    "cowork-lab-overview",
     "m365-1-spfx-overview",
+    "newcs0-overview",
     "newcs2-build",
     "scout-1-ea-onboarding"
   ]
