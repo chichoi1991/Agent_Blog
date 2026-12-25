@@ -1,7 +1,7 @@
 # HANDOFF — New Copilot Studio (CLI Agent) 콘텐츠 이식
 
 > 작성일: 2026-06-14
-> 대상 레포: **Agent_Blog** (이 레포, Jekyll/GitHub Pages 블로그)
+> 대상 레포: **chichoi1991.github.io** (이 레포, Jekyll/GitHub Pages 블로그)
 > 목적: 외부에서 작성한 **1·2·3부 교육 문서**를 이 블로그에 포스팅하고, **기존 콘텐츠를 "Classic"으로 재라벨링**한다.
 > 다음 세션은 이 파일만 읽고 바로 작업을 이어갈 수 있도록 작성됨.
 
@@ -17,7 +17,7 @@
 
 ## 1. 소스 문서 (다른 워크스페이스에 있음)
 
-> ⚠️ Agent_Blog 레포 **밖**에 있다. 절대경로로 접근할 것.
+> ⚠️ chichoi1991.github.io 레포 **밖**에 있다. 절대경로로 접근할 것.
 
 | 부 | 소스 파일 (절대경로) | 내용 |
 |---|---|---|
@@ -32,7 +32,7 @@
 
 ## 2. 블로그 구조 핵심 (이 레포)
 
-- **Jekyll + GitHub Pages.** baseurl `/Agent_Blog`, 공개 URL `https://chichoi1991.github.io/Agent_Blog/`.
+- **Jekyll + GitHub Pages.** baseurl `""`, 공개 URL `https://chichoi1991.github.io/`.
 - 콘텐츠 = **`_chapters/` 컬렉션**. 파일마다 frontmatter 필수:
   ```yaml
   ---
@@ -146,7 +146,7 @@ nav_sections:
   1. `_layouts/chapter.html` 또는 default에 mermaid.js CDN + 초기화 스크립트 추가(전역 지원), 또는
   2. 다이어그램을 **PNG 이미지로 캡처해 삽입**(가장 안전). → 우선 이미지 권장.
 - **이미지 경로:** 소스 3부는 `images/3_N.png` 상대경로. 블로그는 보통 `assets/`를 씀. 결정:
-  - 권장: `assets/newcs/` 폴더 만들고 `3_1.png`… 복사 → 본문 링크 `/Agent_Blog/assets/newcs/3_1.png`(또는 `{{ '/assets/newcs/3_1.png' | relative_url }}`).
+  - 권장: `assets/newcs/` 폴더 만들고 `3_1.png`… 복사 → 본문 링크 `/assets/newcs/3_1.png`(또는 `{{ '/assets/newcs/3_1.png' | relative_url }}`).
   - 소스 `images/` 폴더(README 포함)에서 실제 png를 가져와 넣을 것(현재 png는 아직 없을 수 있음 — 자리표시만 있는 경우 캡처 채워지면 이식).
 - **링크:** 부 간 상호참조("1부 9.4")는 블로그 챕터 링크(`/chapters/newcs1-whats-new/#...`)로 바꾸거나 텍스트로 유지.
 - **h1 중복:** 챕터 본문은 h2부터. 소스의 맨 위 `#`/`##(부제)`는 frontmatter title로 흡수.

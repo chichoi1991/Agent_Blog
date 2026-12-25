@@ -92,7 +92,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (!/^[1-9]\d*$/.test(values.pr) || !shaPattern.test(merge)) {
     throw Error('Usage: node tools/academy-sync/reconcile.mjs --pr NUMBER --merge-sha SHA [--dry-run]');
   }
-  const repo = process.env.GITHUB_REPOSITORY || 'chichoi1991/Agent_Blog';
+  const repo = process.env.GITHUB_REPOSITORY || 'chichoi1991/chichoi1991.github.io';
   const pr = JSON.parse(execFileSync('gh', ['api', `repos/${repo}/pulls/${values.pr}`], {encoding:'utf8'}));
   if (pr.base.repo.full_name !== repo || pr.number !== Number(values.pr)) throw Error('Unexpected PR identity');
   const done = reconcile(process.cwd(), pr, merge, {dryRun:values['dry-run']});

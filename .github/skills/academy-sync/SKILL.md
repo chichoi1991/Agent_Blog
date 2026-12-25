@@ -1,12 +1,12 @@
 ---
 name: academy-sync
-description: Agent Academy(microsoft/agent-academy)의 코스(recruit/operative/commander)·랩(special-ops) 페이지를 한글·영문 두 벌로 Agent_Blog 의 academy 계층 챕터(_chapters/academy-*.md + _chapters_en/academy-*.md)로 게시한다. USE WHEN "Agent Academy 번역", 코스/랩 신규·변경 페이지 번역, academy incoming 스테이징 글을 번역, academy-courses/academy-labs 메뉴에 글 추가가 필요할 때. 키워드 agent academy, academy-sync, recruit, operative, special-ops, VitePress, 번역 게시, incoming, 원문 출처, 영문판, i18n.
+description: Agent Academy(microsoft/agent-academy)의 코스(recruit/operative/commander)·랩(special-ops) 페이지를 한글·영문 두 벌로 chichoi1991.github.io 의 academy 계층 챕터(_chapters/academy-*.md + _chapters_en/academy-*.md)로 게시한다. USE WHEN "Agent Academy 번역", 코스/랩 신규·변경 페이지 번역, academy incoming 스테이징 글을 번역, academy-courses/academy-labs 메뉴에 글 추가가 필요할 때. 키워드 agent academy, academy-sync, recruit, operative, special-ops, VitePress, 번역 게시, incoming, 원문 출처, 영문판, i18n.
 ---
 
 # academy-sync — Agent Academy 코스·랩 한/영 게시 스킬
 
 공개 repo **microsoft/agent-academy**(MIT)의 코스·랩 페이지를 **한국어판과 영문판 두 벌**로
-`Agent_Blog` 계층 챕터로 게시한다.
+`chichoi1991.github.io` 계층 챕터로 게시한다.
 
 * 한국어판: `_chapters/academy-<slug>.md` → 사이드바 **🎓 Agent Academy · 코스** / **🎯 랩**
 * 영문판: `_chapters_en/academy-<slug>.md` → `/en/` 사이드바 **Agent Academy · Courses / Labs**
@@ -42,7 +42,7 @@ git tree(agent-academy) ──fetch.mjs(sha 비교)──▶ incoming/<slug>.md(
 ## 워크플로 (스킬 실행 순서)
 ### 1) 감지 / 스테이징
 ```pwsh
-cd "c:/Users/chiwonchoi/OneDrive - Microsoft/Develop/chichoi1991/Agent_Blog"
+Set-Location (git rev-parse --show-toplevel)
 node tools/academy-sync/fetch.mjs --category academy-courses --check   # 코스 신규/변경 목록
 node tools/academy-sync/fetch.mjs --category academy-courses           # 코스 스테이징
 node tools/academy-sync/fetch.mjs --section special-ops                # 랩만

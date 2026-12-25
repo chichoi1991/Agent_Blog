@@ -99,7 +99,7 @@ th = sc['tie_handling'] || {}
 end
 
 # ---------------- resources_url → 한글 블로그 ----------------
-# platform-advisor 페이지(/Agent_Blog/agent-resources/platform-advisor/) 기준 상대 경로.
+# platform-advisor 페이지(/agent-resources/platform-advisor/) 기준 상대 경로.
 # 상대 경로를 쓰면 baseurl 이 바뀌어도 깨지지 않는다.
 RESOURCE_URLS = {
   'agent_builder'  => '../m365-copilot/#agent-builder',

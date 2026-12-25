@@ -20,7 +20,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MANIFEST_PATH = join(HERE, "incoming", "_manifest.json");
 
 const TOKEN = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
-const REPO = process.env.GITHUB_REPOSITORY || "chichoi1991/Agent_Blog";
+const REPO = process.env.GITHUB_REPOSITORY || "chichoi1991/chichoi1991.github.io";
 const [OWNER, NAME] = REPO.split("/");
 const args = process.argv.slice(2);
 const DRY = args.includes("--dry-run");

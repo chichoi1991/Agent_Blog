@@ -18,7 +18,7 @@ after(() => { if (tmp) rmSync(tmp, { recursive: true, force: true }); });
 const RB = `require 'json'
 require 'liquid'
 module CatFilters
-  def relative_url(input); "/Agent_Blog" + input.to_s; end
+  def relative_url(input); input.to_s; end
 end
 Liquid::Template.register_filter(CatFilters)
 cases = JSON.parse(File.read(ARGV[0], encoding: 'UTF-8'))

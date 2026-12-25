@@ -44,9 +44,9 @@ You can also register additional **custom skills** (`SKILL.md`) stored in OneDri
 
 | Mission | Topic | Difficulty | Time required |
 |------|------|--------|-----------|
-| 🏢 [Badge Check](/Agent_Blog/en/chapters/cowork1-badge-check/) | Analyze CSV data and create an HTML report with a custom skill | ⭐ | About 25 min |
-| 🔒 [The Compliance Packet](/Agent_Blog/en/chapters/cowork2-compliance-packet/) | Create a multi-document audit package (Word/Excel) | ⭐⭐ | About 25 min |
-| 🏖️ [Out of Office Vacation Handoff](/Agent_Blog/en/chapters/cowork3-out-of-office/) | Automate vacation handoff before time off + scheduled automation | ⭐ | About 20 min |
+| 🏢 [Badge Check]({{ '/en/chapters/cowork1-badge-check/' | relative_url }}) | Analyze CSV data and create an HTML report with a custom skill | ⭐ | About 25 min |
+| 🔒 [The Compliance Packet]({{ '/en/chapters/cowork2-compliance-packet/' | relative_url }}) | Create a multi-document audit package (Word/Excel) | ⭐⭐ | About 25 min |
+| 🏖️ [Out of Office Vacation Handoff]({{ '/en/chapters/cowork3-out-of-office/' | relative_url }}) | Automate vacation handoff before time off + scheduled automation | ⭐ | About 20 min |
 
 Each mission can be completed independently. Choose a mission from the left sidebar or the table above to get started.
 

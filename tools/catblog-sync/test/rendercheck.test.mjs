@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 const page = ({ body = "<p>안전한 본문</p>", title = "T", desc = "D", meta = "Published 2026-12-16 · someone", sidebar = "S", extraHead = "", tail = "" } = {}) => `<!DOCTYPE html>
 <html><head><title>${title} | Site</title>${extraHead}</head><body>
-<aside><nav><a class="sidebar-link" href="/Agent_Blog/chapters/x/"><span class="sidebar-label">${sidebar}</span></a></nav>
+<aside><nav><a class="sidebar-link" href="/chapters/x/"><span class="sidebar-label">${sidebar}</span></a></nav>
 <script>const I18N = { close: "닫기" }; document.querySelectorAll('.chapter-body pre').forEach(function (p) { p.dataset.x = '<b>'; });</script></aside>
 <main><div class="chapter-header"><h1 class="chapter-title">${title}</h1><p class="chapter-desc">${desc}</p><div class="chapter-postmeta">${meta}</div></div>
 <div class="chapter-body">
@@ -21,7 +21,7 @@ ${body}
 <nav class="chapter-pagination"><span class="pagination-title">다음</span></nav>${tail}</main></body></html>`;
 
 test("정상 페이지(레이아웃의 인라인 스크립트 포함)는 위반 0", () => {
-  assert.deepEqual(checkChapterPage(page({ body: '<h2 id="a">제목</h2><p>본문 <a href="https://ok.example">링크</a></p><figure class="screenshot"><img src="/Agent_Blog/assets/catblog/x/a.png" alt="x" loading="lazy" onerror="this.style.display=\'none\';this.parentNode.classList.add(\'pending\')"><figcaption>c</figcaption></figure><div class="highlight"><pre><code>if (a < b) { x() }</code></pre></div>' })), []);
+  assert.deepEqual(checkChapterPage(page({ body: '<h2 id="a">제목</h2><p>본문 <a href="https://ok.example">링크</a></p><figure class="screenshot"><img src="/assets/catblog/x/a.png" alt="x" loading="lazy" onerror="this.style.display=\'none\';this.parentNode.classList.add(\'pending\')"><figcaption>c</figcaption></figure><div class="highlight"><pre><code>if (a < b) { x() }</code></pre></div>' })), []);
 });
 test("본문 영역: 위험 요소·핸들러·URL·style 거부", () => {
   const bad = (body, expect) => { const r = checkChapterPage(page({ body })); assert.ok(r.some((m) => m.includes(expect)), `${body} → ${r.join(" | ")}`); };
@@ -65,13 +65,13 @@ test("슬롯 값 일치: 값이 컨테이너를 일찍 닫는 주입(</p><script
   bad({ meta: "Published 2026-12-16 · someone</div><b>y</b>", exp: { author: "someone</div><b>y</b>" } }, "게시 정보(chapter-postmeta)");
   bad({ title: "다른 제목" }, "제목(chapter-title) 내용이 front matter 값과 다름");
   bad({ meta: "Published 2026-12-16 · other" }, "게시 정보");
-  const side = (label) => `<a href="/Agent_Blog/chapters/catblog-demo/">${label}</a>`;
+  const side = (label) => `<a href="/chapters/catblog-demo/">${label}</a>`;
   assert.deepEqual(valueIssues(side("S"), { shortTitle: "S", slug: "demo", lang: "ko" }), []);
   assert.deepEqual(valueIssues(side("3. S"), { shortTitle: "S", slug: "demo", lang: "ko" }), []);
   assert.ok(valueIssues(side("S</a><script>alert(1)</script>"), { shortTitle: "S</a><script>alert(1)</script>", slug: "demo", lang: "ko" }).length > 0);
   assert.ok(valueIssues(side("<b>S</b>"), { shortTitle: "S", slug: "demo", lang: "ko" }).some((m) => m.includes("사이드바 링크")));
-  assert.deepEqual(valueIssues('<a class="lang-opt" href="/Agent_Blog/chapters/catblog-demo/">KO</a>', { shortTitle: "S", slug: "demo", lang: "ko" }), []);
-  const card = (t, d, a) => `<a class="post-card-link" href="/Agent_Blog/chapters/catblog-demo/"><h2 class="post-card-title">${t}</h2><p class="post-card-desc">${d}</p><span class="post-card-author">· ${a}</span></a>`;
+  assert.deepEqual(valueIssues('<a class="lang-opt" href="/chapters/catblog-demo/">KO</a>', { shortTitle: "S", slug: "demo", lang: "ko" }), []);
+  const card = (t, d, a) => `<a class="post-card-link" href="/chapters/catblog-demo/"><h2 class="post-card-title">${t}</h2><p class="post-card-desc">${d}</p><span class="post-card-author">· ${a}</span></a>`;
   assert.deepEqual(checkListPage(card("T", "D", "someone"), { expect }), []);
   assert.ok(checkListPage(card("T</h2><script>alert(1)</script>", "D", "someone"), { expect: { ...expect, title: "T</h2><script>alert(1)</script>" } }).length > 0);
   assert.ok(checkListPage(card("T", "D", "other"), { expect }).some((m) => m.includes("post-card-author")));
@@ -79,7 +79,7 @@ test("슬롯 값 일치: 값이 컨테이너를 일찍 닫는 주입(</p><script
 test("<title> 안의 '<' 와 목록 페이지 카드 이미지의 외부 URL 거부", () => {
   assert.ok(checkChapterPage(page({ title: "A</title><script>alert(1)</script>" })).length > 0);
   assert.ok(checkListPage('<div><img src="https://tracker.example/p.gif" alt=""></div>').some((m) => m.includes("외부 URL")));
-  assert.deepEqual(checkListPage('<div><img src="/Agent_Blog/assets/catblog/x/a.png" alt=""></div>'), []);
+  assert.deepEqual(checkListPage('<div><img src="/assets/catblog/x/a.png" alt=""></div>'), []);
 });
 test("renderIssues: raw text 요소의 내용은 태그로 읽지 않는다(레이아웃의 인라인 스크립트)", () => {
   assert.deepEqual(renderIssues("<p>a</p>"), []);
@@ -162,7 +162,7 @@ test("class 허용목록: UI 클래스(lightbox-overlay·open·site-header …)�
   rejects('<div class="mobile-overlay">x</div>', "mobile-overlay");
   rejects('<p class="site-header">x</p>', "site-header");
   rejects('<p class="open">x</p>', 'class "open"');
-  accepts('<div class="info-box note"><p class="tip warning">x</p></div><figure class="screenshot"><img src="/Agent_Blog/assets/catblog/x/a.png" alt="a"></figure>');
+  accepts('<div class="info-box note"><p class="tip warning">x</p></div><figure class="screenshot"><img src="/assets/catblog/x/a.png" alt="a"></figure>');
   accepts('<div class="language-json highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="s2">"a"</span><span class="p">:</span> <span class="mi">1</span></code></pre></div></div>');
 });
 test("id 규칙: 레이아웃 예약 id 는 어디서든 거부, 제목의 자동 id·각주 id 는 통과, 제목 밖 id 는 신규 거부·legacy 허용", () => {
@@ -188,8 +188,8 @@ test("위조 nav·컨테이너: 본문에 nav.chapter-pagination 또는 chapter-
 });
 test("이미지: 로컬 경로만 — slug 가 주어지면 /assets/catblog/<slug>/ 아래만 허용(외부·프로토콜 상대·다른 글의 에셋·상위 경로 거부)", () => {
   const img = (src) => `<figure class="screenshot"><img src="${src}" alt="a" loading="lazy"></figure>`;
-  accepts(img("/Agent_Blog/assets/catblog/x/a.png"), { slug: "x" });
-  for (const src of ["https://evil.example/a.png", "//evil.example/a.png", "/Agent_Blog/assets/catblog/other/a.png", "/Agent_Blog/assets/catblog/x/../y/a.png", "javascript:alert(1)", "data:image/svg+xml;base64,AAAA"]) {
+  accepts(img("/assets/catblog/x/a.png"), { slug: "x" });
+  for (const src of ["https://evil.example/a.png", "//evil.example/a.png", "/assets/catblog/other/a.png", "/assets/catblog/x/../y/a.png", "javascript:alert(1)", "data:image/svg+xml;base64,AAAA"]) {
     assert.ok(issuesOf(img(src), { slug: "x" }).length > 0, src);
   }
   assert.ok(issuesOf(img("https://evil.example/a.png")).some((m) => m.includes("로컬 경로만")));
@@ -211,7 +211,7 @@ test("legacy <video>: src·poster 는 업스트림 에셋 호스트만, 신규�
 });
 
 // ---- 목록 페이지: 이 글의 카드·링크 안 위반(new)과 기존 글 쪽 위반(other)을 나눈다 ----
-const cardOf = (slug, title, extra = "") => `<a class="post-card-link" href="/Agent_Blog/chapters/catblog-${slug}/"><h2 class="post-card-title">${title}</h2><p class="post-card-desc">D</p><span class="post-card-author">· someone</span>${extra}</a>`;
+const cardOf = (slug, title, extra = "") => `<a class="post-card-link" href="/chapters/catblog-${slug}/"><h2 class="post-card-title">${title}</h2><p class="post-card-desc">D</p><span class="post-card-author">· someone</span>${extra}</a>`;
 test("목록 페이지 범위: 새 글 카드 안의 위반은 new, 다른 글 카드의 위반은 other", () => {
   const oldBroken = cardOf("old", "Old<img src=x onerror=alert(1)>"), fresh = cardOf("fresh", "Fresh");
   const onlyOld = checkListPageScoped(`<body>${oldBroken}${fresh}</body>`, { slug: "fresh" });

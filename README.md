@@ -1,7 +1,13 @@
 # chichoi Tech Blog
 
-- 한국어: https://chichoi1991.github.io/Agent_Blog/
-- English: https://chichoi1991.github.io/Agent_Blog/en/
+- 한국어: https://chichoi1991.github.io/
+- English: https://chichoi1991.github.io/en/
+
+GitHub Pages 사용자 사이트 `chichoi1991/chichoi1991.github.io`의 `master`에서 배포한다.
+`baseurl`은 빈 문자열이다. 내부 링크와 이미지에는 `relative_url`, 피드와 공유 URL에는 `absolute_url`을 사용한다.
+이전 `/Agent_Blog/`에는 검색 제외한 이동 페이지 하나만 둔다. 이전 개별 주소는 공통 `404.html`에서
+같은 출처의 대응 경로로 이동한다. 최초 응답은 HTTP 404이며 JavaScript가 없으면 홈·검색 링크를 제공한다.
+기존 저장소 이름은 GitHub 리디렉션을 유지하기 위해 재사용하지 않는다.
 
 ## 한/영 이중 언어 구조
 
@@ -89,7 +95,7 @@ PNG/JPEG를 우선하며 없으면 `assets/share.png`(1200×630)를 사용한다
 
 1. [GoatCounter](https://www.goatcounter.com/) 전용 사이트를 준비한다. 공개 사이트 코드만 `_config.yml`의
    `goatcounter_code: "사이트코드"`에 지정한다. 공개 도메인·개인정보 안내와 수집 설정을 확인한다.
-   운영 빌드의 `https://chichoi1991.github.io/Agent_Blog/` 본문에서만 [픽셀](https://www.goatcounter.com/help/pixel)로
+   운영 빌드의 `https://chichoi1991.github.io/` 본문에서만 [픽셀](https://www.goatcounter.com/help/pixel)로
    `/blog/{ko|en}/{content_id}`를 보고한다. 검색어·제목·리퍼러를 보내지 않으며 DNT·GPC를 존중한다.
    서비스는 일반 HTTP 요청 메타데이터를 수신한다. 세션 단위 순방문자가 아닌 페이지뷰 기준이며,
    차단기·봇 필터링·수집 시작일에 따라 실제 열람 횟수와 다를 수 있다.
@@ -100,7 +106,7 @@ PNG/JPEG를 우선하며 없으면 `assets/share.png`(1200×630)를 사용한다
    글 하단의 한영 방문 통계 안내와 수집 범위를 확인한 뒤 Actions **Variable** `GOATCOUNTER_ENABLED=true`로 시간별 갱신을 켠다.
 3. `Refresh article pageviews`는 매시 17분(`17 * * * *`) 또는 수동 실행 시 전용 경로의 누적 통계를 조회한다.
    2026-01-01 이후 조회를 공개 `catalog.json`에 있는 한영 ID별로 합산해 `blog-pageviews` 브랜치의
-   [공개 JSON](https://raw.githubusercontent.com/chichoi1991/Agent_Blog/blog-pageviews/pageviews.json)만 교체한다.
+   [공개 JSON](https://raw.githubusercontent.com/chichoi1991/chichoi1991.github.io/blog-pageviews/pageviews.json)만 교체한다.
    통계 갱신은 `master`를 변경하거나 Pages 빌드를 호출하지 않는다. 실행 대기와 CDN 캐시(약 5분) 때문에 반영이 늦어질 수 있다.
    각 본문에 집계 시각(UTC)과 해당 ID의 합계를 표시한다. 집계에는 전체 순위를 보존하고, 한영 홈에서는 실습이나
    해당 언어에 없는 글을 제외한 뒤 조회수가 있는 글을 최대 5개 표시한다. 홈에는 집계 시각과 순위(1~5)·제목만

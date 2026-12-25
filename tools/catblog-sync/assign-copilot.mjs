@@ -126,7 +126,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   if (mode === "off") { console.log("CATBLOG_SYNC=off — 이슈 생성을 건너뜁니다."); return; }
   const LIVE = mode === "live";
   if (!LIVE) console.log("[dry-run] 이슈를 만들지 않고 계획만 출력합니다(이슈 생성은 CATBLOG_SYNC=on 이고 --dry-run 이 아닐 때만).");
-  const TOKEN = env.GH_TOKEN || env.GITHUB_TOKEN, REPO = env.GITHUB_REPOSITORY || "chichoi1991/Agent_Blog", TRUSTED = trustedLogin(REPO, env);
+  const TOKEN = env.GH_TOKEN || env.GITHUB_TOKEN, REPO = env.GITHUB_REPOSITORY || "chichoi1991/chichoi1991.github.io", TRUSTED = trustedLogin(REPO, env);
   const MAX_NEW = num(env, "CATBLOG_MAX_NEW", 3), MAX_IN_FLIGHT = num(env, "CATBLOG_MAX_IN_FLIGHT", 3), MAX_ATTEMPTS = num(env, "CATBLOG_MAX_ATTEMPTS", 3), MAX_PER_DAY = num(env, "CATBLOG_MAX_PER_DAY", 6);
   const items = pendingItems(), held = heldItems();
   for (const h of held) console.log(`::warning::자동 게시 보류(${h.slug}): ${safe(h.hold_reason, 200)}`);

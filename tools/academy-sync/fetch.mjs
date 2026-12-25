@@ -23,7 +23,7 @@ const INCOMING = join(HERE, "incoming");
 const STATE_PATH = join(HERE, "state.json");
 const SOURCES_PATH = join(HERE, "sources.json");
 const MANIFEST_PATH = join(INCOMING, "_manifest.json");
-const ASSETS_BASE = join(HERE, "..", "..", "assets", "academy"); // Agent_Blog/assets/academy/<slug>/
+const ASSETS_BASE = join(HERE, "..", "..", "assets", "academy"); // chichoi1991.github.io/assets/academy/<slug>/
 
 const cfg = JSON.parse(readFileSync(SOURCES_PATH, "utf8"));
 const RAW = (p) => `https://raw.githubusercontent.com/${cfg.repo}/${cfg.branch}/${p}`;

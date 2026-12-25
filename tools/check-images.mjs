@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util';
 const { values } = parseArgs({
   options: {
     site: { type: 'string', default: '_site' },
-    baseurl: { type: 'string', default: '/Agent_Blog' },
+    baseurl: { type: 'string', default: '' },
     remote: { type: 'boolean', default: false },
     report: { type: 'string' },
     page: { type: 'string', multiple: true },

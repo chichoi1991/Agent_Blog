@@ -43,9 +43,9 @@ OneDrive에 저장한 **커스텀 스킬**(`SKILL.md`)을 추가로 등록할 �
 
 | 미션 | 주제 | 난이도 | 소요 시간 |
 |------|------|--------|-----------|
-| 🏢 [Badge Check](/Agent_Blog/chapters/cowork1-badge-check/) | CSV 분석 + 커스텀 스킬로 HTML 리포트 생성 | ⭐ | 약 25분 |
-| 🔒 [The Compliance Packet](/Agent_Blog/chapters/cowork2-compliance-packet/) | 다중 문서 기반 감사 패키지(Word/Excel) 생성 | ⭐⭐ | 약 25분 |
-| 🏖️ [Out of Office Vacation Handoff](/Agent_Blog/chapters/cowork3-out-of-office/) | 휴가 전 업무 인수인계 자동화 + 스케줄 자동화 | ⭐ | 약 20분 |
+| 🏢 [Badge Check]({{ '/chapters/cowork1-badge-check/' | relative_url }}) | CSV 분석 + 커스텀 스킬로 HTML 리포트 생성 | ⭐ | 약 25분 |
+| 🔒 [The Compliance Packet]({{ '/chapters/cowork2-compliance-packet/' | relative_url }}) | 다중 문서 기반 감사 패키지(Word/Excel) 생성 | ⭐⭐ | 약 25분 |
+| 🏖️ [Out of Office Vacation Handoff]({{ '/chapters/cowork3-out-of-office/' | relative_url }}) | 휴가 전 업무 인수인계 자동화 + 스케줄 자동화 | ⭐ | 약 20분 |
 
 각 미션은 독립적으로 진행할 수 있습니다. 왼쪽 사이드바 또는 위 표에서 원하는 미션을 선택해 시작하세요.
 

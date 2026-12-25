@@ -1,12 +1,12 @@
 ---
 name: newcs-sync
-description: New Copilot Studio_업데이트 소스 repo 의 1·2·3부 MD를 Agent_Blog 의 newcs 계층 챕터(_chapters/newcs*.md)로 변환·반영한다. USE WHEN 1·2·3부 원고가 갱신/푸시되어 블로그에 같은 구조로 추가·갱신해야 할 때, 챕터 분할 매핑을 바꿀 때, 변환 자동화를 점검/실행할 때. 키워드 newcs, 블로그 동기화, 챕터 변환, 부 분할, mapping.json, repository_dispatch, 발행, promote, _wip.
+description: New Copilot Studio_업데이트 소스 repo 의 1·2·3부 MD를 chichoi1991.github.io 의 newcs 계층 챕터(_chapters/newcs*.md)로 변환·반영한다. USE WHEN 1·2·3부 원고가 갱신/푸시되어 블로그에 같은 구조로 추가·갱신해야 할 때, 챕터 분할 매핑을 바꿀 때, 변환 자동화를 점검/실행할 때. 키워드 newcs, 블로그 동기화, 챕터 변환, 부 분할, mapping.json, repository_dispatch, 발행, promote, _wip.
 ---
 
 # newcs-sync — 소스 MD → 블로그 newcs 챕터 변환 스킬
 
 콘텐츠 허브 repo `blog-content` 의 `projects/new-copilot-studio/` 1·2·3부 Markdown을 블로그
-`Agent_Blog/_chapters/newcs*.md`(부모 랜딩 + 하위 챕터 계층)로 변환·반영한다.
+`chichoi1991.github.io/_chapters/newcs*.md`(부모 랜딩 + 하위 챕터 계층)로 변환·반영한다.
 **결정적 변환(CLI)** 으로 골격을 만들고, 필요하면 **AI 후처리**로 표현을 다듬는다.
 
 > 소스 구조: `blog-content`(private 허브) → `projects/<프로젝트>/` 폴더마다 `blog-sync.json`
@@ -19,11 +19,11 @@ description: New Copilot Studio_업데이트 소스 repo 의 1·2·3부 MD를 Ag
 - mapping.json 분할 규칙을 바꿀 때 / 자동화 파이프라인을 점검할 때
 
 ## 구성 (산출물 위치)
-- 변환기: `Agent_Blog/tools/newcs-sync/convert.mjs` (Node 18+, 의존성 없음)
-- 매핑: `Agent_Blog/tools/newcs-sync/mapping.json` (부→하위챕터 구조 = 단일 진실원천)
-- 수신 워크플로: `Agent_Blog/.github/workflows/newcs-sync.yml` (변환→PR, source_path 수용)
+- 변환기: `chichoi1991.github.io/tools/newcs-sync/convert.mjs` (Node 18+, 의존성 없음)
+- 매핑: `chichoi1991.github.io/tools/newcs-sync/mapping.json` (부→하위챕터 구조 = 단일 진실원천)
+- 수신 워크플로: `chichoi1991.github.io/.github/workflows/newcs-sync.yml` (변환→PR, source_path 수용)
 - 송신 워크플로: 허브 repo `.github/workflows/sync-to-blog.yml` (변경 프로젝트 감지→dispatch)
-- 발행 설정: 허브 `projects/<프로젝트>/blog-sync.json` (blogRepo/pipeline/target)
+- 발행 설정: 허브 `projects/<프로젝트>/blog-sync.json` (`blogRepo: chichoi1991/chichoi1991.github.io`, pipeline, target)
 - 스테이징: 허브 `projects/<프로젝트>/_wip/`(로컬 전용) + 루트 `promote.ps1`(승격)
 
 ## 전체 흐름
@@ -32,7 +32,7 @@ description: New Copilot Studio_업데이트 소스 repo 의 1·2·3부 MD를 Ag
 projects/<P>/_wip/ 초안 ──promote.ps1──▶ projects/<P>/ 발행본 ──git push──▶ sync-to-blog.yml
                                                                        │ (blog-sync.json 읽어)
                                                                        ▼ repository_dispatch(blog-content-updated)
-                                       Agent_Blog newcs-sync.yml (변환기 실행 → PR)
+                                       chichoi1991.github.io newcs-sync.yml (변환기 실행 → PR)
                                                                        │ 사람 검수 merge
                                                                        ▼
                                        Deploy Jekyll site to Pages → 블로그 반영
@@ -51,12 +51,12 @@ node tools/newcs-sync/convert.mjs --source "C:/Users/chiwonchoi/OneDrive - Micro
 ### B) 자동(권장): 소스 푸시 → 블로그 PR
 1. 허브 repo 에서 `projects/<P>/_wip/` 초안 완성 → (허브 루트) `pwsh promote.ps1 -Project <P> -Part N -Commit` → `git push`.
 2. 허브 `sync-to-blog.yml` 이 변경 프로젝트 감지·`blog-sync.json` 을 읽어 `repository_dispatch(blog-content-updated)` 를 대상 블로그로 전송(payload에 source_path).
-3. Agent_Blog `newcs-sync.yml` 이 소스 checkout → `--source _src/<source_path>` 로 변환기 실행 → `assets/newcs` 이미지 복사 → **PR 생성**.
+3. chichoi1991.github.io `newcs-sync.yml` 이 소스 checkout → `--source _src/<source_path>` 로 변환기 실행 → `assets/newcs` 이미지 복사 → **PR 생성**.
 4. PR 에서 사람이 검수(분할·렌더·이미지) 후 **merge** → Pages 배포 자동 실행.
 
 ### C) 빌드 검증 (필수)
 ```vm
-cd "c:/Users/chiwonchoi/OneDrive - Microsoft/Develop/chichoi1991/Agent_Blog"
+Set-Location (git rev-parse --show-toplevel)
 bundle exec jekyll build
 ```
 - `_chapters/newcs*.md` 가 모두 생성됐는지, 리터럴 `**` 누출 0, `MS` 0 확인.
@@ -92,8 +92,8 @@ bundle exec jekyll build
 | repo | secret | 용도 |
 |---|---|---|
 | blog-content(허브) | `BLOG_DISPATCH_TOKEN` | 대상 블로그 repo 에 repository_dispatch 전송(PAT) |
-| Agent_Blog | `SOURCE_REPO` | 허브 repo 좌표(예: chichoi1991/blog-content) |
-| Agent_Blog | `SOURCE_REPO_TOKEN` | 허브 private repo checkout 용 PAT(repo read) |
+| chichoi1991.github.io | `SOURCE_REPO` | 허브 repo 좌표(예: chichoi1991/blog-content) |
+| chichoi1991.github.io | `SOURCE_REPO_TOKEN` | 허브 private repo checkout 용 PAT(repo read) |
 
 ## 함정 / 주의
 - **CRLF/BOM**: 변환기가 정규화한다(소스가 CRLF여도 OK).

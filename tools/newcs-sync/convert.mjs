@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * newcs-sync — 소스 1·2·3부 MD를 Agent_Blog 의 newcs 계층 챕터(_chapters/newcs*.md)로
+ * newcs-sync — 소스 1·2·3부 MD를 chichoi1991.github.io 의 newcs 계층 챕터(_chapters/newcs*.md)로
  * 결정적(deterministic) 변환한다. AI 판단이 필요 없는 기계적 변환만 수행한다:
  *   - 부모 랜딩 + 하위 챕터 분할(mapping.json 기준)
  *   - frontmatter 주입(layout/category/parent/is_parent/order/short_title/description)

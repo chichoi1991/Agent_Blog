@@ -3,16 +3,17 @@ import { readFileSync, existsSync, readdirSync, realpathSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { DEFAULT_BASEURL } from "./policy.mjs";
 
 // CATBLOG_ROOT 는 테스트용 재정의(기본: 리포 루트).
 export const ROOT = process.env.CATBLOG_ROOT || join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 export const SYNC_DIR = join(ROOT, "tools", "catblog-sync");
 export const SITE_POSTS = "https://microsoft.github.io/mcscatblog/posts/";
 
-// _config.yml 의 baseurl(Liquid relative_url 이 붙이는 접두사). 읽지 못하면 이 사이트의 값 /Agent_Blog.
+// _config.yml 의 baseurl(Liquid relative_url 이 붙이는 접두사).
 export function siteBaseurl(root = ROOT) {
   try { const m = readFileSync(join(root, "_config.yml"), "utf8").match(/^baseurl:[ \t]*["']?([^"'\s#]*)["']?[ \t]*(?:#.*)?$/m); if (m) return m[1].replace(/\/+$/, ""); } catch { /* 없으면 기본값 */ }
-  return "/Agent_Blog";
+  return DEFAULT_BASEURL;
 }
 
 // CLI 직접 실행 여부. 경로 표기가 달라도(예: Windows `\\?\` 접두사, 상대 경로) 같은 파일이면 true — 단순 문자열 비교는

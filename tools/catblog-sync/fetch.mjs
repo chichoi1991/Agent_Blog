@@ -25,7 +25,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const INCOMING = join(HERE, "incoming");
 const STATE_PATH = join(HERE, "state.json");
 const MANIFEST_PATH = join(INCOMING, "_manifest.json");
-const ASSETS_BASE = join(HERE, "..", "..", "assets", "catblog"); // Agent_Blog/assets/catblog/<slug>/
+const ASSETS_BASE = join(HERE, "..", "..", "assets", "catblog"); // chichoi1991.github.io/assets/catblog/<slug>/
 
 const FEED_URL = "https://microsoft.github.io/mcscatblog/feed.xml";
 const SITEMAP_URL = "https://microsoft.github.io/mcscatblog/sitemap.xml";
@@ -190,7 +190,7 @@ function extractImagePaths(md) {
   return [...paths];
 }
 
-// 원문 이미지를 Agent_Blog/assets/catblog/<slug>/<file> 로 내려받는다.
+// 원문 이미지를 chichoi1991.github.io/assets/catblog/<slug>/<file> 로 내려받는다.
 // 에셋은 PR 게이트 없이 master 로 커밋돼 같은 origin 으로 배포되므로 경로·파일명·확장자·실제 형식(매직 바이트)·크기를 모두 확인한다.
 // SVG 는 정화하지 않고 거부한다(스크립트·이벤트 핸들러·외부 로드가 가능한 문서). 하나라도 문제가 있으면 이 글은 아무 에셋도 쓰지 않고 held 사유를 돌려준다(→ 보류 + 알림).
 // 반환: { mapped: [{ src: 원문경로, local: "assets/catblog/<slug>/<file>" }], held: 사유 문자열 | null }

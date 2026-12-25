@@ -3,7 +3,7 @@ const id = document.querySelector('.mast')?.dataset.page;
 const lang = document.documentElement.lang;
 
 // Only the published chapter view may report a hit. Never send search terms or referrers.
-if (location.origin === 'https://chichoi1991.github.io' && location.pathname.startsWith('/Agent_Blog/') &&
+if (location.origin === 'https://chichoi1991.github.io' && /^\/(?:en\/)?chapters\/[^/]+\/?$/.test(location.pathname) &&
     window === window.top && !navigator.webdriver && navigator.doNotTrack !== '1' && !navigator.globalPrivacyControl &&
     code && /^[a-z0-9-]+$/.test(code) && id && ['ko', 'en'].includes(lang)) {
   const count = () => {

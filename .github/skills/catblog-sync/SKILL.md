@@ -1,6 +1,6 @@
 ---
 name: catblog-sync
-description: The Custom Engine(microsoft/mcscatblog) 공개 블로그의 신규 글을 한글·영문 두 벌로 Agent_Blog 의 catblog 챕터(_chapters/catblog*.md + _chapters_en/catblog*.md)로 게시한다. USE WHEN "CAT 블로그 업데이트", CAT 블로그 신규 글 번역·게시, incoming 스테이징 글을 번역, catblog 메뉴에 글 추가가 필요할 때. 키워드 catblog, CAT 블로그, mcscatblog, The Custom Engine, 번역 게시, incoming, state.json, 원문 출처, 영문판, i18n.
+description: The Custom Engine(microsoft/mcscatblog) 공개 블로그의 신규 글을 한글·영문 두 벌로 chichoi1991.github.io 의 catblog 챕터(_chapters/catblog*.md + _chapters_en/catblog*.md)로 게시한다. USE WHEN "CAT 블로그 업데이트", CAT 블로그 신규 글 번역·게시, incoming 스테이징 글을 번역, catblog 메뉴에 글 추가가 필요할 때. 키워드 catblog, CAT 블로그, mcscatblog, The Custom Engine, 번역 게시, incoming, state.json, 원문 출처, 영문판, i18n.
 ---
 
 # catblog-sync — CAT 블로그 신규 글 한/영 게시 스킬
@@ -8,8 +8,8 @@ description: The Custom Engine(microsoft/mcscatblog) 공개 블로그의 신규 
 공개 블로그 **The Custom Engine**(microsoft/mcscatblog)의 신규 글을 **한국어판과 영문판 두 벌**로
 게시한다.
 
-* 한국어판: `Agent_Blog/_chapters/catblog-<slug>.md` → 사이드바 **"CAT 블로그 업데이트"**
-* 영문판: `Agent_Blog/_chapters_en/catblog-<slug>.md` → `/en/` 사이드바 **"CAT Blog Updates"**
+* 한국어판: `chichoi1991.github.io/_chapters/catblog-<slug>.md` → 사이드바 **"CAT 블로그 업데이트"**
+* 영문판: `chichoi1991.github.io/_chapters_en/catblog-<slug>.md` → `/en/` 사이드바 **"CAT Blog Updates"**
   (기존 글의 `catblogNN-<slug>.md` 파일명도 그대로 유효하다. 신규 글은 번호를 붙이지 않는다.)
 
 둘 다 `category: catblog` 이고 **파일명이 반드시 같아야 한다**(언어 토글이 파일명으로 짝을 찾는다).
@@ -62,7 +62,7 @@ mcscatblog feed.xml ──cron──▶ fetch.mjs (신규 감지) ──▶ inco
 
 ### 1) 신규 글 확인 / 스테이징
 ```pwsh
-cd "c:/Users/chiwonchoi/OneDrive - Microsoft/Develop/chichoi1991/Agent_Blog"
+Set-Location (git rev-parse --show-toplevel)
 node tools/catblog-sync/fetch.mjs --check     # 신규 목록만(드라이런)
 node tools/catblog-sync/fetch.mjs             # incoming/ 에 원문 스테이징
 ```
@@ -229,7 +229,7 @@ The original wording takes precedence.
 | | `off` | 완전 중지(스케줄·이벤트 실행은 잡이 건너뜀) |
 
 - **전체 가동은 변수를 지우는 것이 아니라 `on` 으로 설정**하는 것이다(미설정은 자동 실행 없음, `dry` 는 판정만이다). 수동 실행의 `dry_run` 기본값은 `true` 이다.
-- 롤아웃 순서: ① 이 PR 병합(`CATBLOG_AUTOPUBLISH` 가 미설정이면 `catblog-publish` 의 스케줄·이벤트 실행은 건너뛰고 `catblog-sync` 는 비활성이라 아무것도 자동으로 돌지 않는다) → ② `catblog-publish` 를 `build_selftest=true` 로 수동 실행(PR 없이 master 로 운영 배포 잡과 같은 빌드·이미지 검사를 리허설) → ③ 섀도: `CATBLOG_AUTOPUBLISH=dry` 로 설정(판정만, 쓰기 차단) → ④ `catblog-sync` 활성화 + `CATBLOG_SYNC=on`(처음에는 `CATBLOG_MAX_NEW=1`)으로 첫 글 1건을 위임하고, 열린 PR 의 판정(`would-merge`)과 실패 사유를 확인 → ⑤ 그 PR 번호로 `CATBLOG_AUTOPUBLISH=canary:<PR번호>` 설정 → 실병합·배포·reconcile 확인(운영 URL 은 `https://chichoi1991.github.io/Agent_Blog/chapters/catblog-<slug>/`, 영문은 `/Agent_Blog/en/chapters/catblog-<slug>/`) → ⑥ 문제 없으면 `on`.
+- 롤아웃 순서: ① 이 PR 병합(`CATBLOG_AUTOPUBLISH` 가 미설정이면 `catblog-publish` 의 스케줄·이벤트 실행은 건너뛰고 `catblog-sync` 는 비활성이라 아무것도 자동으로 돌지 않는다) → ② `catblog-publish` 를 `build_selftest=true` 로 수동 실행(PR 없이 master 로 운영 배포 잡과 같은 빌드·이미지 검사를 리허설) → ③ 섀도: `CATBLOG_AUTOPUBLISH=dry` 로 설정(판정만, 쓰기 차단) → ④ `catblog-sync` 활성화 + `CATBLOG_SYNC=on`(처음에는 `CATBLOG_MAX_NEW=1`)으로 첫 글 1건을 위임하고, 열린 PR 의 판정(`would-merge`)과 실패 사유를 확인 → ⑤ 그 PR 번호로 `CATBLOG_AUTOPUBLISH=canary:<PR번호>` 설정 → 실병합·배포·reconcile 확인(운영 URL 은 `https://chichoi1991.github.io/chapters/catblog-<slug>/`, 영문은 `/en/chapters/catblog-<slug>/`) → ⑥ 문제 없으면 `on`.
 - 중지: `gh variable set CATBLOG_AUTOPUBLISH --body off` 후 진행 중인 실행을 취소한다 — `gh run list --workflow catblog-publish.yml --status in_progress --json databaseId --jq '.[].databaseId'` 로 번호를 얻어 각각 `gh run cancel <번호>`. 글 단위 보류는 PR 또는 이슈에 `hold` 라벨, 게시된 글 내리기는 `catblog-revert.yml`.
 - 라벨 `catblog-sync`·`automated`·`catblog-status`·`catblog-failed`·`hold` 는 **봇이 없을 때만 만든다**(멱등). `catblog-publish` 의 `select` 는 `CATBLOG_AUTOPUBLISH` 가 `dry`·`canary:N`·`on` 일 때, `catblog-sync` 는 `CATBLOG_SYNC=on` 일 때 만든다 —
   판정만 하는(dry) 상태에서도 허용되는 유일한 쓰기다. PAT 에 라벨 쓰기 권한이 없으면 경고만 남기므로 그때는 `gh label create <이름>` 으로 직접 만든다. 미설정·`off`·수동 `dry_run`·PAT 없음에서는 만들지 않는다.

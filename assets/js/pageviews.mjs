@@ -1,4 +1,4 @@
-const source = 'https://raw.githubusercontent.com/chichoi1991/Agent_Blog/blog-pageviews/pageviews.json';
+const source = 'https://raw.githubusercontent.com/chichoi1991/chichoi1991.github.io/blog-pageviews/pageviews.json';
 const cacheKey = 'chichoi.pageviews.v1';
 
 export function validSnapshot(data) {

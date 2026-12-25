@@ -42,7 +42,7 @@ async function refresh() {
   const file = '.pageviews/pageviews.json';
   const previous = JSON.parse(await readFile(file, 'utf8'));
   // Never publish arbitrary paths sent to the counting endpoint.
-  const catalog = await fetch('https://chichoi1991.github.io/Agent_Blog/catalog.json', {
+  const catalog = await fetch('https://chichoi1991.github.io/catalog.json', {
     redirect: 'error', signal: AbortSignal.timeout(30000),
   });
   if (!catalog.ok) throw Error(`Published catalog returned HTTP ${catalog.status}`);

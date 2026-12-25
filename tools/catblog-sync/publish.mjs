@@ -46,7 +46,7 @@ export function makeContext(argv = process.argv.slice(2), env = process.env) {
   const PAT = env.CATBLOG_PAT_IN_USE === "true";
   const liveCapable = policy.kind === "on" || policy.kind === "canary";
   if (liveCapable && !PAT) throw new Error("CATBLOG_AGENT_TOKEN(PAT) 이 없어 실병합을 중단함(fail-closed) — GITHUB_TOKEN 으로는 병합·수정 요청을 하지 않는다");
-  const token = env.GH_TOKEN || env.GITHUB_TOKEN, repo = env.GITHUB_REPOSITORY || "chichoi1991/Agent_Blog";
+  const token = env.GH_TOKEN || env.GITHUB_TOKEN, repo = env.GITHUB_REPOSITORY || "chichoi1991/chichoi1991.github.io";
   const owner = trustedLogin(repo, env); // 마커 이슈·마커 댓글의 신뢰 가능한 작성자 — 봇의 쓰기는 PAT(소유자 신원)로만 하므로 소유자(lib/trust.mjs)
   const ghRead = ghClient({ token, repo, dryRun: true, trusted: owner }); // GET 전용(쓰기는 코드로 차단)
   const ghLive = liveCapable ? ghClient({ token, repo, dryRun: false, trusted: owner }) : ghRead;

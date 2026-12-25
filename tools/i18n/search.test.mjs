@@ -1,5 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import {pairDocuments, relatedPosts, search, groupHits, workshopParams} from '../../assets/js/search.mjs';
 import {snapshot} from './pageviews.mjs';
 import {popularPosts, validSnapshot} from '../../assets/js/pageviews.mjs';
@@ -11,6 +13,25 @@ const original = {...post, id:'essay', url:'/ko/c/', origin:'author', tags:[], t
   products:[], author:'chichoi', body:'Hooks', date:'2026-10-01'};
 const docs = pairDocuments([post, english, original], 'ko');
 const find = (q, page='posts') => search(docs, new URLSearchParams(q), page, new Map());
+
+test('legacy links move once on the same origin, preserving language, query and fragment', () => {
+  const script = readFileSync(new URL('../../assets/js/legacy-redirect.js', import.meta.url), 'utf8');
+  const origin = 'https://chichoi1991.github.io';
+  const redirects = path => {
+    const targets = [];
+    runInNewContext(script, {URL, location:{href:origin + path, replace:href => targets.push(href)}});
+    return targets;
+  };
+  for (const path of ['/', '/chapters/example/#한글', '/en/posts/?q=A%2BB&lang=en#results', '/en/workshops/?products=studio']) {
+    assert.deepEqual(redirects('/Agent_Blog' + path), [new URL(path, origin).href]);
+    assert.deepEqual(redirects(path), []);
+  }
+  for (const path of ['/404.html', '/agent_blog/en/', '/Agent_Blog2/', '/x/Agent_Blog/', '/Agent_Blog//other.example',
+    '/Agent_Blog/\\other.example', '/Agent_Blog/a//b', '/Agent_Blog/%2fother.example', '/Agent_Blog/%5Cfoo',
+    '/Agent_Blog/%', '/Agent_Blog/Agent_Blog/', '/Agent_Blog/%41gent_Blog/en/']) {
+    assert.deepEqual(redirects(path), [], path);
+  }
+});
 
 test('related posts prioritize shared tags and products, exclude other languages, spaces and duplicates', () => {
   const current = {...post, tags:['Power BI']};
