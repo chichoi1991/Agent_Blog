@@ -7,11 +7,11 @@ description: "Azure AI Search 벡터 검색으로 RAG를 구성해 Copilot Studi
 order: 999
 category: "academy-labs"
 parent: "aspecialops"
-source_sha: "bd657f0b6a7b2954a88215a94aff73e74750c3d7"
+source_sha: "5c5408409675b5f64c2a8140eca88be8d4bc8c2f"
 source_url: "https://microsoft.github.io/agent-academy/special-ops/azure-ai-search-rag/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"
-source_published: "2026-08-10"
+source_published: "2026-10-29"
 canonical_url: "https://microsoft.github.io/agent-academy/special-ops/azure-ai-search-rag/"
 ---
 
@@ -26,10 +26,11 @@ canonical_url: "https://microsoft.github.io/agent-academy/special-ops/azure-ai-s
 에이전트 여러분, 이번 미션 **Operation Vector Vault**의 목표는 Azure AI Search 벡터 검색 기반 **RAG(Retrieval-Augmented Generation)** 를 사용해 Copilot Studio 에이전트가 조직의 실제 문서를 근거로 답변하게 만드는 것입니다. 검색 서비스를 만들고, 이력서 문서를 벡터화해 인덱싱하고, 이를 **HR Knowledge Agent**에 연결해 키워드가 아닌 의미 중심으로 답변하고 출처를 제시하도록 구성합니다.
 
 <div class="info-box note" markdown="1">
-**중요 — 이 미션은 GitHub Copilot harness를 사용합니다**: Copilot Studio 단계에는 **GitHub Copilot harness**로 구동되는 에이전트가 필요합니다. 에이전트를 만들기 전에 **New Experience**를 켜세요.
+**중요 — 이 미션은 Microsoft Copilot harness를 사용합니다**: Copilot Studio 단계에는 **Microsoft Copilot harness**로 구동되는 에이전트가 필요합니다. 에이전트를 만들기 전에 **New Experience**를 켜세요.
+Microsoft Copilot harness는 이전에 **GitHub Copilot harness**로 불렸습니다. 이름 변경이 적용되는 동안 UI와 스크린샷에 **GitHub Copilot** 또는 **GitHub Copilot harness**로 표시될 수 있으며, 둘 다 Microsoft Copilot harness를 가리킵니다.
 </div>
 
-**커리큘럼 출처**: 이 미션은 [Microsoft Copilot Developer Camp](https://aka.ms/copilot-camp)의 자료를 각색했습니다. 원래 커리큘럼을 만든 [Paolo Pialorsi](https://github.com/PaoloPia)와 Copilot Camp 기여자들에게 감사드립니다. Agent Academy 버전에서는 GitHub Copilot harness와 Special Ops 형식에 맞게 랩을 업데이트했습니다.
+**커리큘럼 출처**: 이 미션은 [Microsoft Copilot Developer Camp](https://aka.ms/copilot-camp)의 자료를 각색했습니다. 원래 커리큘럼을 만든 [Paolo Pialorsi](https://github.com/PaoloPia)와 Copilot Camp 기여자들에게 감사드립니다. Agent Academy 버전에서는 Microsoft Copilot harness와 Special Ops 형식에 맞게 랩을 업데이트했습니다.
 
 ## 🎯 미션 목표
 
@@ -69,12 +70,12 @@ RAG는 모델이 답변을 생성하기 전에 관련 정보를 먼저 검색해
 
 ## ⚙️ 사전 요구사항
 
-- **GitHub Copilot harness**를 사용할 수 있는 Microsoft Copilot Studio 체험판/유료 계정. 계정이 없다면 [코스 설정 안내](https://microsoft.github.io/agent-academy/recruit/00-course-setup/)에서 무료 체험 방법을 확인하세요.
+- **Microsoft Copilot harness**를 사용할 수 있는 Microsoft Copilot Studio 체험판/유료 계정. 계정이 없다면 [코스 설정 안내](https://microsoft.github.io/agent-academy/recruit/00-course-setup/)에서 무료 체험 방법을 확인하세요.
 - 리소스 생성 권한이 있는 **Azure 구독**(Azure AI Search, Storage, Azure OpenAI/Microsoft Foundry)
 - Copilot Studio 에이전트 생성 및 Azure 리소스 기본 관리 경험
 
 <div class="info-box note" markdown="1">
-**중요 — GitHub Copilot harness 과금**: 이 미션은 **Microsoft Copilot Studio의 GitHub Copilot harness**를 사용하며, 사용량 기반으로 과금됩니다. 에이전트를 만들고 Preview에서 테스트·평가·사용하는 과정에서 **Copilot Credits**가 소모될 수 있습니다. 시작 전에 [Copilot Credits 과금 개요](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/billing-credit-overview)를 확인하세요.
+**중요 — Microsoft Copilot harness 과금**: 이 미션은 **Microsoft Copilot Studio의 Microsoft Copilot harness**를 사용하며, 사용량 기반으로 과금됩니다. 에이전트를 만들고 Preview에서 테스트·평가·사용하는 과정에서 **Copilot Credits**가 소모될 수 있습니다. 시작 전에 [Copilot Credits 과금 개요](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/billing-credit-overview)를 확인하세요.
 </div>
 
 ## 🎯 시나리오
@@ -259,7 +260,7 @@ If the search returns no relevant results, say so clearly rather than guessing. 
 ### Step 2 — Azure AI Search를 도구로 연결
 
 <div class="info-box note" markdown="1">
-**중요**: **GitHub Copilot harness**로 구동되는 에이전트에서는 **Azure AI Search가 Knowledge 소스가 아닙니다**. **Add knowledge** 대화 상자에는 Public websites, SharePoint, OneDrive만 표시되며, Azure AI Search는 **커넥터 도구(Connector Tool)** 로 연결해 에이전트가 검색에 호출하도록 해야 합니다.
+**중요**: **Microsoft Copilot harness**로 구동되는 에이전트에서는 **Azure AI Search가 Knowledge 소스가 아닙니다**. **Add knowledge** 대화 상자에는 Public websites, SharePoint, OneDrive만 표시되며, Azure AI Search는 **커넥터 도구(Connector Tool)** 로 연결해 에이전트가 검색에 호출하도록 해야 합니다.
 
 <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-azure-ai-search-rag/rag-knowledge-no-azure-search.png' | relative_url }}" alt="Add knowledge에는 Azure AI Search가 없음" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>Add knowledge 검색 결과</figcaption></figure>
 </div>
@@ -341,7 +342,7 @@ Who has project management experience combined with technical skills?
 
 - ✅ **Azure AI Search**: 엔터프라이즈 지식용 검색 서비스 생성/구성
 - ✅ **통합 벡터화**: 임베딩 모델로 PDF 기반 벡터 인덱스 구축
-- ✅ **커넥터 기반 RAG**: GitHub Copilot harness 에이전트에서 더 이상 제공되지 않는 **Azure AI Search Knowledge 소스** 대신, Azure AI Search를 **도구**로 연결
+- ✅ **커넥터 기반 RAG**: Microsoft Copilot harness 에이전트에서 더 이상 제공되지 않는 **Azure AI Search Knowledge 소스** 대신, Azure AI Search를 **도구**로 연결
 - ✅ **지시문 설계**: 검색 도구 호출과 출처 인용을 유도하는 지시문 작성
 - ✅ **의미 기반 테스트**: 기본/복합 질의로 검색 품질 검증
 

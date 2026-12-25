@@ -7,11 +7,11 @@ description: "하나의 거대한 지시 블록 대신 Skills를 활용해 마�
 order: 999
 category: "academy-labs"
 parent: "aspecialops"
-source_sha: "8df8a040d2f02318816628c5c689d8cd7ea234f3"
+source_sha: "bdf8285d8e80eb65f0fb88d78755401e79c7858b"
 source_url: "https://microsoft.github.io/agent-academy/special-ops/ghostwriter/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"
-source_published: "2026-08-10"
+source_published: "2026-10-29"
 canonical_url: "https://microsoft.github.io/agent-academy/special-ops/ghostwriter/"
 ---
 
@@ -26,7 +26,8 @@ canonical_url: "https://microsoft.github.io/agent-academy/special-ops/ghostwrite
 에이전트 여러분, 이번 미션 **Operation Ghostwriter**의 목표는 방대한 지시 블록 없이도 마케팅 콘텐츠 에이전트를 만드는 것입니다. 네 가지 별도의 **Skills**를 작성하고, 오케스트레이터가 필요할 때 적합한 것을 꺼내 쓰도록 만듭니다. 하나의 에이전트. 일련의 Skills. 불필요한 군더더기 없음. ✍️🎯
 
 <div class="info-box note" markdown="1">
-**참고**: 이 미션에는 새 Copilot Studio 환경의 **GitHub Copilot harness** 기반 에이전트가 필요합니다. Skills는 standard harness 기반 에이전트에서는 사용할 수 없습니다. 시작하기 전에 홈 페이지 왼쪽 위 토글에서 **새 환경(New experience)** 을 켜세요.
+**참고**: 이 미션에는 **Microsoft Copilot harness** 기반 에이전트가 필요합니다. Skills는 standard harness 기반 에이전트에서는 사용할 수 없습니다. 시작하기 전에 Copilot Studio 홈 페이지 왼쪽 위 토글에서 **새 환경(New experience)** 을 켜세요.
+Microsoft Copilot harness는 이전에 **GitHub Copilot harness**로 불렸습니다. 이름 변경이 적용되는 동안 UI와 스크린샷에 **GitHub Copilot** 또는 **GitHub Copilot harness**로 표시될 수 있으며, 둘 다 Microsoft Copilot harness를 가리킵니다.
 </div>
 
 ## 🎯 미션 목표
@@ -48,7 +49,7 @@ canonical_url: "https://microsoft.github.io/agent-academy/special-ops/ghostwrite
 
 ## ❓ Skill이란?
 
-**Skill**은 GitHub Copilot harness 기반 에이전트에서 사용할 수 있는 재사용 가능한 기능입니다. 작업에 필요할 때 오케스트레이터가 활성화할 수 있는 절차를 일반 Markdown으로 정의합니다. Skill에는 라우팅 메타데이터 역할을 하는 **이름(name)** 과 **설명(description)** 이 있고, Skill이 활성화된 이후에 의미를 갖는 지시와 선택적 보조 파일이 있습니다.
+**Skill**은 Microsoft Copilot harness 기반 에이전트에서 사용할 수 있는 재사용 가능한 기능입니다. 작업에 필요할 때 오케스트레이터가 활성화할 수 있는 절차를 일반 Markdown으로 정의합니다. Skill에는 라우팅 메타데이터 역할을 하는 **이름(name)** 과 **설명(description)** 이 있고, Skill이 활성화된 이후에 의미를 갖는 지시와 선택적 보조 파일이 있습니다.
 
 에이전트의 **지시(Instructions)** 는 직원 안내서와 같습니다 — 목적, 행동 방식, 해야 할 것과 하지 말아야 할 것을 담은 안내서. 모든 대화에서 에이전트는 답변하기 전에 이 안내서(지시)를 참조합니다. 따라서 지시는 짧고 유용하며 *모든* 대화에서 참이어야 군더더기가 생기지 않습니다.
 
@@ -120,11 +121,11 @@ and never salesy. Route each request to the right skill.
 ## ⚙️ 사전 준비
 
 - **새 환경(New experience)** 이 활성화된 **Microsoft Copilot Studio** 환경 — [copilotstudio.microsoft.com](https://copilotstudio.microsoft.com). 계정이 없다면 [코스 설정](https://microsoft.github.io/agent-academy/recruit/00-course-setup/) 안내에서 무료 체험판을 확인하세요.
-- **GitHub Copilot harness** 기반 에이전트. **새 환경**을 켜고 에이전트를 만들거나 열어서 **Build** 탭에 **Skills**가 표시되는지 확인합니다. 표시되지 않으면 관리자에게 해당 harness가 환경에서 사용 가능한지 문의하세요.
+- **Microsoft Copilot harness** 기반 에이전트. **새 환경**을 켜고 에이전트를 만들거나 열어서 **Build** 탭에 **Skills**가 표시되는지 확인합니다. 표시되지 않으면 관리자에게 해당 harness가 환경에서 사용 가능한지 문의하세요.
 - 원하는 마크다운 편집기
 
 <div class="info-box note" markdown="1">
-**중요**: GitHub Copilot harness는 사용량 기반 과금을 사용합니다. 에이전트를 구축·미리 보기 테스트·평가·사용하는 과정에서 **Copilot Credits**가 소비될 수 있습니다. 시작 전에 [Copilot Credits 과금 개요](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/billing-credit-overview)를 확인하세요.
+**중요**: Microsoft Copilot harness는 사용량 기반 과금을 사용합니다. 에이전트를 구축·미리 보기 테스트·평가·사용하는 과정에서 **Copilot Credits**가 소비될 수 있습니다. 시작 전에 [Copilot Credits 과금 개요](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/billing-credit-overview)를 확인하세요.
 </div>
 
 ## 🏢 시나리오
@@ -507,7 +508,7 @@ Copilot Studio 에이전트에서 Skills를 만들고 통합하는 여러 방법
 Memory는 대화가 바뀌어도 개별 사용자의 유용한 선호를 에이전트가 기억하도록 해 줍니다. 지시·Knowledge·Skills를 대체하는 기능은 아니며, 팀이 공유하는 브랜드 규칙은 여전히 메이커가 관리하는 이 구성 요소들에 있어야 합니다.
 
 <div class="info-box note" markdown="1">
-**중요**: Memory는 GitHub Copilot harness 기반 에이전트의 미리 보기 기능이며 변경될 수 있습니다. 각 에이전트는 사용자별로 별도의 메모리를 유지합니다. 메모리는 해당 사용자에게만 비공개로 보이며 메이커나 다른 사용자는 볼 수 없습니다. 상호작용이 28일 동안 없으면 시스템이 해당 에이전트의 사용자 메모리를 삭제합니다. 그룹 채팅과 Microsoft Teams 채널에서는 Memory가 비활성화됩니다. Memory를 끄면 저장된 메모리를 사용하지 않지만 삭제되지는 않습니다. Memory가 켜진 에이전트를 사용하면 Copilot Credits가 소비될 수 있습니다.
+**중요**: Memory는 Microsoft Copilot harness 기반 에이전트의 미리 보기 기능이며 변경될 수 있습니다. 각 에이전트는 사용자별로 별도의 메모리를 유지합니다. 메모리는 해당 사용자에게만 비공개로 보이며 메이커나 다른 사용자는 볼 수 없습니다. 상호작용이 28일 동안 없으면 시스템이 해당 에이전트의 사용자 메모리를 삭제합니다. 그룹 채팅과 Microsoft Teams 채널에서는 Memory가 비활성화됩니다. Memory를 끄면 저장된 메모리를 사용하지 않지만 삭제되지는 않습니다. Memory가 켜진 에이전트를 사용하면 Copilot Credits가 소비될 수 있습니다.
 </div>
 
 1. 에이전트의 **Build** 탭을 엽니다.
@@ -585,9 +586,9 @@ Memory는 대화가 바뀌어도 개별 사용자의 유용한 선호를 에이�
 ## 📚 참고 자료
 
 - 📖 [Microsoft Copilot Studio 설명서](https://learn.microsoft.com/microsoft-copilot-studio/)
-- 📖 [GitHub Copilot harness 에이전트의 Skills 개요](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/skills-overview)
+- 📖 [Microsoft Copilot harness 에이전트의 Skills 개요](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/skills-overview)
 - 📖 [기존 Skill 추가하기](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/skills-add-existing)
-- 📖 [GitHub Copilot harness 에이전트의 지시 작성](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/authoring-instructions)
+- 📖 [Microsoft Copilot harness 에이전트의 지시 작성](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/authoring-instructions)
 - 📖 [Copilot Credits 과금 개요](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/billing-credit-overview)
 - 📖 [Memory 개요](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/memory-overview)
 - 🔗 [skills.sh — 커뮤니티 에이전트 Skills](https://www.skills.sh/)

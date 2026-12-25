@@ -8,11 +8,11 @@ description: "Ground a Copilot Studio agent in your own documents with Retrieval
 order: 999
 category: "academy-labs"
 parent: "aspecialops"
-source_sha: "bd657f0b6a7b2954a88215a94aff73e74750c3d7"
+source_sha: "5c5408409675b5f64c2a8140eca88be8d4bc8c2f"
 source_url: "https://microsoft.github.io/agent-academy/special-ops/azure-ai-search-rag/"
 source_author: "Copilot Studio Agent Academy"
 source_blog: "Copilot Studio Agent Academy"
-source_published: "2026-08-10"
+source_published: "2026-10-29"
 canonical_url: "https://microsoft.github.io/agent-academy/special-ops/azure-ai-search-rag/"
 ---
 
@@ -30,11 +30,12 @@ The original wording takes precedence.
 Welcome, agent. Your mission is **Operation Vector Vault**: give a Copilot Studio agent the ability to reason over your organization's own documents using **Retrieval-Augmented Generation (RAG)** powered by **Azure AI Search** vector search. You'll stand up a search service, vectorize a stack of candidate resumes, and wire the index into an **HR Knowledge Agent** so it answers questions by *meaning*, not just keywords, with document-backed citations. 🎯
 
 <div class="info-box note" markdown="1">
-**IMPORTANT — This mission uses the GitHub Copilot harness**<br>
-The Copilot Studio steps require an agent powered by the **GitHub Copilot harness**. Turn on **New Experience** before you create the agent.
+**IMPORTANT — This mission uses the Microsoft Copilot harness**<br>
+The Copilot Studio steps require an agent powered by the **Microsoft Copilot harness**. Turn on **New Experience** before you create the agent.
+This harness was previously called the **GitHub Copilot harness**. The UI and screenshots may still show **GitHub Copilot** or **GitHub Copilot harness** while the rename rolls out; both refer to the Microsoft Copilot harness.
 </div>
 
-**Curriculum credit:** This mission adapts material from the [Microsoft Copilot Developer Camp](https://aka.ms/copilot-camp). Thanks to [Paolo Pialorsi](https://github.com/PaoloPia) and the Copilot Camp contributors for the original curriculum. This Agent Academy version updates the lab for the GitHub Copilot harness and presents it in the Special Ops format.
+**Curriculum credit:** This mission adapts material from the [Microsoft Copilot Developer Camp](https://aka.ms/copilot-camp). Thanks to [Paolo Pialorsi](https://github.com/PaoloPia) and the Copilot Camp contributors for the original curriculum. This Agent Academy version updates the lab for the Microsoft Copilot harness and presents it in the Special Ops format.
 
 ## 🎯 Mission objectives
 
@@ -76,13 +77,13 @@ For example, a search for "software engineering skills" can surface candidates d
 
 ## ⚙️ Prerequisites
 
-- Microsoft Copilot Studio trial or paid account with access to the **GitHub Copilot harness**. If you don't have an account, see the [course setup](https://microsoft.github.io/agent-academy/recruit/00-course-setup/) instructions for a free trial.
+- Microsoft Copilot Studio trial or paid account with access to the **Microsoft Copilot harness**. If you don't have an account, see the [course setup](https://microsoft.github.io/agent-academy/recruit/00-course-setup/) instructions for a free trial.
 - An **Azure subscription** with permission to create resources (Azure AI Search, Storage, and Azure OpenAI / Microsoft Foundry).
 - Familiarity with basic Copilot Studio agent creation and basic Azure resource management.
 
 <div class="info-box note" markdown="1">
-**IMPORTANT — GitHub Copilot harness billing**<br>
-This mission uses the **GitHub Copilot harness in Microsoft Copilot Studio**, which uses usage-based billing. Building, testing in Preview, evaluating, and using the agent might consume **Copilot Credits**. Review the [Copilot Credits billing overview](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/billing-credit-overview) before you begin.
+**IMPORTANT — Microsoft Copilot harness billing**<br>
+This mission uses the **Microsoft Copilot harness in Microsoft Copilot Studio**, which uses usage-based billing. Building, testing in Preview, evaluating, and using the agent might consume **Copilot Credits**. Review the [Copilot Credits billing overview](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/billing-credit-overview) before you begin.
 </div>
 
 ## 🎯 The Scenario
@@ -300,7 +301,7 @@ In this exercise you will create a Microsoft Copilot Studio agent that leverages
 
 <div class="info-box note" markdown="1">
 **IMPORTANT**<br>
-For agents powered by the GitHub Copilot harness, **Azure AI Search is not a Knowledge source**. The **Add knowledge** dialog only offers Public websites, SharePoint, and OneDrive. Instead, you connect Azure AI Search as a **connector tool** and let the agent call it for retrieval.
+For agents powered by the Microsoft Copilot harness, **Azure AI Search is not a Knowledge source**. The **Add knowledge** dialog only offers Public websites, SharePoint, and OneDrive. Instead, you connect Azure AI Search as a **connector tool** and let the agent call it for retrieval.
 
 <figure class="screenshot"><img src="{{ '/assets/academy/special-ops-azure-ai-search-rag/rag-knowledge-no-azure-search.png' | relative_url }}" alt="The Add knowledge dialog does not list Azure AI Search — searching Azure returns no results." loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('pending')"><figcaption>The Add knowledge dialog does not list Azure AI Search — searching Azure returns no results.</figcaption></figure>
 </div>
@@ -381,7 +382,7 @@ In this mission, you accomplished:
 
 ✅ **Azure AI Search**: created and configured a search service for enterprise knowledge  
 ✅ **Integrated Vectorization**: built a vector index from PDFs using an embedding model  
-✅ **Connector-based RAG**: Connected Azure AI Search as a **tool** for an agent powered by the GitHub Copilot harness, replacing the retired **Azure AI Search knowledge source**  
+✅ **Connector-based RAG**: Connected Azure AI Search as a **tool** for an agent powered by the Microsoft Copilot harness, replacing the retired **Azure AI Search knowledge source**
 ✅ **Instruction Engineering**: directed the agent to call the search tool and cite its sources  
 ✅ **Semantic Testing**: validated meaning-based retrieval with basic and complex queries
 
